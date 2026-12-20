@@ -1,0 +1,983 @@
+:root{--bg:#15171b;--panel:#1f2228;--panel2:#262a31;--line:#3a3f48;--ink:#e4e6ea;--dim:#9aa1ad;--accent:#e8892b;--good:#58b368;--bad:#d9534f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+/* tela inteira: a página nunca rola — quem rola é o painel do menu,
+   o chat e o depurador, por dentro. O HUD fica sempre dentro da janela. */
+body{overflow:hidden}
+main{height:100dvh;display:flex;flex-direction:column}
+#lobby[hidden],#game[hidden]{display:none!important}
+main{max-width:none;margin:0;padding:10px}
+h1{font-size:19px;margin:0 0 2px}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:14px;margin:16px 0 8px}
+.sub,.hint,.note{color:var(--dim)}
+.sub{margin:0 0 14px}
+.note{font-size:13px;margin-top:14px}
+.cols{display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+label{display:block;margin:8px 0;color:var(--dim)}
+label input[type=text],label input:not([type]),input#inName,input#inTeam{width:100%;margin-top:2px}
+input,select,textarea{background:#101216;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:inherit}
+textarea{width:100%;font:11px/1.35 Consolas,monospace;word-break:break-all}
+button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);padding:6px 12px;border-radius:4px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:#3a2c1c;border-color:var(--accent);color:#ffb25e;font-weight:700}
+button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0}
+.row label{margin:0}
+.check{display:flex;gap:6px;align-items:center;color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.steps{margin:6px 0 10px;padding-left:20px;color:var(--dim)}
+.status{color:var(--dim);font-size:13px}
+.msg{color:#ffb25e;min-height:1.4em}
+#shirtGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+#shirtGrid button{padding:2px;background:#101216}
+#shirtGrid img{width:100%;height:auto;display:block}
+#shirtGrid button[aria-checked="true"]{border-color:var(--accent);outline:2px solid var(--accent)}
+#mapGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mapCard{padding:0;text-align:left;overflow:hidden;background:#101216}
+.mapCard img{width:100%;height:74px;object-fit:cover;display:block}
+.mapCard .meta{padding:6px 8px;font-size:12px;color:var(--dim)}
+.mapCard .meta b{color:var(--ink);font-size:13px;display:block}
+.mapCard[aria-checked="true"]{border-color:var(--accent);outline:2px solid var(--accent)}
+.players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.players li{display:flex;gap:10px;align-items:center;background:#101216;border:1px solid var(--line);border-radius:4px;padding:5px 9px}
+.players img{width:34px;height:34px}
+.players .who{flex:1;min-width:0}
+.players .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.players .who span{color:var(--dim);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:8px;padding:1px 7px;color:var(--dim)}
+.tag.ready{color:var(--good);border-color:var(--good)}
+#scoreboard{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.chip{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:4px 10px;background:var(--panel)}
+.chip img{width:26px;height:26px}
+.chip.dead{opacity:.45;text-decoration:line-through}
+.chip .n{font-weight:700}
+#stage{position:relative;border:1px solid var(--line);background:#000}
+#cv{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#overlay{position:absolute;inset:0;background:rgba(10,10,12,.72);display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;padding:20px}
+#overlay[hidden]{display:none}
+#overlay h2{font-size:28px;margin:0}
+#bottomBar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-top:none;padding:8px 12px}
+#cashBox{font-weight:700;color:#ffd76a}
+#selInfo{color:var(--dim);flex:1;min-width:200px}
+#recruitBox{display:flex;flex-wrap:wrap;gap:6px}
+#chatBox{margin-top:8px}
+#chatLog{max-height:110px;overflow:auto;font-size:13px;color:var(--dim);display:grid;gap:2px}
+#chatLog b{color:var(--ink)}
+#chatInput{width:100%;margin-top:6px}
+.help{display:grid;grid-template-columns:max-content 1fr;gap:3px 16px;color:var(--dim);margin:14px 0 0}
+.help dt{color:var(--ink);font-weight:700}
+.help dd{margin:0}
+
+#emblemGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+#emblemGrid button{padding:2px;background:#101216}
+#emblemGrid img{width:100%;height:auto;display:block}
+#emblemGrid button[aria-checked="true"]{border-color:var(--accent);outline:2px solid var(--accent)}
+.players img.emblem{width:38px;height:38px}
+.chip img.emblem{width:30px;height:30px}
+#overlayEmblem{width:96px;height:96px}
+#overlayEmblem[hidden]{display:none}
+.sfxToggle{white-space:nowrap}
+@media(max-width:560px){
+  #shirtGrid,#emblemGrid{grid-template-columns:repeat(4,1fr)}
+  .players li{gap:6px;padding:5px 6px}
+  .players img{width:26px;height:26px}
+  .players img.emblem{width:30px;height:30px}
+  .chip{padding:3px 6px;gap:5px}
+  .chip img{width:20px;height:20px}
+  .chip img.emblem{width:24px;height:24px}
+}
+
+/* depurador F2 ao lado do canvas */
+#stageWrap{display:flex;gap:10px;align-items:stretch;flex:1;min-height:0}
+#stageWrap #stage{flex:1;min-width:0;min-height:0}
+#debugPanel{width:228px;flex:none;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px}
+#debugPanel[hidden]{display:none}
+#debugPanel h3{margin:0 0 6px}
+#debugPanel .hint{font-size:12px;margin:6px 0}
+.debugTools{display:grid;gap:6px;margin:8px 0}
+.debugTools button{text-align:left}
+.debugTools button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);outline:1px solid var(--accent)}
+.debugLayers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;color:var(--dim);font-size:13px}
+.debugLayers button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+#debugPanel textarea{font-size:11px}
+#debugWarning{font-size:13px}
+@media(max-width:900px){
+  #stageWrap{flex-direction:column}
+  #debugPanel{width:100%;max-height:42%;flex:none}
+}
+
+/* ================= menu no layout original =================
+   Fundo vermelho/mapa, botões-pílula à esquerda e painel-escudo à direita.
+   Só o lobby muda; a tela de jogo mantém o layout anterior. */
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#lobby.menuShell{
+  position:relative;overflow:hidden;background:#8f1218;
+  border:3px solid #111;border-radius:8px;padding:14px 22px 18px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);color:#161618;
+  width:min(1240px,100%);margin:0 auto;flex:1;min-height:0;
+  display:flex;flex-direction:column;
+}
+/* Imagens do menu vão por <img> no index.html (src="data/menu/..."), nunca
+   só por background-image do CSS: no empacotamento o CSS pode ser servido/
+   embutido com outra base e o url() quebrava, deixando os botões clicáveis
+   mas invisíveis. O <img> segue o mesmo caminho do título, que o
+   empacotador reescreve para assets/data/menu/... */
+.menuBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none}
+.menuHeader,.menuLayout,.dataMissingNotice{position:relative;z-index:1}
+.menuHeader{text-align:center;margin-bottom:8px;flex:none}
+.menuTitleImg{width:min(540px,92%);max-height:15dvh;object-fit:contain;height:auto;display:block;margin:0 auto}
+.menuHeader .sub{color:#fff;text-shadow:0 1px 3px #000;margin:6px auto 0;max-width:760px;font-weight:700}
+.menuLayout{display:grid;grid-template-columns:minmax(250px,360px) minmax(0,1fr);gap:22px;align-items:stretch;flex:1;min-height:0}
+.menuNav{display:grid;gap:14px;align-content:center;min-height:0}
+.menuBtn{
+  position:relative;width:100%;aspect-ratio:526/108;min-height:54px;
+  display:flex;align-items:center;text-align:left;
+  border:3px solid #111;border-radius:999px;padding:0 18px 0 26%;
+  background:linear-gradient(180deg,#e8e4da,#b9b4a8 55%,#8f8a7f);
+  color:#22242a;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  font-size:clamp(15px,1.6vw,21px);
+  filter:drop-shadow(0 4px 5px rgba(0,0,0,.45));
+}
+.menuBtn[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#e8e4da);color:#111;box-shadow:inset 0 0 0 3px #b5121b}
+.menuBtnLabel{position:relative;z-index:1;pointer-events:none;white-space:nowrap}
+.menuBtnImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:left center;z-index:2;pointer-events:none}
+.menuBtnImgActive{display:none}
+.menuBtn[aria-pressed="true"] .menuBtnImgNormal{display:none}
+.menuBtn[aria-pressed="true"] .menuBtnImgActive{display:block}
+img[data-fallback-hide][hidden],.panelArt[hidden],.menuTitleImg[hidden]{display:none!important}
+.menuTitleFallback{margin:0;color:#111;font-size:clamp(42px,7vw,76px);line-height:.95;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 0 rgba(255,255,255,.35)}
+.menuTitleFallback span{display:block;width:fit-content;margin:4px auto 0;padding:2px 14px;background:#b5121b;color:#fff;font-size:clamp(16px,2.6vw,28px);letter-spacing:.32em}
+.dataMissingNotice{flex:none;max-height:36dvh;overflow:hidden;max-width:860px;margin:14px auto 4px;background:rgba(248,245,238,.96);border:3px solid #111;box-shadow:inset 0 0 0 3px #b5121b,0 10px 28px rgba(0,0,0,.4);border-radius:8px;padding:16px 20px;color:#1b1b1e;text-align:left}
+.dataMissingNotice[hidden]{display:none}
+.dataMissingNotice h2{margin:0 0 8px;color:#8f1218;text-transform:uppercase;letter-spacing:.04em}
+.dataMissingNotice ol{margin:8px 0;padding-left:22px;display:grid;gap:5px}
+.dataMissingNotice code{background:#ece9e1;border:1px solid #b9b4a8;border-radius:4px;padding:0 5px;font-weight:700;overflow-wrap:anywhere}
+.dataMissingNotice a{color:#8f1218;font-weight:900}
+button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
+.menuBtn:hover{filter:brightness(1.06) drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+.menuBtn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.shieldWrap{
+  position:relative;width:min(740px,100%);height:100%;min-height:0;margin:0 auto;
+  background:rgba(248,245,238,.92);border-radius:18px;
+  filter:drop-shadow(0 14px 18px rgba(0,0,0,.4));
+}
+.shieldImg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.menuPanel{position:absolute;inset:0;z-index:1}
+.menuPanel[hidden]{display:none}
+.panelArt{position:absolute;left:7%;top:3%;width:86%;height:auto;opacity:.5;pointer-events:none}
+#panel-sobre .panelArt{opacity:.24}
+#panel-historia .panelArt{opacity:.62}
+.panelScroll{position:relative;height:100%;overflow:hidden;padding:34px 58px 118px}
+.panelScroll .card{background:rgba(248,245,238,.9);border:2px solid rgba(20,20,22,.72);border-radius:4px;color:#1b1b1e;padding:16px}
+.panelScroll h2{font-size:24px;letter-spacing:.04em;text-transform:uppercase;border-bottom:4px solid #b5121b;padding-bottom:6px}
+.panelScroll h3{color:#8f1218;text-transform:uppercase;letter-spacing:.03em}
+.panelScroll .hint,.panelScroll .note,.panelScroll .status,.panelScroll .steps{color:#44464c}
+.panelScroll label{color:#33353b;font-weight:700}
+.panelScroll input,.panelScroll select,.panelScroll textarea{background:#fff;color:#161618;border-color:#777b83}
+.panelScroll button{background:#ece9e1;color:#161618;border:2px solid #55585f;font-weight:700}
+.panelScroll button:hover{border-color:#b5121b}
+.panelScroll button:focus-visible,.panelScroll input:focus-visible,.panelScroll select:focus-visible,.panelScroll textarea:focus-visible{outline:3px solid #b5121b;outline-offset:2px}
+.panelScroll button.primary{background:#b5121b;border-color:#5f090f;color:#fff}
+.panelScroll button[aria-pressed="true"]{border-color:#b5121b;color:#8f1218;outline:2px solid #b5121b}
+.panelScroll .msg{color:#8f1218;font-weight:700}
+.panelScroll .players li{background:#fff;border-color:#9a9da3}
+.panelScroll .players .who span{color:#55585f}
+.panelScroll .mapCard{background:#fff}
+.panelScroll .mapCard .meta{color:#55585f}
+.panelScroll .mapCard .meta b{color:#161618}
+.panelScroll #shirtGrid button,.panelScroll #emblemGrid button{background:#fff}
+.panelScroll .help{color:#44464c}
+.panelScroll .help dt{color:#161618}
+.idPreview{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.idPreview figure{margin:0;text-align:center;background:#fff;border:2px solid #55585f;padding:10px}
+.idPreview figcaption{font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#8f1218}
+.idPreview img{width:min(150px,80%);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;display:block;margin:8px auto}
+.idPreview strong{display:block;overflow-wrap:anywhere}
+.storyBriefing{background:#fff;border-left:6px solid #b5121b;padding:10px 12px;font-weight:700;max-width:560px;overflow-wrap:break-word}
+.storyList{list-style:none;margin:12px 0;padding:0;display:grid;gap:7px}
+.storyList button{width:100%;display:flex;justify-content:space-between;gap:12px;text-align:left;align-items:center}
+.storyList .state{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#8f1218;white-space:nowrap}
+.storyList button[aria-pressed="true"]{background:#fff}
+#optVolume{flex:1;min-width:180px;accent-color:#b5121b}
+#optVolumeValue{font-weight:900;min-width:48px}
+@media(max-width:900px){
+  #lobby.menuShell{padding:14px 10px 18px}
+  .menuLayout{grid-template-columns:1fr;gap:14px}
+  .menuNav{grid-template-columns:1fr 1fr;gap:9px;padding-top:4px}
+  .menuBtn[data-menu-panel="sobre"]{grid-column:1/-1}
+  .shieldWrap{height:100%;min-height:0}
+  .panelScroll{padding:26px 34px 104px}
+}
+@media(max-width:560px){
+  main{padding:6px}
+  #lobby.menuShell{padding:10px 8px 12px}
+  .menuLayout{grid-template-rows:auto minmax(0,1fr)}
+  .menuBtn{min-height:46px}
+  .menuHeader .sub{font-size:13px}
+  .menuNav{grid-template-columns:1fr}
+  .menuBtn[data-menu-panel="sobre"]{grid-column:auto}
+  .shieldWrap{min-height:0;height:100%}
+  .panelScroll{padding:22px 24px 92px}
+  .panelScroll .card{padding:12px}
+  .idPreview{gap:8px}
+  .storyList button{align-items:flex-start;flex-direction:column;gap:2px}
+}
+
+/* ================= HUD dentro do jogo (layout original) =================
+   Molduras metálicas azul-acinzentadas, faixa laranja no topo de cada
+   painel, infobox preta e contadores verdes digitais — desenhado em CSS
+   a partir dos prints; retratos/ícones são os originais em data/hud/. */
+#game{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#game .help{display:none} /* controles já estão em Sobre; aqui roubariam o HUD */
+#scoreboard{margin-bottom:6px;flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
+#scoreboard .chip{flex:none}
+#stage{overflow:hidden}
+#leaderBar{position:absolute;left:0;top:0;z-index:5;display:flex;align-items:flex-start;gap:0}
+#leaderPortraits{display:flex;gap:2px}
+#leaderBar.collapsed #leaderPortraits{display:none}
+.leaderBtn{position:relative;width:46px;height:46px;padding:0;overflow:hidden;
+  background:#000;border:2px solid #8b98a8;border-radius:2px;
+  box-shadow:inset 0 0 0 1px #222,0 2px 5px rgba(0,0,0,.5)}
+.leaderBtn img{width:100%;height:100%;object-fit:cover;object-position:top center;
+  image-rendering:pixelated;display:block}
+.leaderBtn .grp{position:absolute;right:1px;bottom:0;color:#ffd76a;font:700 11px/1.2 monospace;
+  text-shadow:0 1px 2px #000}
+.leaderBtn .hpBar{position:absolute;left:0;bottom:0;height:4px;background:#58b368}
+.leaderBtn.dead{filter:grayscale(1);opacity:.45}
+.leaderBtn[aria-pressed="true"]{border-color:#ffb25e;outline:2px solid #e8892b}
+#btnLeaderHandle{width:16px;height:46px;padding:0;border-radius:0 3px 3px 0;
+  background:linear-gradient(90deg,#6d7b8c,#aeb9c6 45%,#5d6a7a);color:#101216;
+  border:2px solid #8b98a8;font-weight:900}
+#radialMenu{position:absolute;z-index:8;width:119px;height:119px;margin:-60px 0 0 -60px;
+  pointer-events:none}
+#radialMenu[hidden]{display:none}
+.radialBtn{position:absolute;width:43px;height:43px;padding:0;border-radius:50%;
+  border:3px solid #26313f;background:#f2961e;pointer-events:auto;
+  box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 0 0 2px #ffd76a}
+.radialBtn img{width:38px;height:38px;display:block;margin:auto;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none;user-select:none}
+#game img{-webkit-user-drag:none;user-select:none}
+.radialBtn:hover,.radialBtn.hover{filter:brightness(1.18);outline:3px solid #fff}
+.radialBtn:disabled{filter:grayscale(.75);opacity:.55;cursor:not-allowed}
+.radialBrick{left:0;top:5px}
+.radialLoot{left:38px;top:38px}
+.radialThrash{left:5px;top:70px}
+/* pilha de tijolos: radial mínimo, só o botão do tijolo */
+#radialMenu.pileOnly{width:43px;height:43px;margin:-22px 0 0 -22px}
+#radialMenu.pileOnly .radialBrick{left:0;top:0}
+#radialMenu.pileOnly .radialLoot,#radialMenu.pileOnly .radialThrash{display:none}
+#btnHudToggle{display:block;flex:none;align-self:flex-end;margin:6px 0 0 auto;padding:2px 10px;font-size:12px;
+  background:linear-gradient(#aeb9c6,#6d7b8c);color:#101216;border:2px solid #465364;
+  border-radius:3px 3px 0 0;font-weight:900}
+#bottomBar.hudBar{display:grid;grid-template-columns:196px minmax(0,1fr) minmax(250px,360px);
+  gap:4px;align-items:stretch;background:#465364;border:3px solid #2c3644;
+  border-top:none;padding:4px;flex:none;height:clamp(154px,21dvh,190px)}
+#bottomBar.hudBar[hidden]{display:none}
+.hudPanel{position:relative;background:#050607;border:2px solid #8b98a8;
+  box-shadow:inset 0 0 0 1px #1c242e;padding:18px 7px 7px;min-height:0;overflow:hidden}
+.hudPanel::before{content:"";position:absolute;left:0;right:0;top:0;height:11px;
+  background:linear-gradient(#ffb25e,#e8892b 55%,#b45f12);
+  border-bottom:2px solid #2c3644}
+.hudMini{display:flex;flex-direction:column;gap:5px}
+.hudMoney{background:#000;border:1px solid #465364;color:#ffb25e;
+  font:700 15px/1.25 Consolas,monospace;padding:1px 7px}
+#cashBox{color:#ffb25e}
+#minimap{width:176px;max-width:100%;height:auto;background:#111;border:1px solid #465364;
+  cursor:pointer;touch-action:none}
+.hudInfo{display:flex;flex-direction:column;gap:5px;overflow:hidden}
+#unitPortraits{display:flex;flex-wrap:wrap;gap:3px;min-height:42px;max-height:92px;overflow:auto}
+.unitBtn{position:relative;width:42px;height:42px;padding:0;overflow:hidden;background:#000;
+  border:2px solid #465364;border-radius:2px}
+.unitBtn img{width:100%;height:100%;object-fit:cover;object-position:top center;
+  image-rendering:pixelated;display:block}
+.unitBtn .hpBar{position:absolute;left:0;bottom:0;height:4px;background:#58b368}
+.unitBtn .wpn{position:absolute;right:1px;top:0;color:#ffd76a;font-size:10px;
+  text-shadow:0 1px 2px #000}
+.unitBtn[aria-pressed="true"]{border-color:#ffb25e}
+#selInfo{margin:0;color:#e4e6ea;font-size:13px;min-width:0}
+#recruitBox{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;overflow:auto;min-height:0}
+#recruitBox .status{color:#cfd6df}
+#recruitBox button{background:linear-gradient(#aeb9c6,#6d7b8c);color:#101216;
+  border:2px solid #2c3644;border-radius:3px;font-weight:700;padding:4px 9px}
+#recruitBox button:hover{border-color:#ffb25e}
+.pubPanel{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;width:100%}
+.pubPanel h3{margin:0;color:#fff;letter-spacing:.06em;text-transform:uppercase}
+.pubPanel .pubName{color:#ffb25e;font-weight:900}
+.pubPanel .pubFacts{color:#e4e6ea;font:700 13px/1.5 Consolas,monospace}
+.pubPanel .pubFacts b{color:#ffb25e}
+.pubIcon{display:inline-grid;place-items:center;width:42px;height:42px;margin:4px 0;
+  background:#f2961e;color:#101216;font-size:24px;
+  clip-path:polygon(50% 0,100% 42%,88% 42%,88% 100%,12% 100%,12% 42%,0 42%)}
+.pubVisual{min-height:92px;border:2px solid #8b98a8;background:#222 center/cover no-repeat;
+  display:flex;align-items:flex-end}
+.pubVisual span{width:100%;background:rgba(0,0,0,.72);color:#fff;text-align:center;
+  font-weight:900;font-size:12px;padding:3px}
+/* menu do pub próprio: popup central sobre o mapa (HUD continua visível
+   abaixo do palco); a camada captura cliques para nada virar ordem */
+#pubPopup,#weaponPopup{position:absolute;inset:0;z-index:9;display:grid;place-items:center;
+  background:rgba(5,6,8,.38);padding:12px}
+#pubPopup[hidden],#weaponPopup[hidden]{display:none}
+.pubPopupCard{display:flex;flex-direction:column;width:min(510px,100%);max-height:100%;
+  background:#050607;border:3px solid #8b98a8;border-radius:4px;
+  box-shadow:inset 0 0 0 1px #1c242e,0 14px 44px rgba(0,0,0,.75)}
+.pubPopupHead{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:7px 10px;border-bottom:2px solid #2c3644;
+  background:linear-gradient(#ffb25e,#e8892b 55%,#b45f12)}
+.pubPopupHead h2{margin:0;color:#101216;font-size:15px;letter-spacing:.08em}
+#btnPubPopupClose,#btnWeaponPopupClose{width:34px;height:34px;flex:none;padding:0;font-size:24px;
+  line-height:1;font-weight:900;color:#101216;border:2px solid #2c3644;
+  border-radius:3px;background:linear-gradient(#aeb9c6,#6d7b8c)}
+#btnPubPopupClose:hover,#btnWeaponPopupClose:hover{border-color:#fff}
+#pubPopupBody,#weaponPopupBody{padding:9px;font-size:13px;overflow:auto;min-height:0}
+#pubPopupBody .pubPanel{grid-template-columns:minmax(0,1fr) 142px}
+#pubPopupBody .pubVisual{min-height:112px}
+#pubPopupBody .status,#weaponPopupBody .status{color:#cfd6df}
+#pubPopupBody button,#weaponPopupBody button{background:linear-gradient(#aeb9c6,#6d7b8c);color:#101216;
+  border:2px solid #2c3644;border-radius:3px;font-weight:700;padding:5px 8px;min-height:36px}
+#pubPopupBody button:hover:not(:disabled),#weaponPopupBody button:hover:not(:disabled){border-color:#ffb25e}
+#pubPopupBody button:disabled,#weaponPopupBody button:disabled{opacity:.5;cursor:not-allowed}
+.pubPopupFoot{display:flex;justify-content:flex-end;padding:0 9px 9px}
+#btnPubPopupClose2,#btnWeaponPopupClose2{background:linear-gradient(#aeb9c6,#6d7b8c);color:#101216;
+  border:2px solid #2c3644;border-radius:3px;font-weight:900;padding:7px 22px}
+#btnPubPopupClose2:hover,#btnWeaponPopupClose2:hover{border-color:#ffb25e}
+@media(max-width:560px){
+  #pubPopup,#weaponPopup{padding:8px}
+  #pubPopupBody{padding:9px}
+  #pubPopupBody .pubPanel{grid-template-columns:1fr}
+  #pubPopupBody .pubVisual{min-height:84px}
+}
+.hudRight{display:grid;grid-template-columns:minmax(0,1fr) 152px;gap:7px}
+#chatBox{margin:0;min-width:0;display:flex;flex-direction:column}
+#chatLog{flex:1;min-height:0;overflow:auto;font-size:12.5px;color:#cfd6df;
+  display:grid;gap:2px;align-content:start}
+#chatLog b{color:#ffb25e}
+#chatInput{width:100%;margin-top:5px;background:#000;color:#fff;border-color:#8b98a8}
+.hudCounters{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start}
+.ledBox{background:#000;border:2px solid #465364;text-align:center;padding:2px}
+.ledBox span{display:block;color:#39ff5a;font:700 24px/1 Consolas,monospace;
+  letter-spacing:3px;text-shadow:0 0 7px rgba(57,255,90,.75)}
+.ledBox small{display:block;background:linear-gradient(#aeb9c6,#6d7b8c);color:#101216;
+  font-weight:900;letter-spacing:1px;margin-top:2px}
+.hudButtons{display:grid;grid-template-columns:1fr 1fr;gap:4px;grid-column:1/-1}
+.hudButtons button{background:linear-gradient(#aeb9c6,#6d7b8c);color:#101216;
+  border:2px solid #2c3644;border-radius:3px;font-weight:700;padding:3px 4px;font-size:12.5px;line-height:1.25}
+.hudButtons button[aria-pressed="true"]{background:linear-gradient(#ffb25e,#e8892b);
+  border-color:#ffb25e;color:#101216;box-shadow:inset 0 0 0 1px #7a3d05}
+@media(max-height:820px){
+  #bottomBar.hudBar{height:154px}
+  #minimap{width:132px}
+}
+@media(max-width:900px){
+  #bottomBar.hudBar{grid-template-columns:150px minmax(0,1fr);height:clamp(238px,38dvh,320px)}
+  .hudRight{grid-column:1/-1;min-height:0}
+  #minimap{width:132px}
+  .pubPanel{grid-template-columns:minmax(0,1fr) 110px}
+}
+@media(max-width:560px){
+  #bottomBar.hudBar{grid-template-columns:118px minmax(0,1fr);gap:3px;padding:3px}
+  .hudPanel{padding:15px 5px 5px;min-height:0}
+  #minimap{width:104px}
+  .hudMoney{font-size:12px}
+  .unitBtn{width:34px;height:34px}
+  #unitPortraits{min-height:34px}
+  #selInfo{font-size:12px}
+  .pubPanel{grid-template-columns:1fr}
+  .pubVisual{min-height:64px}
+  .hudRight{grid-template-columns:minmax(0,1fr) 132px}
+  .ledBox span{font-size:19px}
+  .leaderBtn{width:38px;height:38px}
+  #btnLeaderHandle{height:38px}
+  .radialBtn{width:40px;height:40px}
+  .radialBtn img{width:34px;height:34px}
+}
+
+/* fluxo da Briga MP: próximo passo sempre visível junto dos modos */
+.flowStatus{display:none;margin:10px 0;padding:10px 12px;border:2px solid #8f1218;border-radius:4px;background:#fff3d6;color:#4a3200;font-weight:700}
+.flowStatus.show{display:block}
+.flowStatus.error{background:#ffe1e1;color:#6b0d12}
+#inviteBox,#clientPanel,#startRow{scroll-margin-top:12px}
+.pubFeedback{min-height:18px;color:#ffd76a;font-weight:700;margin:4px 0}
+
+/* ================= dois modelos de layout =================
+   Horizontal: desktop/paisagem (regras acima). Vertical: smartphone
+   9:16 em pé (390×844, 412×915) — menu empilhado, mapa com a maior
+   área possível, HUD compacto com alvos de toque ≥40px, popup e
+   depurador sem cobrir tudo. Troca automática pela proporção ou
+   forçada em Opções (body[data-layout]). */
+body[data-layout="vertical"] main{padding:4px}
+body[data-layout="vertical"] #lobby.menuShell{padding:8px 6px 10px}
+body[data-layout="vertical"] .menuTitleImg{max-height:9dvh}
+body[data-layout="vertical"] .menuHeader .sub{font-size:12px;margin-top:2px}
+body[data-layout="vertical"] .menuLayout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:8px}
+body[data-layout="vertical"] .menuNav{grid-template-columns:1fr 1fr;gap:7px;align-content:start}
+body[data-layout="vertical"] .menuBtn{min-height:48px;aspect-ratio:auto;font-size:14px;padding:0 10px 0 24%}
+body[data-layout="vertical"] .menuBtn[data-menu-panel="sobre"]{grid-column:1/-1}
+body[data-layout="vertical"] .shieldWrap{width:100%}
+body[data-layout="vertical"] .panelScroll{padding:20px 18px 76px}
+body[data-layout="vertical"] .panelScroll .card{padding:11px}
+body[data-layout="vertical"] .panelScroll button,
+body[data-layout="vertical"] .panelScroll input,
+body[data-layout="vertical"] .panelScroll select{min-height:42px}
+body[data-layout="vertical"] #mapGrid{grid-template-columns:1fr 1fr}
+body[data-layout="vertical"] #scoreboard{margin-bottom:3px}
+body[data-layout="vertical"] #scoreboard .chip{padding:2px 6px;font-size:12px}
+body[data-layout="vertical"] #bottomBar.hudBar{
+  grid-template-columns:112px minmax(0,1fr);gap:3px;padding:3px;
+  height:clamp(252px,36dvh,316px)}
+body[data-layout="vertical"] .hudRight{grid-column:1/-1;grid-template-columns:minmax(0,1fr) 140px}
+body[data-layout="vertical"] .hudPanel{padding:15px 5px 5px}
+body[data-layout="vertical"] #minimap{width:100px}
+body[data-layout="vertical"] .hudMoney{font-size:12px}
+body[data-layout="vertical"] .unitBtn{width:40px;height:40px}
+body[data-layout="vertical"] #unitPortraits{min-height:40px;max-height:84px}
+body[data-layout="vertical"] #selInfo{font-size:12px}
+body[data-layout="vertical"] #recruitBox button{min-height:40px;padding:4px 10px}
+body[data-layout="vertical"] .hudButtons button{min-height:42px;font-size:13px}
+body[data-layout="vertical"] .ledBox span{font-size:19px}
+body[data-layout="vertical"] #chatLog{font-size:11.5px}
+body[data-layout="vertical"] #chatInput{min-height:40px}
+body[data-layout="vertical"] .leaderBtn{width:42px;height:42px}
+body[data-layout="vertical"] #btnLeaderHandle{width:22px;height:42px}
+body[data-layout="vertical"] #btnHudToggle{min-height:36px;padding:2px 16px}
+body[data-layout="vertical"] #stageWrap{flex-direction:column;gap:4px}
+body[data-layout="vertical"] #debugPanel{width:100%;max-height:44%;flex:none}
+body[data-layout="vertical"] .debugTools button{min-height:42px}
+/* popups do pub/loja de armas no smartphone: tela cheia de verdade,
+   para leitura confortável; cabeçalho com × grande fixo no canto
+   superior direito e rodapé com Fechar sempre alcançável, enquanto
+   só o corpo rola por dentro */
+body[data-layout="vertical"] #pubPopup,body[data-layout="vertical"] #weaponPopup{
+  position:fixed;inset:0;padding:0;background:#050607}
+body[data-layout="vertical"] .pubPopupCard{width:100vw;height:100dvh;max-height:100dvh;
+  border:0;border-radius:0;box-shadow:none}
+body[data-layout="vertical"] .pubPopupHead{flex:none;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+body[data-layout="vertical"] .pubPopupHead h2{font-size:20px}
+body[data-layout="vertical"] #pubPopupBody,body[data-layout="vertical"] #weaponPopupBody{
+  flex:1;padding:16px 14px;font-size:16px;line-height:1.45}
+body[data-layout="vertical"] #pubPopupBody .pubPanel{grid-template-columns:1fr;gap:14px}
+body[data-layout="vertical"] #pubPopupBody .pubFacts{font-size:16px;line-height:1.6}
+body[data-layout="vertical"] #pubPopupBody .pubVisual{min-height:150px}
+body[data-layout="vertical"] #pubPopupBody button,body[data-layout="vertical"] #weaponPopupBody button{
+  min-height:52px;padding:10px 14px;font-size:16px}
+body[data-layout="vertical"] #btnPubPopupClose,body[data-layout="vertical"] #btnWeaponPopupClose{
+  width:56px;height:56px;margin-left:auto;font-size:34px}
+body[data-layout="vertical"] .pubPopupFoot{flex:none;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+  border-top:2px solid #2c3644;background:#050607}
+body[data-layout="vertical"] #btnPubPopupClose2,body[data-layout="vertical"] #btnWeaponPopupClose2{
+  min-height:52px;padding:10px 38px;font-size:16px}
+
+.weaponRow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0}
+.weaponFeedback{min-height:16px;color:#ffd76a;font-weight:700;margin:4px 0}
+
+/* ================= layouts sem rolagem (18 dez 2026) =================
+   Todas as janelas do menu encaixam na tela 16:9 e no smartphone
+   vertical 9:16 sem barra de rolagem: grades compactas e caixas
+   suspensas (mapa/camisa/emblema) sobre o painel. Horizontal mantém
+   botões-pílula à esquerda e escudo à direita. */
+#lobby.menuShell{width:min(1320px,100%);padding:10px 18px 12px}
+.menuHeader{margin-bottom:4px}
+.menuTitleImg{max-height:9dvh}
+.menuHeader .sub{margin-top:2px;font-size:13px}
+.menuLayout{grid-template-columns:minmax(230px,320px) minmax(0,1fr);gap:18px}
+.shieldWrap{width:min(880px,100%)}
+.panelScroll{overflow:hidden;padding:24px 52px 62px;scrollbar-gutter:auto}
+.panelScroll .card{height:100%;padding:12px 14px;overflow:hidden}
+.panelScroll h2{font-size:21px;margin-bottom:8px;padding-bottom:4px}
+.panelScroll h3{margin:10px 0 6px}
+.panelScroll .row{margin:7px 0}
+.panelScroll label{margin:5px 0}
+.panelScroll .hint{margin:5px 0}
+.dataMissingNotice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  z-index:5;width:min(760px,94%);max-height:92%;overflow:hidden;margin:0}
+/* caixas suspensas */
+.pickWrap{position:relative}
+.pickLabel{font-weight:700;color:#33353b;margin:10px 0 4px}
+.pickBtn{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;
+  text-align:left;background:#fff}
+.pickBtn img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;flex:none}
+.pickBtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickBtn .pickCaret{flex:none;font-size:18px;color:#8f1218}
+.pickList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;
+  background:#fff;border:2px solid #55585f;border-radius:4px;
+  box-shadow:0 14px 34px rgba(0,0,0,.45);padding:6px}
+.pickList[hidden]{display:none}
+.pickGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.pickGrid button{padding:2px;background:#fff}
+.pickGrid img{width:100%;height:auto;display:block}
+.pickGrid button[aria-checked="true"]{border-color:#b5121b;outline:2px solid #b5121b}
+#shirtGrid,#emblemGrid{margin:0}
+/* Torcida em duas colunas */
+.torcidaGrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}
+.idPreview{margin:0 0 6px;gap:10px}
+.idPreview figure{padding:6px}
+.idPreview img{width:min(104px,72%);margin:4px auto}
+/* História compacta */
+.storyList{grid-template-columns:1fr 1fr;gap:5px;margin:8px 0}
+.storyList button{padding:5px 9px;min-height:34px}
+.storyBriefing{padding:7px 10px;margin:6px 0}
+/* Briga MP sem rolagem */
+.brigaCard{display:flex;flex-direction:column}
+.brigaTop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.brigaTop h2{margin:0;border-bottom:none;padding:0}
+.brigaTop label{margin:0;display:flex;gap:6px;align-items:center}
+.netPick{display:flex;gap:6px;align-items:center}
+.netHint{margin:3px 0 0;font-size:12.5px}
+.brigaCard .tabs{margin:7px 0 0}
+.flowStatus{margin:7px 0;padding:7px 10px}
+.brigaGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:16px;flex:1;min-height:0;position:relative}
+.brigaGrid[hidden]{display:none}
+.brigaCol{min-width:0}
+.mapPickBtn img{width:76px;height:40px;object-fit:cover}
+.mapList{display:grid;gap:4px}
+.mapList .mapCard{display:flex;align-items:center;gap:10px;width:100%;
+  padding:4px 8px 4px 4px;text-align:left;background:#fff}
+.mapList .mapCard img{width:84px;height:42px;object-fit:cover;flex:none}
+.mapList .mapCard .meta{padding:0;font-size:12px}
+.mapPreview{display:flex;gap:10px;align-items:center;margin:8px 0}
+.mapPreview img{width:150px;height:76px;object-fit:cover;border:2px solid #55585f;flex:none}
+.mapPreview .hint{margin:0}
+.configGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.configGrid label{margin:2px 0}
+.configGrid select{width:100%}
+.configGrid .check{align-self:end;padding-bottom:7px}
+.players{gap:5px}
+.players li{padding:4px 8px}
+.players img{width:30px;height:30px}
+.players img.emblem{width:32px;height:32px}
+#startRow{align-items:center}
+#startHint{flex-basis:100%}
+/* convite como folha sobre o painel: códigos sem empurrar a sala */
+#inviteBox{position:absolute;inset:0;z-index:25;background:rgba(248,245,238,.98);
+  border:2px solid #55585f;border-radius:4px;padding:12px 16px;overflow:hidden}
+#inviteBox[hidden]{display:none}
+.inviteHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inviteHead h3{margin:0}
+#btnInviteClose{width:40px;height:40px;flex:none;font-size:24px;line-height:1;
+  font-weight:900;color:#8f1218}
+#inviteBox textarea{height:52px}
+#clientPanel textarea{height:52px}
+.brigaCard .note{margin:7px 0 0;font-size:12.5px}
+/* Opções e Sobre em grades */
+.optionsGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+#panel-sobre .help{gap:4px 14px;margin:8px 0}
+#panel-sobre p{margin:6px 0}
+
+/* vertical: menu inicial simplificado próprio para smartphone em pé */
+body[data-layout="vertical"] #lobby.menuShell{padding:6px 6px 8px}
+body[data-layout="vertical"] .menuTitleImg{max-height:7.5dvh}
+body[data-layout="vertical"] .menuHeader .sub{display:none}
+body[data-layout="vertical"] .menuHeader{margin-bottom:2px}
+body[data-layout="vertical"] .menuLayout{gap:6px}
+body[data-layout="vertical"] .menuNav{grid-template-columns:repeat(3,1fr);gap:6px}
+body[data-layout="vertical"] .menuBtn{min-height:46px;font-size:12.5px;
+  padding:0 6px 0 30%;letter-spacing:.02em}
+body[data-layout="vertical"] .menuBtn[data-menu-panel="sobre"]{grid-column:auto}
+body[data-layout="vertical"] .panelScroll{padding:16px 16px 46px}
+body[data-layout="vertical"] .panelScroll .card{padding:10px}
+body[data-layout="vertical"] .panelScroll h2{font-size:18px}
+body[data-layout="vertical"] .torcidaGrid{grid-template-columns:1fr;gap:4px}
+body[data-layout="vertical"] .idPreview img{width:64px}
+body[data-layout="vertical"] .idPreview figure{padding:4px}
+body[data-layout="vertical"] .pickBtn{min-height:52px}
+body[data-layout="vertical"] .pickGrid{grid-template-columns:repeat(6,1fr)}
+body[data-layout="vertical"] .storyList{grid-template-columns:1fr;gap:4px}
+body[data-layout="vertical"] .storyList button{min-height:38px;flex-direction:row}
+body[data-layout="vertical"] .brigaTop{gap:5px 8px}
+body[data-layout="vertical"] .brigaTop h2{font-size:18px}
+body[data-layout="vertical"] .netHint{display:none}
+body[data-layout="vertical"] .brigaCard .tabs button{flex:1;padding:6px 4px;font-size:12.5px}
+body[data-layout="vertical"] .brigaGrid{grid-template-columns:1fr;gap:2px}
+body[data-layout="vertical"] .brigaCol h3{margin:6px 0 4px;font-size:13px}
+body[data-layout="vertical"] .mapPreview{display:none}
+body[data-layout="vertical"] .mapList .mapCard{min-height:48px;padding:6px 10px}
+body[data-layout="vertical"] .mapList .mapCard .meta{font-size:15px}
+body[data-layout="vertical"] .configHint{display:none}
+body[data-layout="vertical"] .configGrid select{min-height:42px}
+body[data-layout="vertical"] .players li{padding:3px 7px}
+body[data-layout="vertical"] .players img{width:26px;height:26px}
+body[data-layout="vertical"] .players img.emblem{width:28px;height:28px}
+body[data-layout="vertical"] #inviteBox{padding:10px 12px}
+body[data-layout="vertical"] #inviteBox textarea{height:64px}
+body[data-layout="vertical"] #clientPanel textarea{height:56px}
+body[data-layout="vertical"] #clientPanel .steps{display:none}
+body[data-layout="vertical"] .brigaCard .note{display:none}
+body[data-layout="vertical"] .optionsGrid{grid-template-columns:1fr;gap:2px}
+body[data-layout="vertical"] #panel-sobre .help{font-size:12.5px}
+.brigaCard{position:relative}
+.brigaGrid{position:static}
+#clientPanel textarea{height:46px}
+body[data-layout="vertical"] #netModeStatus{display:none}
+body[data-layout="vertical"] .brigaCard .tabs{margin-top:5px}
+body[data-layout="vertical"] .flowStatus{margin:5px 0;padding:5px 8px;font-size:12.5px}
+body[data-layout="vertical"] .configGrid label{font-size:12.5px}
+body[data-layout="vertical"] .players li{padding:2px 7px}
+body[data-layout="vertical"] #clientPanel textarea{height:48px}
+body[data-layout="vertical"] #inviteBox textarea{height:58px}
+
+/* refinos Diego 18 dez 2026: convite simples, História suspensa e
+   Torcida compacta — seletores suspensos fáceis de ajustar após o print
+   do original (tamanhos concentrados nestas regras). */
+.idPreviewCompact{gap:8px}
+.idPreviewCompact .profilePickPreview{display:flex;flex-direction:column;
+  align-items:center;gap:2px;padding:5px 6px;background:#fff;min-width:0}
+.profilePickCaption{font-size:11px;font-weight:700;color:#55585f;
+  text-transform:uppercase;letter-spacing:.03em}
+.idPreviewCompact img{width:min(62px,58%);margin:2px auto}
+.idPreviewCompact #profileEmblemPreview{width:50px;height:50px;object-fit:contain}
+.idPreviewCompact strong{font-size:14px;line-height:1.15;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel-torcida .pickBtn{min-height:42px}
+#panel-torcida .pickBtn img{width:34px;height:34px}
+.storyCard{position:relative}
+.storyPickBtn{display:flex;align-items:center;gap:12px;width:100%;
+  min-height:52px;padding:8px 14px;text-align:left;font-size:17px;background:#fff}
+.storyPickBtn #storySelectedLabel{flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.storyPickBtn .pickCaret{flex:none;color:#8f1218;font-weight:900}
+.storyWindow{position:absolute;inset:8px;z-index:28;background:rgba(248,245,238,.99);
+  border:2px solid #55585f;border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.45);
+  padding:10px 14px;overflow:hidden}
+.storyWindow[hidden]{display:none}
+.storyWindowHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.storyWindowHead h3{margin:0}
+#btnStoryClose{width:40px;height:40px;flex:none;font-size:24px;line-height:1;
+  font-weight:900;color:#8f1218}
+.storyWindow .storyList{margin:8px 0 0}
+.inviteActions{gap:10px}
+.inviteActions .inviteBig{flex:1;min-height:54px;padding:10px 14px;
+  font-size:17px;font-weight:900}
+.codeDetails{margin:6px 0;color:#44464c}
+.codeDetails summary{cursor:pointer;font-weight:700;padding:4px 0}
+.codeDetails textarea{width:100%;height:44px;margin-top:4px}
+#inviteBox .inviteSteps{margin:6px 0}
+#clientPanel .inviteSteps{margin:6px 0}
+body[data-layout="vertical"] .idPreviewCompact img{width:46px}
+body[data-layout="vertical"] .idPreviewCompact #profileEmblemPreview{width:40px;height:40px}
+body[data-layout="vertical"] .idPreviewCompact strong{font-size:13px}
+body[data-layout="vertical"] .storyWindow{inset:4px;padding:8px 10px}
+body[data-layout="vertical"] .storyWindow .storyList button{min-height:36px}
+body[data-layout="vertical"] .inviteActions .inviteBig{min-height:56px;font-size:16px}
+body[data-layout="vertical"] .codeDetails textarea{height:48px}
+
+/* prints reais 1920×1080 (Diego): popup inteiro sem corte, imagem
+   lateral fora, avisos curtos e nada de rolagem nos painéis */
+.menuTitleImg{max-height:8dvh}
+.menuHeader .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:100%;font-size:12.5px}
+.flowStatus{padding:6px 10px;font-size:13px;line-height:1.35}
+.noteDetails{position:relative;margin:6px 0 0;color:#44464c;font-size:12.5px}
+.noteDetails summary{cursor:pointer;font-weight:700}
+.noteDetails p{position:absolute;right:0;bottom:24px;z-index:32;
+  width:min(520px,92%);margin:0;padding:10px 12px;background:#fff;
+  border:2px solid #55585f;border-radius:4px;
+  box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.pubPopupCard{width:min(620px,100%)}
+#pubPopupBody,#weaponPopupBody{overflow:hidden}
+#pubPopupBody .pubPanel{grid-template-columns:minmax(0,1fr)}
+#pubPopupBody .pubVisual{display:none}
+#pubPopupBody .pubIcon{width:30px;height:30px;font-size:17px;margin:2px 0}
+#pubPopupBody .pubFacts{line-height:1.4}
+#pubPopupBody .row{margin:6px 0}
+#pubPopupBody .recruitGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#pubPopupBody .recruitGrid button{min-height:38px;padding:5px 6px}
+#weaponPopupBody .weaponRow{display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;gap:8px;margin:4px 0}
+#weaponPopupBody .weaponRow button{min-height:36px}
+body[data-layout="vertical"] #pubPopupBody,
+body[data-layout="vertical"] #weaponPopupBody{overflow:hidden}
+body[data-layout="vertical"] #pubPopupBody .pubVisual{display:none}
+body[data-layout="vertical"] #pubPopupBody .pubIcon{width:36px;height:36px;font-size:20px}
+body[data-layout="vertical"] #pubPopupBody .recruitGrid{grid-template-columns:repeat(3,1fr)}
+body[data-layout="vertical"] #weaponPopupBody .weaponRow button{min-height:48px}
+/* reforço Diego: layout menor, Começar partida sempre visível sem
+   rolagem e História como dropdown estilo páginas dos anos 2000 */
+.panelScroll{padding:18px 44px 34px}
+.panelScroll .card{padding:10px 12px}
+.brigaCard .tabs{margin-top:5px}
+.flowStatus{margin:5px 0}
+.mapPreview img{width:132px;height:64px}
+.brigaCol{display:flex;flex-direction:column;min-height:0}
+#playerList{flex:1;min-height:0;overflow:hidden;align-content:start}
+#startRow{flex:none;margin-top:auto;padding-top:8px;position:relative;z-index:26;
+  border-top:2px solid rgba(20,20,22,.35)}
+#btnStart{min-height:48px;padding:10px 20px;font-size:16px}
+#clientLobby{margin-top:auto}
+#inviteBox{bottom:64px}
+.storyPickBtn{background:linear-gradient(#fff,#e8e4da);border:2px inset #8b98a8;
+  border-radius:2px;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #55585f}
+.storyPickBtn .pickCaret{background:linear-gradient(#f4f1e8,#b9b4a8);
+  border:2px outset #d8d2c4;color:#161618;padding:5px 9px;font-size:13px}
+.storyWindow{inset:auto 12px 12px 12px;top:138px;border:2px outset #d8d2c4;
+  border-radius:2px;background:#f4f1e8;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+.storyWindow .storyList button{background:#fff;border:1px solid #9a9da3;border-radius:0}
+body[data-layout="vertical"] .panelScroll{padding:14px 14px 30px}
+body[data-layout="vertical"] .storyWindow{inset:4px;top:118px}
+body[data-layout="vertical"] #inviteBox{bottom:64px}
+body[data-layout="vertical"] #btnStart{min-height:52px}
+
+/* pub por dentro: lista, entrar/sair e rodada de cerveja */
+.pubInside{margin:6px 0;color:#e4e6ea}
+.pubActions{gap:6px;flex-wrap:wrap}
+.beerRound{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.beerRound label{display:flex;align-items:center;gap:8px;color:#e4e6ea;font-weight:700}
+.beerRound input[type="range"]{width:180px;accent-color:#f2961e}
+.beerHint{margin:4px 0}
+body[data-layout="vertical"] .beerRound input[type="range"]{width:150px}
+
+/* correção do print de Diego (18 dez 2026): a regra antiga #mapGrid
+   (grade de cartões) vencia .mapList por especificidade e a caixa
+   suspensa abria cartões grandes cortados. Lista de linhas compactas:
+   miniatura ao lado do nome, 7 mapas inteiros dentro do painel. */
+#mapGrid.mapList{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;
+  max-height:100%}
+#mapGrid.mapList .mapCard{display:flex;align-items:center;gap:9px;width:100%;
+  min-height:40px;padding:3px 9px 3px 3px;text-align:left;background:#fff}
+#mapGrid.mapList .mapCard img{width:66px;height:34px;object-fit:cover;flex:none}
+#mapGrid.mapList .mapCard .meta{padding:0;font-size:11.5px;line-height:1.25;
+  min-width:0;overflow:hidden}
+#mapGrid.mapList .mapCard .meta b{display:block;font-size:13px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+body[data-layout="vertical"] #mapGrid.mapList .mapCard{min-height:46px}
+body[data-layout="vertical"] #mapGrid.mapList .mapCard .meta{font-size:15px}
+/* coluna Jogadores na sala sem corte à direita: conteúdo encolhe,
+   badge e botão × sempre inteiros */
+.brigaGrid{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr)}
+.players li{min-width:0;gap:7px}
+.players .who{min-width:0}
+.players .who span{display:block;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.players .tag{flex:none;padding:1px 6px}
+.players li button{flex:none}
+.players img{width:27px;height:27px;flex:none}
+.players img.emblem{width:29px;height:29px}
+/* radial de canto: só o botão original ibtchant, mesmo tamanho */
+#radialMenu.chantOnly{width:43px;height:43px;margin:-22px 0 0 -22px}
+#radialMenu.chantOnly .radialChant{left:0;top:0}
+#radialMenu.chantOnly .radialBrick,#radialMenu.chantOnly .radialLoot,
+#radialMenu.chantOnly .radialThrash{display:none}
+.radialChant{left:38px;top:38px}
+
+/* prints verticais de Diego (18 dez 2026): botão-pílula já traz o
+   texto desenhado no sprite — o rótulo em texto duplicava ao lado
+   (TORCIDA TORCIDA). Rótulo só aparece se a imagem falhar. */
+.menuBtn{padding:0 10px}
+.menuBtnLabel{position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;opacity:0}
+.menuBtn:has(.menuBtnImgNormal[hidden]) .menuBtnLabel{opacity:1}
+body[data-layout="vertical"] .menuBtn{padding:0 6px}
+/* seletores de camisa/emblema: miniaturas pequenas, lista inteira
+   na tela; no vertical vira folha suspensa no rodapé, sem corte */
+.pickGrid img{height:52px;object-fit:contain}
+.pickList{max-height:min(62dvh,520px)}
+body[data-layout="vertical"] .pickList{position:fixed;left:8px;right:8px;
+  bottom:8px;top:auto;z-index:70;max-height:56dvh;padding:8px}
+body[data-layout="vertical"] .pickGrid{grid-template-columns:repeat(6,1fr);gap:5px}
+body[data-layout="vertical"] .pickGrid img{height:42px}
+body[data-layout="vertical"] #mapGrid.mapList{position:fixed}
+body[data-layout="vertical"] .idPreviewCompact .profilePickPreview{padding:4px}
+body[data-layout="vertical"] .idPreviewCompact img{width:min(48px,58%)}
+body[data-layout="vertical"] .idPreviewCompact #profileEmblemPreview{width:40px;height:40px}
+body[data-layout="vertical"] .torcidaGrid{gap:2px}
+body[data-layout="vertical"] .panelScroll label{margin:3px 0}
+body[data-layout="vertical"] .pickLabel{margin:6px 0 3px}
+
+/* print de Diego (18 dez 2026): lista de mapas já nascia aberta —
+   #mapGrid.mapList{display:grid} vencia .pickList[hidden] por
+   especificidade (ID). Idem camisa/emblema. Suspenso fechado é
+   fechado: só abre ao clicar no botão. */
+#mapGrid[hidden],#shirtGrid[hidden],#emblemGrid[hidden],
+.pickList[hidden],.storyWindow[hidden]{display:none!important}
+
+/* nativo <dialog> (camisa/emblema/missões): janela suspensa do
+   navegador com showModal, visual anos 2000 mantido; fechado por
+   padrão (sem open não aparece). Mapa segue suspenso próprio porque
+   o <select> nativo não mostra miniatura ao lado do nome. */
+dialog.pickList,dialog.storyWindow{margin:auto;color:inherit}
+dialog.pickList{width:min(680px,calc(100vw - 24px));max-height:min(72dvh,560px)}
+dialog.storyWindow{width:min(760px,calc(100vw - 24px));max-height:min(78dvh,620px)}
+dialog.pickList::backdrop,dialog.storyWindow::backdrop{background:rgba(0,0,0,.45)}
+body[data-layout="vertical"] dialog.pickList{width:auto;margin:0}
+
+/* barra inteira do HUD vira botão laranja (Diego): canto a canto,
+   mesma largura da tabela do HUD embaixo, tracejadozinho e nome
+   HUD centralizado; clicar recolhe, clicar de novo traz de volta.
+   Espaço continua atalho. */
+#btnHudToggle{display:block;width:100%;box-sizing:border-box;flex:none;
+  align-self:stretch;margin:6px 0 0;padding:5px 10px;text-align:center;
+  font-size:13px;letter-spacing:3px;cursor:pointer;
+  background:linear-gradient(#ffb25e,#e8892b 55%,#b45f12);color:#101216;
+  border:2px dashed #2c3644;border-radius:3px 3px 0 0;font-weight:900}
+#btnHudToggle:hover{filter:brightness(1.07)}
+body[data-layout="vertical"] #btnHudToggle{min-height:38px}
+
+/* setas avançar/voltar (Diego): uma linha camisa, embaixo escudo;
+   mapa idem — um por vez, sem grade nem lista aberta */
+.arrowRow{display:flex;align-items:stretch;gap:6px;margin:4px 0 8px}
+.arrowBtn{flex:none;width:44px;min-height:48px;font-size:18px;font-weight:900;
+  cursor:pointer;background:linear-gradient(#ffb25e,#e8892b 55%,#b45f12);
+  color:#101216;border:2px solid #2c3644;border-radius:4px}
+.arrowBtn:hover{filter:brightness(1.07)}
+.arrowPick{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;gap:10px;
+  padding:6px 10px;background:#fff;border:2px solid #8b98a8;border-radius:4px;
+  font-weight:700;overflow:hidden}
+.arrowPick img{height:42px;width:auto;max-width:84px;object-fit:contain;flex:none}
+.arrowPick span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.1}
+body[data-layout="vertical"] .arrowBtn{width:52px;min-height:54px}
+body[data-layout="vertical"] #mapPickImg{display:none}
+
+/* munição finita visível no retrato do HUD (líder/biker/hooligan) */
+.ammoBadge{position:absolute;right:1px;bottom:5px;background:rgba(20,24,32,.88);color:#ffd27a;font-size:10px;font-weight:700;line-height:1;padding:2px 3px;border-radius:3px;pointer-events:none}
+.ammoBadge.empty{color:#ff7a6b}
+
+/* 0.2 auditoria Briga MP: config com modo/score/tempo sem estourar
+   o painel — grade compacta, Começar sempre visível, sem rolagem */
+.configGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px}
+.configGrid label{font-size:12px;line-height:1.15;margin:1px 0;min-width:0}
+.configGrid select{min-height:30px;padding:2px 4px;font-size:13px}
+.configGrid .check{align-self:center;padding-bottom:0}
+.mapPreview{margin:4px 0}.mapPreview img{width:118px;height:56px}
+.configHint{margin:4px 0 0;font-size:12px}
+.brigaCol h3{margin:4px 0 3px}
+#startRow{flex-wrap:wrap;gap:6px}
+#startHint{flex-basis:100%}
+body[data-layout="vertical"] .configGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-layout="vertical"] .configGrid select{min-height:38px}
+body[data-layout="vertical"] .configGrid label{font-size:12px}
+body[data-layout="vertical"] #playerList{flex:none}
+body[data-layout="vertical"] #startRow{position:sticky;bottom:0;background:inherit}
+
+/* regra geral: anterior + desenho/item no centro + seguinte */
+.arrowHiddenSelect{display:none!important}
+.arrowRowSmall{margin:2px 0}
+.arrowRowSmall .arrowBtn{width:34px;min-height:34px;font-size:14px}
+.arrowRowSmall .arrowPick{padding:4px 6px;font-size:13px}
+#storyPickImg{height:64px;max-width:150px}
+body[data-layout="vertical"] #storyPickImg{display:none}
+
+.hpBar.consBar{background:#4da3ff;display:block;height:3px}
+.hpBar.stamBar{background:#ffd76a;display:block;height:2px}
+
+/* Diego: recrutar = foto do boneco numa linha só, sem texto/corte */
+#pubPopupBody .recruitGrid{display:flex;flex-wrap:nowrap;gap:5px}
+#pubPopupBody .recruitGrid button{flex:1;min-width:0;min-height:52px;padding:3px 1px;
+  display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px}
+#pubPopupBody .recruitGrid img{width:34px;height:34px;object-fit:contain}
+body[data-layout="vertical"] #pubPopupBody .recruitGrid{display:flex}
+body[data-layout="vertical"] #pubPopupBody .recruitGrid img{width:30px;height:30px}
+#weaponPopupBody .weaponRow{grid-template-columns:auto minmax(0,1fr) auto auto}
+#weaponPopupBody .weaponFace{width:34px;height:34px;object-fit:contain}
+
+/* Briga MP: valor das setas inteiro e legível, sem reticências */
+.configGrid .arrowRowSmall .arrowBtn{width:26px;min-height:34px}
+.configGrid .arrowRowSmall .arrowPick{padding:3px 4px;font-size:12px}
+body[data-layout="vertical"] .configGrid .arrowRowSmall .arrowBtn{width:28px}
+.radialBreak{left:70px;top:5px;font-size:20px}
+
+/* Jogadores na sala: lista inteira visível, ninguém atrás dos botões */
+#playerList{flex:none;overflow:visible;gap:4px}
+#playerList li{min-height:36px;padding:3px 7px}
+#playerList img{width:24px;height:24px}
+#playerList img.emblem{width:26px;height:26px}
+#startRow{margin-top:6px;position:static;z-index:auto}
+
+/* Diego: rótulos da Briga MP centralizados e setinha no centro do botão */
+.configGrid label{text-align:center}
+.arrowBtn{display:flex;align-items:center;justify-content:center;padding:0;line-height:1;text-align:center}
+/* História: botão de canto a canto, texto das fases embaixo */
+#btnStoryRumble{width:100%;display:block;font-size:20px;font-weight:900;letter-spacing:1px;padding:12px}
+.storyStartRow{display:block}
+#storyStatus{display:block;text-align:center;margin-top:6px}
+
+/* 0.5 prints Diego: seletor LAN/Internet tocável no smartphone e
+   folha de convite legível sem corte nos dois layouts */
+.netPick{position:relative;z-index:5;flex-wrap:wrap}
+.netPick button{min-height:44px;padding:8px 14px;font-size:14px;
+  touch-action:manipulation;cursor:pointer}
+.netPick button[aria-pressed="true"]{background:#8f1218;color:#fff;
+  border-color:#5c0b10;font-weight:900}
+body[data-layout="vertical"] .netPick{width:100%}
+body[data-layout="vertical"] .netPick button{flex:1;min-height:48px;font-size:15px}
+#inviteBox{display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+#inviteBox[hidden]{display:none}
+#inviteBox .inviteSteps,#clientPanel .inviteSteps{margin:2px 0;padding-left:20px;
+  line-height:1.35}
+#inviteBox .status,#clientPanel .status{white-space:normal;overflow-wrap:anywhere}
+.codeDetails textarea{width:100%;box-sizing:border-box;resize:vertical;
+  font-size:12px;overflow-wrap:anywhere}
+#clientPanel{display:flex;flex-direction:column;gap:6px;min-height:0;
+  overflow-y:auto;padding-right:2px}
+#clientPanel[hidden]{display:none}
+#clientPanel .brigaCol{flex:none}
+body[data-layout="vertical"] #clientPanel .inviteSteps{display:block;font-size:13px}
+body[data-layout="vertical"] .codeDetails textarea{height:56px;font-size:13px}
+body[data-layout="vertical"] #inviteBox{bottom:8px}
+
+/* 0.8: sala por código de 4 dígitos */
+.roomCodeBig{font-size:64px;font-weight:900;letter-spacing:18px;text-align:center;
+  line-height:1.05;padding:8px 0 8px 18px;color:#8f1218;background:#fff;
+  border:3px solid #8f1218;border-radius:12px}
+.roomHint{text-align:center;margin:4px 0}
+.roomJoinRow{align-items:stretch}
+.roomCodeInput{flex:0 0 150px;font-size:40px;font-weight:900;letter-spacing:10px;
+  text-align:center;padding:6px 0 6px 10px;border:3px solid #8f1218;border-radius:12px}
+body[data-layout="vertical"] .roomCodeBig{font-size:56px}
+body[data-layout="vertical"] .roomCodeInput{flex:1;font-size:36px;min-height:64px}
+body[data-layout="vertical"] #btnJoinRoom{min-height:64px;font-size:17px}
+
+/* 1.0.1 print Diego: janela de convite cobrindo o painel inteiro,
+   sem vazar rodapé (limites/setinhas/texto vermelho) e sem rolagem */
+#inviteBox{inset:6px;bottom:6px;z-index:40;overflow:hidden;gap:4px;
+  padding:10px 14px;background:#f8f5ee}
+#inviteBox .roomCodeBig{font-size:46px;padding:2px 0 2px 14px}
+#inviteBox h3{margin:2px 0}
+#inviteBox .roomHint{margin:0;font-size:13px;line-height:1.3}
+#inviteBox .status{margin:0;min-height:0;font-size:13px}
+#inviteBox .inviteSteps{font-size:13px;line-height:1.3}
+#inviteBox .inviteActions .inviteBig{min-height:44px;padding:6px 10px;font-size:15px}
+#inviteBox .codeDetails{margin:0}
+#inviteBox .codeDetails summary{padding:2px 0;font-size:13px}
+body[data-layout="vertical"] #inviteBox{inset:4px;bottom:4px;padding:8px 10px}
+body[data-layout="vertical"] #inviteBox .roomCodeBig{font-size:42px}
+
+/* 1.0.3 print Diego: Sobre reorganizado para bater com o layout do
+   menu — cabeçalho com selo de versão, grade O jogo | Controles,
+   nota curta e créditos no rodapé. Sem textão, sem rolagem, sem
+   corte embaixo, nos dois layouts. */
+#panel-sobre .aboutCard{display:flex;flex-direction:column;gap:8px;
+  height:100%;overflow:hidden;padding:12px 16px}
+.aboutHead{display:flex;align-items:center;justify-content:space-between;
+  gap:12px;border-bottom:4px solid #b5121b;padding-bottom:6px}
+.aboutHead h2{margin:0;border-bottom:none;padding:0}
+.aboutVersion{flex:none;background:#b5121b;color:#fff;font-weight:900;
+  letter-spacing:.04em;text-transform:uppercase;font-size:12.5px;
+  padding:4px 12px;border-radius:999px;border:2px solid #5f090f}
+#panel-sobre .aboutLead{margin:0;font-size:14.5px;line-height:1.4;color:#26282e}
+.aboutGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:12px;flex:1;min-height:0}
+.aboutBox{background:rgba(255,255,255,.72);border:2px solid rgba(20,20,22,.45);
+  border-radius:4px;padding:10px 12px;overflow:hidden}
+.aboutBox h3{margin:0 0 7px;font-size:14px}
+.aboutList{margin:0;padding-left:18px;display:grid;gap:6px;
+  font-size:13.5px;line-height:1.38;color:#33353b}
+#panel-sobre .aboutBox .help{gap:5px 12px;margin:0;font-size:13.5px;
+  line-height:1.38}
+#panel-sobre .aboutNote{margin:0;font-size:12.5px;line-height:1.38;color:#55585f}
+.aboutFoot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border-top:2px solid rgba(20,20,22,.35);padding-top:8px}
+#panel-sobre .aboutFoot p{margin:0;font-size:13px;line-height:1.38;color:#33353b}
+#panel-sobre .aboutCrew{text-align:right}
+body[data-layout="vertical"] #panel-sobre .aboutCard{gap:6px;padding:10px 12px}
+body[data-layout="vertical"] .aboutGrid{grid-template-columns:minmax(0,1fr);
+  gap:8px}
+body[data-layout="vertical"] #panel-sobre .aboutLead{font-size:13px}
+body[data-layout="vertical"] .aboutList{font-size:12.5px;gap:4px}
+body[data-layout="vertical"] #panel-sobre .aboutBox{padding:8px 10px}
+body[data-layout="vertical"] #panel-sobre .aboutBox .help{font-size:12.5px;gap:4px 10px}
+body[data-layout="vertical"] #panel-sobre .aboutNote{font-size:11.5px}
+body[data-layout="vertical"] .aboutFoot{gap:6px;padding-top:6px}
+body[data-layout="vertical"] #panel-sobre .aboutFoot p{font-size:12px}
+body[data-layout="vertical"] #panel-sobre .aboutCrew{text-align:left}
