@@ -241,13 +241,13 @@ document.addEventListener("error", function (e) {
 
                 <div id="inviteBox" hidden>
                   <div class="inviteHead">
-                    <h3>Sala criada — código para entrar</h3>
+                    <h3>Sala criada — aguardando jogadores</h3>
                     <button type="button" id="btnInviteClose" aria-label="Fechar e voltar à sala">×</button>
                   </div>
-                  <div id="roomCodeDisplay" class="roomCodeBig" aria-label="Código da sala">----</div>
-                  <p class="hint roomHint">No celular/computador: <b>Entrar numa partida</b>,
-                     digitar esse código de <b>4 dígitos</b> e clicar em <b>Entrar na sala</b>.
-                     Mesmo Wi-Fi = LAN; redes diferentes = anfitrião em Internet (STUN).</p>
+                  <p class="hint roomHint">Sua sala já está na lista: no outro
+                     aparelho, <b>Entrar numa partida</b> e tocar na sua sala em
+                     <b>Salas abertas</b>. Mesmo Wi-Fi = LAN; redes diferentes =
+                     anfitrião em Internet (STUN).</p>
                   <p id="roomStatus" class="status" role="status"></p>
                   <h3>Convite manual (reserva)</h3>
                   <ol class="steps inviteSteps">
@@ -290,16 +290,13 @@ document.addEventListener("error", function (e) {
               <!-- cliente -->
               <div id="clientPanel" class="brigaGrid" hidden>
                 <div class="brigaCol">
-                <h3>Entrar na sala pelo código</h3>
-                <div class="row roomJoinRow">
-                  <input id="roomCodeInput" class="roomCodeInput" type="text"
-                         inputmode="numeric" autocomplete="one-time-code"
-                         maxlength="4" placeholder="1234"
-                         aria-label="Código da sala, 4 dígitos">
-                  <button id="btnJoinRoom" class="primary inviteBig">Entrar na sala</button>
-                </div>
-                <p class="hint roomHint">Digite os <b>4 dígitos</b> que aparecem na tela
-                   do anfitrião. Ao conectar, marque <b>Estou pronto</b>.</p>
+                <h3>Salas abertas</h3>
+                <p class="hint roomHint">Toque numa sala para entrar.
+                   Ao conectar, marque <b>Estou pronto</b>.</p>
+                <div id="roomList" class="roomList" role="list"
+                     aria-label="Salas abertas"></div>
+                <p id="roomListStatus" class="status" role="status">Procurando salas abertas…</p>
+                <input id="roomCodeInput" type="hidden" value="">
                 <h3>Convite manual (reserva)</h3>
                 <ol class="steps inviteSteps">
                   <li>Clique em <b>Colar convite</b> e gere a <b>resposta</b>.</li>
@@ -338,16 +335,15 @@ document.addEventListener("error", function (e) {
               </div>
               <p id="lobbyMsg" class="msg" role="status"></p>
               <details class="noteDetails">
-                <summary>Como funciona a sala por código</summary>
-                <p>O anfitrião cria a partida e aparece um <b>código de 4 dígitos</b>;
-                   o outro aparelho digita o código e entra. Um broker MQTT público
-                   só troca a sinalização da conexão; o jogo vai direto entre os
-                   aparelhos (P2P), sem servidor nosso e sem conta. Quem souber o
-                   código pode tentar entrar. Abra pelo arquivo local ou
-                   <code>localhost</code> (não por <code>http://IP-da-LAN</code>).
-                   LAN = mesmo Wi-Fi; Internet = STUN para redes diferentes.
-                   NAT fechado/CGNAT pode bloquear (sem TURN ainda); aí use o
-                   convite manual de reserva.</p>
+                <summary>Como funciona a lista de salas</summary>
+                <p>O anfitrião clica em <b>Criar partida</b> e a sala aparece na lista
+                   <b>Salas abertas</b> do outro aparelho; é só tocar nela para entrar.
+                   Um broker MQTT público só troca a sinalização da conexão; o jogo
+                   vai direto entre os aparelhos (P2P), sem servidor nosso e sem conta.
+                   Abra pelo arquivo local ou <code>localhost</code> (não por
+                   <code>http://IP-da-LAN</code>). LAN = mesmo Wi-Fi; Internet = STUN
+                   para redes diferentes. NAT fechado/CGNAT pode bloquear (sem TURN
+                   ainda); aí use o convite manual de reserva.</p>
               </details>
             </div>
           </div>
@@ -408,7 +404,7 @@ document.addEventListener("error", function (e) {
             <div class="card aboutCard">
               <div class="aboutHead">
                 <h2>Sobre</h2>
-                <span class="aboutVersion">versão 1.0.4</span>
+                <span class="aboutVersion">versão 1.0.5</span>
               </div>
               <p class="aboutLead">Recriação de fã, por engenharia reversa da cópia
                  original de <b>Hooligans: Storm Over Europe</b> (2002) —
@@ -418,7 +414,7 @@ document.addEventListener("error", function (e) {
                   <h3>O jogo</h3>
                   <ul class="aboutList">
                     <li><b>Briga MP</b> — 2–4 jogadores nos 7 mapas originais,
-                        sala por <b>código de 4 dígitos</b> (LAN ou internet).</li>
+                        lista de <b>salas abertas</b> (LAN ou internet).</li>
                     <li><b>4 modos</b> — Last Man Standing, Strategic Battle,
                         Hold The Cup e Drink It!</li>
                     <li><b>História</b> — as 11 fases originais jogáveis.</li>
@@ -438,7 +434,7 @@ document.addEventListener("error", function (e) {
                   </dl>
                 </section>
               </div>
-              <p class="aboutNote">Limites honestos: a sala de 4 dígitos usa broker
+              <p class="aboutNote">Limites honestos: a lista de salas usa broker
                  MQTT público só para sinalização (o jogo é P2P direto), sem TURN
                  nem migração de anfitrião; valores sem dado no original são
                  palpites rotulados no README. Uso local/pessoal: os dados vêm

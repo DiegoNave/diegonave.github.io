@@ -664,6 +664,7 @@
   };
   const generateRoomCode = rand =>
     String(Math.floor((rand || Math.random)() * 10000)).padStart(4, "0");
+  const ROOM_PRESENCE_WILDCARD = "hooligansrts/v1/room/+/presence";
   const roomTopics = code => ({
     presence: "hooligansrts/v1/room/" + code + "/presence",
     toHost: "hooligansrts/v1/room/" + code + "/to-host",
@@ -874,9 +875,94 @@
     try { const o = JSON.parse(raw); return o && typeof o === "object" ? o : null; }
     catch (e) { return null; }
   };
-  const freshPresence = (o, now) => !!o && o.t === "host" &&
-    typeof o.hostId === "string" && /^[a-z0-9]{6,32}$/.test(o.hostId) &&
-    typeof o.ts === "number" && Math.abs((now || Date.now()) - o.ts) < 45000;
+  /* Relógio do celular pode estar adiantado/atrasado: aceita presença
+     com ts até 10 min no futuro e até 2 min no passado (heartbeat 10 s).
+     Antes era ±45 s — relógio torto fazia a sala "não existir". */
+  const freshPresence = (o, now) => {
+    if (!o || o.t !== "host" || typeof o.hostId !== "string" ||
+        !/^[a-z0-9]{6,32}$/.test(o.hostId) || typeof o.ts !== "number")
+      return false;
+    const t = now || Date.now();
+    return t - o.ts < 120000 && o.ts - t < 600000;
+  };
+  const cleanRoomText = (v, max) =>
+    typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max || 40) : "";
+  const sanitizeRoomInfo = info => {
+    info = info && typeof info === "object" ? info : {};
+    const num = (v, lo, hi) => Number.isFinite(+v)
+      ? Math.max(lo, Math.min(hi, Math.round(+v))) : lo;
+    return {
+      name: cleanRoomText(info.name, 32), team: cleanRoomText(info.team, 40),
+      gameMode: cleanRoomText(info.gameMode, 40),
+      map: cleanRoomText(info.map, 48),
+      players: num(info.players, 1, 8), slots: num(info.slots, 2, 8),
+      started: !!info.started,
+    };
+  };
+
+  /* 1.0.5 (print Diego, sala 3481 não achada): antes cada aparelho
+     pegava o PRIMEIRO broker que respondesse da lista — anfitrião num
+     broker e celular em outro nunca se viam. Agora publica e assina
+     em TODOS os brokers ao mesmo tempo (dedupe de mensagens repetidas);
+     basta um broker em comum para a sala aparecer. */
+  class MultiBrokerSignaling {
+    constructor(opts) {
+      opts = opts || {};
+      this.brokers = (opts.brokers && opts.brokers.length) ? opts.brokers : MQTT_BROKERS;
+      this.onMessage = opts.onMessage || (() => {});
+      this.onStatus = opts.onStatus || (() => {});
+      this.onReconnect = opts.onReconnect || (() => {});
+      this.subscriptions = new Set();
+      this._seen = new Map();
+      this.children = this.brokers.map(url => new MqttSignaling({
+        brokers: [url], WebSocket: opts.WebSocket,
+        onMessage: (topic, payload, retain) => this._deliver(topic, payload, retain),
+        onStatus: (st, info) => this.onStatus(st, info),
+        onReconnect: () => this.onReconnect(),
+      }));
+    }
+    get connected() { return this.children.some(c => c.connected); }
+    get broker() {
+      const c = this.children.find(x => x.connected);
+      return c ? c.broker : null;
+    }
+    _deliver(topic, payload, retain) {
+      const key = topic + "\u0000" + payload;
+      const now = Date.now();
+      if (now - (this._seen.get(key) || 0) < 1500) return; // mesmo recado, outro broker
+      this._seen.set(key, now);
+      if (this._seen.size > 400)
+        for (const [k, t] of this._seen) if (now - t > 10000) this._seen.delete(k);
+      this.onMessage(topic, payload, retain);
+    }
+    async connect() {
+      const results = await Promise.allSettled(this.children.map(c => c.connect()));
+      const okOne = results.find(r => r.status === "fulfilled");
+      if (!okOne) {
+        const bad = results.find(r => r.status === "rejected");
+        throw bad ? bad.reason : new Error("nenhum broker MQTT respondeu");
+      }
+      for (const t of this.subscriptions)
+        for (const c of this.children) c.subscribe(t);
+      return okOne.value;
+    }
+    subscribe(topic) {
+      this.subscriptions.add(topic);
+      for (const c of this.children) c.subscribe(topic);
+    }
+    unsubscribe(topic) {
+      this.subscriptions.delete(topic);
+      for (const c of this.children) c.unsubscribe(topic);
+    }
+    publish(topic, payload, retain) {
+      let any = false;
+      for (const c of this.children) any = c.publish(topic, payload, retain) || any;
+      return any;
+    }
+    close() { for (const c of this.children) c.close(); }
+  }
+  const defaultSignaling = opts =>
+    opts.signaling || new MultiBrokerSignaling(opts);
 
   class RoomHost {
     constructor(opts) {
@@ -885,7 +971,8 @@
       this.autoCode = !normalizeRoomCode(opts.code);
       this.netMode = normalizeNetMode(opts.netMode);
       this.hostId = opts.hostId || randomId();
-      this.signaling = opts.signaling || new MqttSignaling(opts);
+      this.signaling = defaultSignaling(opts);
+      this.info = opts.info || null; // objeto ou função -> dados p/ lobby
       this.makePeer = opts.makePeer || (o => createHostPeer(o));
       this.onPeer = opts.onPeer || (() => {});
       this.onStatus = opts.onStatus || (() => {});
@@ -900,10 +987,21 @@
         if (prevReconnect) prevReconnect();
       };
     }
+    _roomInfo() {
+      try {
+        return sanitizeRoomInfo(typeof this.info === "function"
+          ? this.info() : this.info);
+      } catch (e) { return sanitizeRoomInfo(null); }
+    }
+    updateInfo(info) {
+      if (info !== undefined) this.info = info;
+      if (this.opened) this._publishPresence();
+    }
     _publishPresence() {
       const t = roomTopics(this.code);
       this.signaling.publish(t.presence,
-        { t: "host", hostId: this.hostId, netMode: this.netMode, ts: Date.now() }, true);
+        { t: "host", hostId: this.hostId, netMode: this.netMode,
+          code: this.code, ...this._roomInfo(), ts: Date.now() }, true);
     }
     async open() {
       await this.signaling.connect();
@@ -992,7 +1090,7 @@
       this.code = normalizeRoomCode(opts.code);
       if (!this.code) throw new Error("código de sala precisa ter 4 dígitos");
       this.nonce = opts.nonce || randomId();
-      this.signaling = opts.signaling || new MqttSignaling(opts);
+      this.signaling = defaultSignaling(opts);
       this.makePeer = opts.makePeer || ((code, o) => createClientPeer(code, o));
       this.onPeer = opts.onPeer || (() => {});
       this.onStatus = opts.onStatus || (() => {});
@@ -1070,11 +1168,72 @@
     close() { this.signaling.close(); }
   }
 
+  /* Lobby de salas abertas (1.0.5, pedido de Diego): assina o
+     curinga de presença em todos os brokers e lista as salas vivas.
+     Tocar numa sala entra pelo código dela, sem digitar. */
+  class RoomBrowser {
+    constructor(opts) {
+      opts = opts || {};
+      this.signaling = defaultSignaling(opts);
+      this.onRooms = opts.onRooms || (() => {});
+      this.onStatus = opts.onStatus || (() => {});
+      this.rooms = new Map(); // código -> presença saneada
+      this._prune = null; this.started = false;
+      this.signaling.onMessage = (topic, payload) => this._onMessage(topic, payload);
+    }
+    list() {
+      return [...this.rooms.values()].sort((a, b) =>
+        a.code.localeCompare(b.code));
+    }
+    _emit() { this.onRooms(this.list()); }
+    _onMessage(topic, payload) {
+      const m = /^hooligansrts\/v1\/room\/(\d{4})\/presence$/.exec(topic || "");
+      if (!m) return;
+      const code = m[1];
+      if (!payload) { // presença limpa: sala fechou
+        if (this.rooms.delete(code)) this._emit();
+        return;
+      }
+      const msg = parseSignalJson(payload);
+      if (!freshPresence(msg)) return;
+      this.rooms.set(code, {
+        code, hostId: msg.hostId,
+        netMode: normalizeNetMode(msg.netMode),
+        ...sanitizeRoomInfo(msg), ts: msg.ts, seenAt: Date.now(),
+      });
+      this._emit();
+    }
+    async start() {
+      if (this.started) return this.list();
+      this.started = true;
+      await this.signaling.connect();
+      this.signaling.subscribe(ROOM_PRESENCE_WILDCARD);
+      this.onStatus("listening");
+      if (typeof setInterval !== "undefined") {
+        this._prune = setInterval(() => {
+          const now = Date.now();
+          let changed = false;
+          for (const [code, r] of this.rooms)
+            if (now - r.seenAt > 150000) { this.rooms.delete(code); changed = true; }
+          if (changed) this._emit();
+        }, 5000);
+        if (this._prune.unref) this._prune.unref();
+      }
+      return this.list();
+    }
+    close() {
+      this.started = false;
+      if (this._prune) { clearInterval(this._prune); this._prune = null; }
+      this.signaling.close();
+    }
+  }
+
   const api = {
     encodeSignal, decodeSignal, parseMsg, cleanName, cleanShirt, cleanEmblem,
     MQTT_BROKERS, normalizeRoomCode, generateRoomCode, roomTopics,
     mqttConnectPacket, mqttSubscribePacket, mqttPublishPacket, mqttDecode,
-    MqttSignaling, RoomHost, RoomClient,
+    MqttSignaling, MultiBrokerSignaling, RoomHost, RoomClient, RoomBrowser,
+    ROOM_PRESENCE_WILDCARD, freshPresence, sanitizeRoomInfo,
     STUN_SERVERS, normalizeNetMode, iceServersForMode, candidateTypes, hasSrflx,
     HostSession, ClientSession, createHostPeer, createClientPeer,
   };

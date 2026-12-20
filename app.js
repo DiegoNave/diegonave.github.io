@@ -48,6 +48,7 @@ let inviteGenerating = false, lastInviteMode = null;
 let clientPeer = null;
 let roomHost = null;               // NET.RoomHost (sala por código de 4 dígitos)
 let roomClient = null;             // NET.RoomClient
+let roomBrowser = null;            // NET.RoomBrowser (lista de salas abertas)
 let clientRoomCode = null;         // código da sala em que o cliente está
 let clientReconnects = 0;
 let clientLeaving = false;         // saída voluntária: não mostrar "conexão perdida"
@@ -722,6 +723,7 @@ function renderHostLobby() {
   ul.querySelectorAll("[data-remove]").forEach(b => b.onclick = () => {
     host.removePlayer(b.dataset.remove); renderHostLobby();
   });
+  if (roomHost && roomHost.opened) roomHost.updateInfo();
   const can = host.canStart();
   $("btnStart").disabled = !can;
   $("startHint").textContent = can
@@ -936,7 +938,7 @@ function wireHostPeer(peer, pp) {
   peer.onstate = st => {
     if (["failed", "disconnected", "closed"].includes(st) && !pp.joined) {
       const msg = "Conexão: " + st + ". Se o jogador não entrar, peça " +
-        "para ele digitar o código da sala de novo" +
+        "para ele tocar na sua sala de novo na lista" +
         (renderNetMode() === "internet"
           ? " — NAT fechado/CGNAT pode impedir a ligação direta (sem TURN ainda)."
           : " — confirme que os dois estão no mesmo Wi-Fi (ou anfitrião em Internet).");
@@ -944,6 +946,66 @@ function wireHostPeer(peer, pp) {
       flowMsg(msg, st === "failed");
     }
   };
+}
+function roomInfo() {
+  const p = profile();
+  const map = MAPS.find(m => host && host.config.mapId === m.id);
+  return {
+    name: p.name, team: p.team,
+    gameMode: MODE_NAMES[$("cfgMode") ? $("cfgMode").value : "lastman"] || "",
+    map: map ? map.title : "",
+    players: host ? host.players.length : 1,
+    slots: host ? host.config.slots : 4,
+    started: !!(host && host.game),
+  };
+}
+/* Lobby de salas abertas (1.0.5): lista ao vivo via presença MQTT;
+   tocar numa sala preenche o código e entra. Texto via textContent
+   (nome/time vêm da rede = entrada não confiável). */
+function renderRoomList(rooms) {
+  const box = $("roomList"), st = $("roomListStatus");
+  if (!box) return;
+  box.textContent = "";
+  if (!rooms.length) {
+    if (st) st.textContent = "Nenhuma sala aberta agora. Peça ao anfitrião " +
+      "para clicar em Criar partida — a sala aparece aqui sozinha.";
+    return;
+  }
+  if (st) st.textContent = rooms.length + (rooms.length === 1
+    ? " sala aberta — toque para entrar." : " salas abertas — toque para entrar.");
+  for (const r of rooms) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "roomCard"; b.setAttribute("role", "listitem");
+    const top = document.createElement("span"); top.className = "roomCardTop";
+    const who = document.createElement("span"); who.className = "roomCardWho";
+    who.textContent = (r.team || "Torcida") + (r.name ? " (" + r.name + ")" : "");
+    top.append(who);
+    const meta = document.createElement("span"); meta.className = "roomCardMeta";
+    meta.textContent = [r.gameMode, r.map,
+      r.players + "/" + r.slots + " jogadores",
+      r.netMode === "internet" ? "Internet" : "LAN",
+      r.started ? "partida em andamento" : "aguardando"].filter(Boolean).join(" · ");
+    b.append(top, meta);
+    b.onclick = () => {
+      $("roomCodeInput").value = r.code;
+      joinRoom(false);
+    };
+    box.appendChild(b);
+  }
+}
+function startRoomBrowser() {
+  if (roomBrowser || !HAS_DATA) return;
+  const st = $("roomListStatus");
+  if (st) st.textContent = "Procurando salas abertas…";
+  roomBrowser = new NET.RoomBrowser({ onRooms: renderRoomList });
+  roomBrowser.start().catch(e => {
+    if (st) st.textContent = "Não consegui listar as salas (" + e.message +
+      "). Confira a internet e tente de novo, ou use o convite manual.";
+    roomBrowser = null;
+  });
+}
+function stopRoomBrowser() {
+  if (roomBrowser) { roomBrowser.close(); roomBrowser = null; }
 }
 let roomOpening = false;
 async function openRoom(code) {
@@ -962,36 +1024,34 @@ async function openRoom(code) {
   if (roomHost) { roomHost.close(); roomHost = null; }
   roomHost = new NET.RoomHost({
     code: code || undefined, netMode,
+    info: () => roomInfo(),
     onPeer: (peer, clientId) => {
       const pp = { peer, clientId, joined: false, answered: true };
       pendingPeers.push(pp);
       wireHostPeer(peer, pp);
-      flowMsg("Um jogador digitou o código e está conectando…");
+      flowMsg("Um jogador tocou na sua sala e está conectando…");
     },
     onStatus: (st, info) => {
       if (st === "answered") $("roomStatus").textContent =
-        "Jogador conectando pelo código " + roomHost.code + "…";
+        "Jogador conectando pela lista de salas…";
       if (st === "peer-error" || st === "answer-error")
         $("roomStatus").textContent = "⚠ " + info;
     },
   });
-  $("roomCodeDisplay").textContent = roomHost.code;
-  $("roomStatus").textContent = "Abrindo a sala " + roomHost.code +
-    " (broker de sinalização)…";
-  flowMsg("Criando a sala… o código de 4 dígitos aparece aqui.");
+  $("roomStatus").textContent = "Abrindo a sala (broker de sinalização)…";
+  flowMsg("Criando a sala… ela aparece na lista Salas abertas do outro aparelho.");
   scrollToEl($("inviteBox"));
   try {
     await roomHost.open();
-    $("roomCodeDisplay").textContent = roomHost.code;
-    const msg = "Sala " + roomHost.code + " aberta (" +
+    const msg = "Sala aberta (" +
       (netMode === "internet" ? "Internet/STUN" : "LAN, mesmo Wi-Fi") +
-      "): no celular/computador, Entrar numa partida e digitar " +
-      roomHost.code + ".";
+      "): no celular/computador, Entrar numa partida e tocar na sua " +
+      "sala em Salas abertas.";
     $("roomStatus").textContent = msg;
     flowMsg(msg);
     scrollToEl($("inviteBox"));
   } catch (e) {
-    const msg = "Não consegui abrir a sala pelo código: " + e.message +
+    const msg = "Não consegui abrir a sala: " + e.message +
       " Confira a internet dos dois aparelhos ou use o convite manual " +
       "de reserva abaixo.";
     $("roomStatus").textContent = "⚠ " + msg;
@@ -1145,8 +1205,8 @@ function wireClientPeer(peer) {
     if (clientRoomCode && clientReconnects < 5) {
       clientReconnects++;
       const wait = 1500 * clientReconnects;
-      const msg = "Conexão caiu — tentando reconectar na sala " +
-        clientRoomCode + " (" + clientReconnects + "/5)…";
+      const msg = "Conexão caiu — tentando reconectar na sala (" +
+        clientReconnects + "/5)…";
       if (game.on) feed(msg); else $("joinStatus").textContent = msg;
       flowMsg(msg);
       setTimeout(() => { if (!clientLeaving && clientRoomCode) joinRoom(true); }, wait);
@@ -1154,7 +1214,7 @@ function wireClientPeer(peer) {
     }
     if (game.on) showOverlay("Conexão perdida",
       "A ligação ao anfitrião caiu e a reconexão não deu certo. " +
-      "Digite o código da sala de novo para retomar seu time.");
+      "Toque na sala de novo na lista para retomar seu time.");
     else $("joinStatus").textContent = "Conexão fechada.";
   };
   peer.onstate = s => {
@@ -1173,9 +1233,8 @@ async function joinRoom(isReconnect) {
   const code = NET.normalizeRoomCode(
     isReconnect ? clientRoomCode : $("roomCodeInput").value);
   if (!code) {
-    const msg = "Digite o código da sala com 4 dígitos (ex.: 1234).";
+    const msg = "Toque numa sala da lista Salas abertas para entrar.";
     $("joinStatus").textContent = msg; flowMsg(msg, true);
-    if ($("roomCodeInput").focus) $("roomCodeInput").focus();
     return;
   }
   const problem = webRtcProblem();
@@ -1187,8 +1246,8 @@ async function joinRoom(isReconnect) {
   clientRoomCode = code;
   if (!isReconnect) clientReconnects = 0;
   $("joinStatus").textContent = (isReconnect ? "Reconectando" : "Procurando") +
-    " a sala " + code + "…";
-  flowMsg("Procurando a sala " + code + "…");
+    " a sala…";
+  flowMsg("Procurando a sala…");
   try {
     clientLeaving = true;
     if (clientPeer) clientPeer.close();
@@ -1200,24 +1259,25 @@ async function joinRoom(isReconnect) {
       onPeer: peer => { clientPeer = peer; wireClientPeer(peer); },
       onStatus: st => {
         if (st === "found") $("joinStatus").textContent =
-          "Sala " + code + " achada, conectando…";
+          "Sala achada, conectando…";
       },
     });
     const result = await roomClient.join();
     // o modo de rede é o do anfitrião (LAN mesmo Wi-Fi ou Internet)
     menuOptions.netMode = NET.normalizeNetMode(result.netMode);
     saveMenuOptions(); renderNetMode();
-    $("joinStatus").textContent = "Ligando à sala " + code +
+    $("joinStatus").textContent = "Ligando à sala" +
       " (" + (result.netMode === "internet" ? "Internet/STUN" : "LAN") + ")…";
     scrollToEl($("clientPanel"));
   } catch (e) {
-    const msg = "Não consegui entrar na sala " + code + ": " + e.message;
+    const msg = "Não consegui entrar na sala: " +
+      e.message.replace(/ com o código \d{4}/, "").replace(/sala \d{4}/, "sala");
     $("joinStatus").textContent = "⚠ " + msg;
     flowMsg(msg, true);
     if (!isReconnect) clientRoomCode = null;
   } finally { roomJoining = false; }
 }
-if ($("btnJoinRoom")) $("btnJoinRoom").onclick = () => joinRoom(false);
+
 if ($("roomCodeInput")) {
   $("roomCodeInput").addEventListener("input", e => {
     e.target.value = String(e.target.value || "").replace(/\D/g, "").slice(0, 4);
@@ -1312,11 +1372,11 @@ function setMode(m, fromClick) {
   /* clique no modo já anda o fluxo: nada de ação escondida abaixo da dobra */
   if (m === "host") {
     if (roomHost && roomHost.opened) {
-      flowMsg("Sala " + roomHost.code + " aberta: no outro aparelho, " +
-        "Entrar numa partida e digitar " + roomHost.code + ".");
+      flowMsg("Sala aberta: no outro aparelho, Entrar numa partida e " +
+        "tocar na sua sala em Salas abertas.");
       scrollToEl($("inviteBox"));
     } else {
-      openRoom(); // cria a sala e mostra o código de 4 dígitos
+      openRoom(); // cria a sala e anuncia na lista de salas abertas
     }
   } else if (m === "solo") {
     closeRoom();
@@ -1326,12 +1386,12 @@ function setMode(m, fromClick) {
     $("btnStart").focus && $("btnStart").focus();
   } else if (m === "client") {
     closeRoom();
-    flowMsg("Para entrar: digite o código de 4 dígitos da sala e " +
-      "clique em Entrar na sala. Depois marque Estou pronto.");
+    startRoomBrowser();
+    flowMsg("Salas abertas aparecem na lista: toque numa para entrar. " +
+      "Depois marque Estou pronto.");
     scrollToEl($("clientPanel"));
-    if ($("roomCodeInput") && $("roomCodeInput").focus)
-      $("roomCodeInput").focus();
   }
+  if (m !== "client") stopRoomBrowser();
 }
 
 /* ================= JOGO ================= */
@@ -1519,8 +1579,8 @@ function returnToLobby() {
     $("joinOffer").value = "";
     $("joinAnswer").value = "";
     $("clientLobby").hidden = true;
-    $("joinStatus").textContent = "Você saiu da partida. Digite o código de outra sala para entrar.";
-    showLobbyAfterReturn("Você voltou ao lobby. Digite o código de 4 dígitos para entrar noutra partida.");
+    $("joinStatus").textContent = "Você saiu da partida. Toque numa sala da lista para entrar.";
+    showLobbyAfterReturn("Você voltou ao lobby. Toque numa sala da lista para entrar noutra partida.");
     return;
   }
   ensureHost();

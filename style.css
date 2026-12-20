@@ -981,3 +981,37 @@ body[data-layout="vertical"] #panel-sobre .aboutNote{font-size:11.5px}
 body[data-layout="vertical"] .aboutFoot{gap:6px;padding-top:6px}
 body[data-layout="vertical"] #panel-sobre .aboutFoot p{font-size:12px}
 body[data-layout="vertical"] #panel-sobre .aboutCrew{text-align:left}
+
+/* 1.0.5 print Diego (celular): lobby de salas abertas + painel
+   cliente vertical sem corte (botão Entrar na sala cortado à
+   esquerda e texto vazando). Lista de salas em cartões tocáveis;
+   linha código+botão sempre dentro da largura do cartão. */
+.roomList{display:grid;gap:6px;max-height:186px;overflow-y:auto;
+  margin:4px 0;padding-right:2px}
+.roomCard{display:grid;gap:2px;width:100%;min-width:0;text-align:left;
+  padding:8px 10px;background:#fff;border:2px solid #55585f;
+  border-radius:6px;cursor:pointer}
+.roomCard:hover{border-color:#b5121b}
+.roomCardTop{display:flex;align-items:center;gap:10px;min-width:0}
+.roomCardCode{flex:none;font-size:22px;font-weight:900;letter-spacing:3px;
+  color:#8f1218}
+.roomCardWho{flex:1;min-width:0;font-weight:700;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.roomCardMeta{font-size:12.5px;color:#55585f;overflow-wrap:anywhere}
+#clientPanel{width:100%;max-width:100%;overflow-x:hidden;box-sizing:border-box}
+#clientPanel .brigaCol{width:100%;min-width:0;box-sizing:border-box}
+.roomJoinRow{flex-wrap:nowrap;width:100%;box-sizing:border-box}
+.roomJoinRow .roomCodeInput{flex:1 1 0;min-width:0;width:auto}
+.roomJoinRow #btnJoinRoom{flex:0 1 auto;min-width:0;white-space:normal;
+  padding:8px 12px}
+#clientPanel .hint,#clientPanel .status{overflow-wrap:anywhere;max-width:100%}
+body[data-layout="vertical"] .roomList{max-height:196px}
+body[data-layout="vertical"] .roomCard{min-height:56px;padding:8px 10px}
+body[data-layout="vertical"] .roomCardCode{font-size:24px}
+body[data-layout="vertical"] .roomJoinRow{gap:8px}
+body[data-layout="vertical"] .roomCodeInput{font-size:32px;letter-spacing:6px;
+  padding:6px 0 6px 6px}
+body[data-layout="vertical"] #btnJoinRoom{font-size:16px}
+body[data-layout="vertical"] .brigaCard .tabs{width:100%;box-sizing:border-box}
+body[data-layout="vertical"] .brigaCard .tabs button{min-width:0}
+body[data-layout="vertical"] .panelScroll{padding:12px 10px 26px}
