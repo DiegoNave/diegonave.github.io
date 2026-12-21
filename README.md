@@ -1,5 +1,46 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
+**Versão 0.7.11** — reserva pelo servidor de apresentação, LAN enxuto,
+versão na lista e sala sem CPU automática (prints/regras de Diego,
+21 dez 2026 14:38–14:39). O PC anfitrião continuou gerando **zero
+candidatos locais** mesmo na 0.7.10 ("eventos cand 1 · erros ICE 701
+staticauth…"), e o celular estava em v0.7.9 contra o PC em v0.7.10.
+(1) **LAN de verdade enxuto**: só candidatos host, sem STUN/TURN e sem
+espera por relay (Web mantém STUN/TURN). LAN-only não resolve zero
+candidatos host — quem resolve é (2) o **canal de reserva MQTT**: tenta
+WebRTC primeiro; gathering fechando vazio ou ICE sem abrir em 8 s cai
+automaticamente para as mensagens do jogo (as mesmas strings JSON do
+DataChannel) pelo broker MQTT público já usado na apresentação, num
+tópico por sala + sessão aleatória, **num broker só** combinado entre
+os lados (quem recebe assina em todos). Anfitrião continua autoritativo;
+snapshot limitado a ~6–7/s com eventos dos quadros pulados mesclados
+no próximo; mensagem grande vai em partes de 9 KB (limite de 16 KB);
+seq com dedupe/ordem. Status visível "ligação via servidor de
+apresentação (reserva)" e diagnóstico com modo + transporte. Segurança:
+tópico com código da sala + id aleatório de sessão, sem dados pessoais
+além dos que já iam no jogo (nome/time da torcida); no reserva o tráfego
+do jogo passa cifrado TLS (wss) pelo broker público — quem souber o
+tópico da sessão poderia ler/escrever nele, por isso a sessão é
+aleatória e morre com a sala. Convite manual e solo/História intactos.
+(3) **Versão na presença**: a lista avisa "sala em vX, tu estás em vY —
+atualiza/recarrega" e não entra em silêncio. (4) **Layout**: fora as
+linhas duplicadas de rede (uma linha só) e a instrução repetida da sala
+criada; erro de entrada inteiro/rolável no vertical. (5) **Sala
+multiplayer nasce sem CPU** (regra de Diego): CPU herdada do solo sai
+de imediato e em silêncio ao criar a sala; CPU só pelo botão Adicionar
+CPU. Solo contra CPU igual. **Prova**: reserva ponta a ponta com broker
+mock fiel (join/welcome, start com 2 humanos, snapshot, comando,
+mensagem de 25 KB em partes) e por timer de ICE; probe contra broker
+real EMQX: 20 mensagens de ~9 KB a cada 150 ms, 20/20 recebidas (o
+Eclipse 443 deu timeout daqui). **Sem prova ainda**: a ligação nos
+aparelhos de Diego e sessão longa de jogo pelo broker público (limite
+de taxa do broker em partida inteira não é garantido pelo provedor).
+**Upload suspenso por Diego**: 0.7.11 é local (zip pessoal +
+alpha_repo/site_staging ressincronizados sem push); ele sobe o pacote
+manualmente, substituindo os arquivos, e confere o selo v0.7.11 nos
+dois aparelhos. Testes: test_mp 690/690, test_app 276/276, verify
+"Tudo confere", smoke SP v3 130/130.
+
 **Versão 0.7.10** — anfitrião com zero candidatos locais (diagnóstico
 real de Diego, 21 dez 2026 13:37, v0.7.9 nos dois aparelhos):
 sinalização inteira funcionava (pedido, resposta, ack), o convidado

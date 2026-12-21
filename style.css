@@ -610,7 +610,6 @@ body[data-layout="vertical"] #panel-sobre .help{font-size:12.5px}
 .brigaCard{position:relative}
 .brigaGrid{position:static}
 #clientPanel textarea{height:46px}
-body[data-layout="vertical"] #netModeStatus{display:none}
 body[data-layout="vertical"] .brigaCard .tabs{margin-top:5px}
 body[data-layout="vertical"] .flowStatus{margin:5px 0;padding:5px 8px;font-size:12.5px}
 body[data-layout="vertical"] .configGrid label{font-size:12.5px}
@@ -1293,3 +1292,13 @@ body[data-layout="vertical"] #pubPopupBody .recruitGrid button{min-width:0}
 body[data-layout="vertical"] #panel-sobre .aboutCard{overflow-y:auto}
 body[data-layout="vertical"] .aboutGrid{flex:none}
 body[data-layout="vertical"] .aboutBox{overflow:visible}
+
+/* 0.7.11 (prints Diego): uma linha de rede só; erro de entrada
+   inteiro/rolável no vertical; sala de outra versão destacada. */
+#netModeStatus{flex:1 1 100%;font-size:12.5px}
+body[data-layout="vertical"] #netModeStatus{font-size:11.5px;line-height:1.2}
+.roomCard.versionMismatch{border-color:#b58900;background:#fff8e1}
+body[data-layout="vertical"] #clientPanel{min-height:0;overflow-y:auto}
+body[data-layout="vertical"] .joinStatus{flex:none;max-height:34dvh;
+  overflow-y:auto;overflow-wrap:anywhere;padding-bottom:2px}
+body[data-layout="vertical"] .flowStatus{max-height:76px;overflow-y:auto}

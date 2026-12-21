@@ -58,6 +58,7 @@ let joiningRoomCode = null;        // sala com join em andamento (feedback no ca
 let joinWatchdog = null;           // timeout até o welcome (nunca silêncio)
 let joinWatchdogMs = 45000;        // teto total do join; após answer, 30 s (relay aloca devagar)
 let roomClientFactory = opts => new NET.RoomClient(opts);
+let roomHostFactory = opts => new NET.RoomHost(opts);
 let ready = false;
 
 /* ---------------- depurador F2: editor manual de colisões ----------------
@@ -69,7 +70,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.7.10";
+const GAME_VERSION = "0.7.11";
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
 try {
   if (typeof localStorage !== "undefined" && localStorage.removeItem)
@@ -408,9 +409,11 @@ document.querySelectorAll("img[data-fallback-hide], img.panelArt, img.menuTitleI
 });
 
 /* Rede da Briga MP (caixa de seleção, pedido de Diego 20 dez 2026):
-   LAN = mesmo Wi-Fi, Web = redes diferentes. Nos dois a ligação
-   tenta direto (host/srflx) e só cai para relay público se não
-   abrir. A caixa vale para anfitrião e cliente e fica salva. */
+   LAN = mesmo Wi-Fi, só candidatos host (0.7.11, sem STUN/TURN);
+   Web = redes diferentes, com STUN/TURN. Nos dois, se a ligação
+   direta não abrir, a sala cai para o servidor de apresentação
+   (reserva MQTT). Uma linha só de explicação (Diego, 21 dez:
+   informações redundantes fora para poupar o layout). */
 function netModeLabel(mode) {
   return NET.normalizeNetMode(mode) === "internet" ? "Web" : "LAN";
 }
@@ -419,11 +422,8 @@ function renderNetMode() {
   const sel = $("netModeSelect");
   if (sel) sel.value = netMode;
   $("netModeStatus").textContent = netMode === "internet"
-    ? "Web: aparelhos em redes diferentes."
-    : "LAN: celular e computador no mesmo Wi-Fi.";
-  $("netModeHint").textContent = netMode === "internet"
-    ? "Web: redes diferentes; ligação direta, relay público só se não abrir."
-    : "LAN: mesmo Wi-Fi; ligação direta, relay público só se não abrir.";
+    ? "Web: redes diferentes · direto, reserva se não abrir."
+    : "LAN: mesmo Wi-Fi · direto, reserva se não abrir.";
   return netMode;
 }
 function setNetMode(netMode) {
@@ -432,7 +432,7 @@ function setNetMode(netMode) {
   renderNetMode();
   if (mode === "host" && roomHost && roomHost.opened &&
       roomHost.netMode !== menuOptions.netMode)
-    openRoom(roomHost.code); // mesma sala, novo modo de rede
+    openRoom(roomHost.code, { keepCpus: true }); // mesma sala, novo modo
   if (mode === "host" && $("offerCode").value &&
       lastInviteMode && lastInviteMode !== menuOptions.netMode)
     flowMsg("Você trocou o modo de rede: o convite gerado era do modo " +
@@ -1027,6 +1027,7 @@ function roomInfo() {
     cpus: host ? host.players.filter(p => p.cpu).length : 0,
     slots: host ? host.config.slots : 4,
     started: !!(host && host.game),
+    version: GAME_VERSION,
   };
 }
 /* Lobby de salas abertas (1.0.5): lista ao vivo via presença MQTT;
@@ -1117,10 +1118,14 @@ function renderRoomList(rooms) {
        no meio do gesto (causa do "nada acontece" no celular). */
     const own = isOwnRoom(r);
     const joining = joiningRoomCode === r.code;
+    /* 0.7.11: desencontro de versão nunca passa despercebido
+       (celular v0.7.9 x PC v0.7.10 no teste de Diego). */
+    const versionMismatch = !own && r.version !== GAME_VERSION;
     b.dataset.code = r.code;
     b.dataset.hostId = r.hostId || "";
     b.disabled = joining;
     b.classList.toggle("ownRoom", own);
+    b.classList.toggle("versionMismatch", versionMismatch);
     b.classList.toggle("joining", joining);
     b.setAttribute("aria-label", own
       ? "Sua sala neste aparelho"
@@ -1128,17 +1133,30 @@ function renderRoomList(rooms) {
     b._who.textContent = (r.team || "Torcida") +
       (r.name ? " (" + r.name + ")" : "");
     b._act.textContent = own ? "Sua sala neste aparelho"
-      : joining ? "Entrando…" : "Entrar →";
+      : joining ? "Entrando…"
+      : versionMismatch ? "Versão diferente" : "Entrar →";
     b._meta.textContent = [r.gameMode, r.map,
       r.players + "/" + r.slots + " jogadores" +
         (r.cpus ? " (+" + r.cpus + " CPU)" : ""),
       netModeLabel(r.netMode),
-      r.started ? "partida em andamento" : "aguardando"].filter(Boolean).join(" · ");
+      r.started ? "partida em andamento" : "aguardando",
+      versionMismatch
+        ? "⚠ sala em v" + (r.version || "?") + ", tu estás em v" +
+          GAME_VERSION + " — atualiza/recarrega"
+        : null].filter(Boolean).join(" · ");
     b.onclick = () => {
       if (own) {
         setJoinStatus("Essa é a sua sala, criada neste aparelho. " +
           "Para jogar com outra pessoa, ela entra pela lista no " +
           "aparelho dela; aqui você volta em Criar partida.", true);
+        return;
+      }
+      if (versionMismatch) {
+        setJoinStatus("⚠ Essa sala está em v" + (r.version || "?") +
+          " e tu estás em v" + GAME_VERSION +
+          " — atualiza/recarrega os dois aparelhos para a mesma " +
+          "versão (confere o selo ao lado de STORM OVER EUROPE) " +
+          "e toca na sala de novo.", true);
         return;
       }
       if (joiningRoomCode) {
@@ -1182,7 +1200,7 @@ function stopRoomBrowser() {
   if (roomBrowser) { roomBrowser.close(); roomBrowser = null; }
 }
 let roomOpening = false;
-async function openRoom(code) {
+async function openRoom(code, opts) {
   if (!HAS_DATA) { applyDataState(); return; }
   if (roomOpening) return;
   ensureHost();
@@ -1195,12 +1213,20 @@ async function openRoom(code) {
   }
   roomOpening = true;
   lobbyMsg(""); // status de sessão anterior não vaza p/ a sala nova
+  /* Regra de Diego (21 dez 2026): criar sala multiplayer nasce só
+     com o anfitrião humano — CPU herdada do solo sai de imediato,
+     sem aviso vazando; CPU só entra pelo botão Adicionar CPU. */
+  if (!(opts && opts.keepCpus) && host && !host.game) {
+    host.removeCpus();
+    renderHostLobby();
+  }
   lastHostDiagText = "";
   const hb = $("btnCopyHostDiag"); if (hb) hb.hidden = true;
   const netMode = renderNetMode();
   if (roomHost) { roomHost.close(); roomHost = null; }
-  roomHost = new NET.RoomHost({
+  roomHost = roomHostFactory({
     code: code || undefined, netMode, deviceId: deviceId(),
+    version: GAME_VERSION,
     info: () => roomInfo(),
     onPeer: (peer, clientId) => {
       const pp = { peer, clientId, joined: false, answered: true };
@@ -1213,9 +1239,16 @@ async function openRoom(code) {
     onStatus: (st, info) => {
       if (st === "answered") $("roomStatus").textContent =
         "Resposta recebida, abrindo a ligação direta…";
+      if (st === "fallback" || st === "fallback-open") {
+        const msg = "Ligação direta não abriu — ligação via " +
+          "servidor de apresentação (reserva). O jogador entra " +
+          "por esse canal; a partida segue igual.";
+        $("roomStatus").textContent = msg;
+        flowMsg(msg);
+      }
       if (st === "peer-timeout") {
         const msg = "⚠ O jogador tocou na sala mas a ligação não " +
-          "fechou em 35 s. " + info +
+          "fechou (nem direta, nem reserva). " + info +
           ". Peça para ele tocar na sala de novo.";
         lastHostDiagText = "HooligansRTS v" + GAME_VERSION + " anfitrião · " + msg;
         const b = $("btnCopyHostDiag"); if (b) b.hidden = false;
@@ -1525,7 +1558,7 @@ async function joinRoom(isReconnect, room) {
     clientLeaving = false;
     makeClientSession();
     roomClient = roomClientFactory({
-      code,
+      code, version: GAME_VERSION,
       onPeer: peer => { clientPeer = peer; wireClientPeer(peer);
         peer.ondiag = () => { if (joiningRoomCode) diagJoin(null); }; },
       onStatus: st => {
@@ -1533,6 +1566,8 @@ async function joinRoom(isReconnect, room) {
         else if (st === "answered")
           diagJoin("sala respondeu, resposta enviada");
         else if (st === "ack") diagJoin("anfitrião confirmou");
+        else if (st === "fallback")
+          diagJoin("ligação via servidor de apresentação (reserva)");
       },
     });
     const result = await roomClient.join();

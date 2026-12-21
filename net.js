@@ -131,12 +131,13 @@
   }
   const normalizeNetMode = mode => mode === "internet" ? "internet" : "lan";
   function iceServersForMode(mode, nowMs) {
-    /* LAN também leva STUN+TURN (0.7.1): só candidato host (.local
-       mDNS) não abria entre PC e celular no mesmo Wi-Fi. O modo
-       continua valendo como escolha do anfitrião (sala anunciada
-       LAN/Web, quem entra usa o mesmo); o ICE tenta direto antes
-       do relay nos dois. Credencial TURN gerada na hora (0.7.6). */
-    void mode;
+    /* 0.7.11 (pedido de Diego): LAN de verdade enxuto — só
+       candidatos host, sem STUN/TURN e sem espera por relay; a
+       coleta fecha rápido. Web mantém STUN+TURN (credencial
+       gerada na hora). LAN-only NÃO resolve o PC que gera zero
+       candidatos host (print 21 dez 14:38): quem resolve é o
+       canal de reserva MQTT da sala (FallbackPeer abaixo). */
+    if (normalizeNetMode(mode) === "lan") return [];
     const cred = turnCredential(nowMs);
     return [
       ...STUN_SERVERS.map(s => ({
@@ -492,6 +493,15 @@
       this.broadcastLobby();
       return p;
     }
+    /* 0.7.11 (regra de Diego): sala multiplayer nasce sem CPU.
+       Remove silencioso — sem notice ("CPU Bando saiu da sala."
+       vazando era o sintoma) — e republica o lobby. */
+    removeCpus() {
+      const before = this.players.length;
+      this.players = this.players.filter(p => !p.cpu || p.host);
+      if (this.players.length !== before) this.broadcastLobby();
+      return before - this.players.length;
+    }
     removePlayer(playerId) {
       const i = this.players.findIndex(p => p.id === playerId && !p.host);
       if (i < 0 || this.game) return false;
@@ -814,6 +824,7 @@
     });
     const peer = {
       pc, channel: null, netMode: mode, ice: null, warning: null,
+      transport: "webrtc",
       onopen: null, onclose: null, onmessage: null, onstate: null, onerror: null,
       onLocalCandidate: (opts && opts.onLocalCandidate) || null,
       localCandidates: [], _pendingRemote: [], _remoteSeen: new Set(),
@@ -823,7 +834,10 @@
         rawCandidates: 0, candErrors: [], retries: 0 },
       diagText() {
         const d = this.diag;
-        return "candidatos locais " + (d.localTypes.join("/") || "nenhum") +
+        return "modo " + (this.netMode === "internet" ? "Web" : "LAN") +
+          " · transporte " + (this.transport === "mqtt"
+            ? "servidor de apresentação (reserva)" : "WebRTC") +
+          " · candidatos locais " + (d.localTypes.join("/") || "nenhum") +
           " · remotos " + (d.remoteTypes.join("/") || "nenhum") +
           " · relay local " +
           (d.localTypes.includes("relay") ? "sim" : "não") +
@@ -964,7 +978,7 @@
         "nenhum e nunca conectaria. Confira a rede/Wi-Fi e tente " +
         "gerar de novo, ou entre pela lista de salas.");
     }
-    if (!peer.ice.hasSrflx && !peer.ice.hasRelay) {
+    if (mode === "internet" && !peer.ice.hasSrflx && !peer.ice.hasRelay) {
       peer.warning = "Só endereço local (STUN/TURN não responderam; " +
         "pode bloquear fora do mesmo Wi-Fi). Código gerado para tentar.";
     }
@@ -1007,7 +1021,7 @@
     let channel = peer.pc.createDataChannel("hmp", { ordered: true });
     wirePeer(peer.pc, channel, peer);
     await peer.pc.setLocalDescription(await peer.pc.createOffer());
-    if (opts.trickle && !opts._retried &&
+    if (opts.trickle && peer.netMode === "internet" && !opts._retried &&
         await gatheringClosedEmpty(peer)) {
       /* Zero candidatos: recria o peer com a configuração mínima
          de reserva antes de mandar a oferta — oferta sem nenhum
@@ -1023,6 +1037,12 @@
       await peer.pc.setLocalDescription(await peer.pc.createOffer());
       await gatheringClosedEmpty(peer);
     }
+    if (opts.trickle)
+      /* espera curta pelo 1º candidato: se a coleta fechar vazia
+         (PC de Diego), marca já para a sala cair no reserva MQTT
+         sem esperar o timeout do ICE. */
+      peer.diag.gatheringEmpty =
+        await gatheringClosedEmpty(peer, opts.gatherWaitMs || 1500);
     /* Sala (trickle): offer sai na hora e cada candidato — host,
        srflx e relay quando o TURN responder — vai pelo broker.
        Era o furo da 0.7.1: SDP fechado com saída antecipada do
@@ -1057,7 +1077,7 @@
     await peer.pc.setRemoteDescription(signal);
     await peer._flushRemote();
     await peer.pc.setLocalDescription(await peer.pc.createAnswer());
-    if (opts.trickle && !opts._retried &&
+    if (opts.trickle && peer.netMode === "internet" && !opts._retried &&
         await gatheringClosedEmpty(peer)) {
       const prevErrors = peer.diag.candErrors.slice();
       const pending = peer._pendingRemote.slice();
@@ -1072,6 +1092,12 @@
       await peer.pc.setLocalDescription(await peer.pc.createAnswer());
       await gatheringClosedEmpty(peer);
     }
+    if (opts.trickle)
+      /* espera curta pelo 1º candidato: se a coleta fechar vazia
+         (PC de Diego), marca já para a sala cair no reserva MQTT
+         sem esperar o timeout do ICE. */
+      peer.diag.gatheringEmpty =
+        await gatheringClosedEmpty(peer, opts.gatherWaitMs || 1500);
     if (!opts.trickle) await finishIce(peer, opts);
     else peer.ice = { mode: peer.netMode, trickle: true,
       candidateTypes: peer.diag.localTypes };
@@ -1110,7 +1136,15 @@
     presence: "hooligansrts/v1/room/" + code + "/presence",
     toHost: "hooligansrts/v1/room/" + code + "/to-host",
     toClient: nonce => "hooligansrts/v1/room/" + code + "/to-client/" + nonce,
+    /* 0.7.11 reserva MQTT: tópico de dados por sala + sessão
+       aleatória (gerada pelo anfitrião a cada entrada). */
+    dataToHost: session =>
+      "hooligansrts/v1/room/" + code + "/data/" + session + "/to-host",
+    dataToClient: session =>
+      "hooligansrts/v1/room/" + code + "/data/" + session + "/to-client",
   });
+  const cleanVersion = v =>
+    (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v)) ? v : "";
   const randomId = () =>
     Math.random().toString(36).slice(2, 10) +
     Math.random().toString(36).slice(2, 6);
@@ -1299,6 +1333,11 @@
         return true;
       } catch (e) { return false; }
     }
+    connectedBrokers() { return this.connected && this.broker ? [this.broker] : []; }
+    publishToBroker(url, topic, payload) {
+      if (!url || url !== this.broker) return false;
+      return this.publish(topic, payload, false);
+    }
     close() {
       this.userClosed = true;
       if (this._retry) { clearTimeout(this._retry); this._retry = null; }
@@ -1339,6 +1378,7 @@
       players: num(info.players, 1, 8), cpus: num(info.cpus, 0, 8),
       slots: num(info.slots, 2, 8),
       started: !!info.started,
+      version: cleanVersion(info.version),
     };
   };
 
@@ -1459,6 +1499,16 @@
       this.subscriptions.delete(topic);
       for (const c of this.children) c.unsubscribe(topic);
     }
+    connectedBrokers() {
+      return this.children.filter(c => c.connected).map(c => c.broker);
+    }
+    /* Reserva MQTT publica num broker só (o combinado com o outro
+       lado): snapshot em todos os brokers multiplicaria o tráfego
+       por 5 sem ganho — quem recebe assina em todos. */
+    publishToBroker(url, topic, payload) {
+      const child = this.children.find(c => c.connected && c.broker === url);
+      return child ? child.publish(topic, payload, false) : false;
+    }
     publish(topic, payload, retain) {
       if (retain) {
         const text = typeof payload === "string" ? payload
@@ -1480,6 +1530,186 @@
   const defaultSignaling = opts =>
     opts.signaling || new MultiBrokerSignaling(opts);
 
+  /* ---------- 0.7.11: canal de reserva pelo broker MQTT ----------
+     Print Diego 21 dez 14:38: mesmo em LAN enxuto o PC anfitrião
+     gera ZERO candidatos host (gathering complete, 1 evento, TURN
+     701) e o WebRTC nunca começa — mas a sinalização MQTT funciona
+     nos dois aparelhos. Reserva: as mensagens do jogo (as mesmas
+     strings JSON do DataChannel) vão pelo broker público já usado
+     na apresentação, num tópico por sala+sessão aleatória, num
+     broker só combinado entre os lados. Anfitrião continua
+     autoritativo; snapshot limitado a ~6-7/s (eventos dos quadros
+     pulados são mesclados no próximo, nada se perde) e mensagem
+     grande vai em partes (limite de 16 KB do broker/código).
+     Fluxo: WebRTC primeiro; gathering vazio ou ICE sem abrir no
+     prazo cai aqui automaticamente, com status visível. */
+  const DATA_CHUNK = 9000, DATA_SNAP_MS = 150;
+  class FallbackPeer {
+    constructor(opts) {
+      this.rtc = opts.rtc;
+      this.signaling = opts.signaling;
+      this.sendTopic = opts.sendTopic;
+      this.broker = opts.broker || null;
+      this.netMode = normalizeNetMode(opts.netMode);
+      this.transport = "webrtc";
+      this.fallbackActive = false;
+      this.opened = false;
+      this.closed = false;
+      this.onopen = null; this.onclose = null; this.onmessage = null;
+      this.onstate = null; this.onerror = null; this.ondiag = null;
+      this.onTransportFail = opts.onTransportFail || null;
+      this._seq = 0; this._expect = 1;
+      this._seenSeq = new Set(); this._buffer = new Map();
+      this._parts = new Map(); this._gapTimer = null;
+      this._lastSnapAt = 0; this._pendingEvents = [];
+      const rtc = this.rtc;
+      if (!rtc.diag) rtc.diag = { localTypes: [], remoteTypes: [],
+        iceState: "new", connState: "new", gathering: "new",
+        channel: "connecting", remoteAdded: 0, remoteErrors: 0,
+        rawCandidates: 0, candErrors: [], retries: 0 };
+      this.diag = rtc.diag;
+      rtc.onopen = () => {
+        if (this.fallbackActive || this.opened || this.closed) return;
+        this.opened = true;
+        this.onopen && this.onopen();
+      };
+      rtc.onmessage = raw => {
+        if (!this.fallbackActive && !this.closed)
+          this.onmessage && this.onmessage(raw);
+      };
+      rtc.onclose = () => {
+        if (!this.fallbackActive && !this.closed)
+          this.onclose && this.onclose();
+      };
+      rtc.onerror = e => this.onerror && this.onerror(e);
+      rtc.onstate = st => {
+        if (this.fallbackActive || this.opened) return;
+        if (["failed", "closed"].includes(st)) {
+          /* Não mostra erro final ainda: a reserva assume. */
+          if (this.onTransportFail) this.onTransportFail(st);
+          return;
+        }
+        this.onstate && this.onstate(st);
+      };
+      rtc.ondiag = () => this.ondiag && this.ondiag(this.diagText());
+    }
+    get pc() { return this.rtc.pc; }
+    get channel() {
+      return this.fallbackActive ? { readyState: "open" } : this.rtc.channel;
+    }
+    get localCandidates() { return this.rtc.localCandidates || []; }
+    get offerCode() { return this.rtc.offerCode; }
+    get answerCode() { return this.rtc.answerCode; }
+    acceptAnswer(code) { return this.rtc.acceptAnswer(code); }
+    addRemoteCandidate(cand) {
+      return this.rtc.addRemoteCandidate
+        ? this.rtc.addRemoteCandidate(cand) : false;
+    }
+    diagText() {
+      if (this.rtc.diagText) return this.rtc.diagText();
+      return "modo " + (this.netMode === "internet" ? "Web" : "LAN") +
+        " · transporte " + (this.transport === "mqtt"
+          ? "servidor de apresentação (reserva)" : "WebRTC");
+    }
+    send(obj) {
+      if (this.closed) return;
+      if (!this.fallbackActive) { this.rtc.send && this.rtc.send(obj); return; }
+      let msg = obj;
+      if (msg && msg.t === "snap" && msg.snap) {
+        const now = Date.now();
+        if (now - this._lastSnapAt < DATA_SNAP_MS) {
+          if (msg.snap.events && msg.snap.events.length)
+            this._pendingEvents.push(...msg.snap.events);
+          return;
+        }
+        this._lastSnapAt = now;
+        if (this._pendingEvents.length) {
+          msg = { t: "snap", snap: { ...msg.snap,
+            events: [...this._pendingEvents, ...(msg.snap.events || [])] } };
+          this._pendingEvents = [];
+        }
+      }
+      const text = typeof msg === "string" ? msg : JSON.stringify(msg);
+      const seq = ++this._seq;
+      const parts = Math.max(1, Math.ceil(text.length / DATA_CHUNK));
+      for (let part = 0; part < parts; part++) {
+        const env = { t: "data", seq, part, parts,
+          chunk: text.slice(part * DATA_CHUNK, (part + 1) * DATA_CHUNK) };
+        const sent = this.signaling.publishToBroker
+          ? this.signaling.publishToBroker(this.broker, this.sendTopic, env)
+          : false;
+        if (!sent) this.signaling.publish(this.sendTopic, env);
+      }
+    }
+    receiveData(msg) {
+      if (!msg || msg.t !== "data" || !Number.isInteger(msg.seq) ||
+          msg.seq < 1 || !Number.isInteger(msg.parts) ||
+          msg.parts < 1 || msg.parts > 64 ||
+          !Number.isInteger(msg.part) || msg.part < 0 ||
+          msg.part >= msg.parts || typeof msg.chunk !== "string" ||
+          msg.chunk.length > DATA_CHUNK + 64) return;
+      if (this._seenSeq.has(msg.seq)) return;
+      let entry = this._parts.get(msg.seq);
+      if (!entry) {
+        entry = { parts: msg.parts, chunks: new Array(msg.parts), got: 0 };
+        this._parts.set(msg.seq, entry);
+      }
+      if (entry.chunks[msg.part] === undefined) {
+        entry.chunks[msg.part] = msg.chunk; entry.got++;
+      }
+      if (entry.got < entry.parts) return;
+      this._parts.delete(msg.seq);
+      this._seenSeq.add(msg.seq);
+      if (this._seenSeq.size > 2000)
+        for (const q of this._seenSeq) if (q < this._expect - 100)
+          this._seenSeq.delete(q);
+      this._buffer.set(msg.seq, entry.chunks.join(""));
+      this._deliverOrdered();
+    }
+    _deliverOrdered() {
+      while (this._buffer.has(this._expect)) {
+        const text = this._buffer.get(this._expect);
+        this._buffer.delete(this._expect);
+        this._expect++;
+        if (!this.closed) this.onmessage && this.onmessage(text);
+      }
+      if (this._buffer.size && !this._gapTimer) {
+        /* QoS 0 pode perder um quadro: não trava a fila para
+           sempre — após 400 ms entrega o que chegou, em ordem. */
+        this._gapTimer = setTimeout(() => {
+          this._gapTimer = null;
+          const seqs = [...this._buffer.keys()].sort((a, b) => a - b);
+          for (const q of seqs) {
+            const text = this._buffer.get(q);
+            this._buffer.delete(q);
+            this._expect = q + 1;
+            if (!this.closed) this.onmessage && this.onmessage(text);
+          }
+        }, 400);
+        if (this._gapTimer.unref) this._gapTimer.unref();
+      }
+    }
+    activate() {
+      if (this.fallbackActive || this.opened || this.closed) return false;
+      this.fallbackActive = true;
+      this.transport = "mqtt";
+      this.rtc.transport = "mqtt";
+      this.diag.channel = "open";
+      this.diag.iceState = "reserva-mqtt";
+      try { this.rtc.close && this.rtc.close(); } catch (e) {}
+      this.opened = true;
+      if (this.ondiag) this.ondiag(this.diagText());
+      this.onopen && this.onopen();
+      return true;
+    }
+    close() {
+      if (this.closed) return;
+      this.closed = true;
+      if (this._gapTimer) clearTimeout(this._gapTimer);
+      try { this.rtc.close && this.rtc.close(); } catch (e) {}
+    }
+  }
+
   class RoomHost {
     constructor(opts) {
       opts = opts || {};
@@ -1496,6 +1726,9 @@
       this.onStatus = opts.onStatus || (() => {});
       this.probeMs = opts.probeMs === undefined ? 600 : opts.probeMs;
       this.maxPeers = opts.maxPeers || 6;
+      this.version = cleanVersion(opts.version);
+      this.fallbackMs = opts.fallbackMs === undefined ? 8000 : opts.fallbackMs;
+      this.peerTimeoutMs = opts.peerTimeoutMs || 35000;
       this.peers = new Map(); // nonce do cliente -> {peer, clientId, answered}
       this.opened = false; this._heartbeat = null; this._seenPresence = null;
       this.signaling.onMessage = (topic, payload) => this._onMessage(topic, payload);
@@ -1524,10 +1757,55 @@
     }
     _publishPresence() {
       const t = roomTopics(this.code);
+      const info = this._roomInfo();
       this.signaling.publish(t.presence,
         { t: "host", hostId: this.hostId, deviceId: this.deviceId || undefined,
           netMode: this.netMode,
-          code: this.code, ...this._roomInfo(), ts: Date.now() }, true);
+          code: this.code, ...info,
+          /* 0.7.11: versão na presença — lista avisa desencontro
+             (celular em v0.7.9 contra PC em v0.7.10 passou batido).
+             Brokers conectados p/ combinar o da reserva MQTT. */
+          version: this.version || info.version || "",
+          brokers: this.signaling.connectedBrokers
+            ? this.signaling.connectedBrokers() : [],
+          ts: Date.now() }, true);
+    }
+    _pickBroker(clientBrokers) {
+      const mine = this.signaling.connectedBrokers
+        ? this.signaling.connectedBrokers() : [];
+      const theirs = Array.isArray(clientBrokers) ? clientBrokers : [];
+      for (const url of MQTT_BROKERS)
+        if (mine.includes(url) && theirs.includes(url)) return url;
+      return mine[0] || theirs.find(u => MQTT_BROKERS.includes(u)) || null;
+    }
+    _activateFallback(from, entry) {
+      if (!entry || !entry.peer || entry.peer.opened ||
+          entry.peer.fallbackActive || entry.fallbackWanted) return;
+      entry.fallbackWanted = true;
+      this.onStatus("fallback", entry.clientId);
+      const send = () => {
+        if (entry.peer.fallbackActive || entry.peer.opened) {
+          if (entry.fallbackTimer) {
+            clearInterval(entry.fallbackTimer); entry.fallbackTimer = null;
+          }
+          return;
+        }
+        this.signaling.publish(roomTopics(this.code).toClient(from),
+          { t: "fallback", hostId: this.hostId,
+            session: entry.session, broker: entry.broker });
+      };
+      send();
+      entry.fallbackTimer = setInterval(send, 1500);
+      if (entry.fallbackTimer.unref) entry.fallbackTimer.unref();
+    }
+    _fallbackOpened(entry) {
+      if (entry.fallbackTimer) {
+        clearInterval(entry.fallbackTimer); entry.fallbackTimer = null;
+      }
+      if (entry.fallbackArmTimer) {
+        clearTimeout(entry.fallbackArmTimer); entry.fallbackArmTimer = null;
+      }
+      if (entry.peer.activate()) this.onStatus("fallback-open", entry.clientId);
     }
     async open() {
       await this.signaling.connect();
@@ -1564,6 +1842,18 @@
         if (msg.hostId !== this.hostId) this._seenPresence = msg;
         return;
       }
+      /* Reserva MQTT: dados do convidado no tópico da sessão. */
+      for (const entry of this.peers.values()) {
+        if (entry.session && topic === topics.dataToHost(entry.session)) {
+          if (!entry.peer) return;
+          if (msg.t === "data-ack") this._fallbackOpened(entry);
+          else if (msg.t === "data") {
+            if (!entry.peer.fallbackActive) this._fallbackOpened(entry);
+            entry.peer.receiveData(msg);
+          }
+          return;
+        }
+      }
       if (topic !== topics.toHost || !this.opened) return;
       if (msg.hostId !== this.hostId) return;
       const from = typeof msg.from === "string" && /^[a-z0-9]{6,32}$/.test(msg.from)
@@ -1575,12 +1865,19 @@
         if (!entry) {
           if (this.peers.size >= this.maxPeers) return;
           entry = { peer: null, clientId: "room" + from, answered: false,
-            making: true, pendingCands: [], candN: 0, startedAt: Date.now() };
+            making: true, pendingCands: [], candN: 0, startedAt: Date.now(),
+            session: randomId() + randomId(),
+            broker: this._pickBroker(msg.brokers) };
           this.peers.set(from, entry);
+          this.signaling.subscribe(topics.dataToHost(entry.session));
           try {
-            entry.peer = await this.makePeer({ mode: this.netMode,
+            const rtc = await this.makePeer({ mode: this.netMode,
               trickle: true,
               onLocalCandidate: cand => this._sendCandidate(from, entry, cand) });
+            entry.peer = new FallbackPeer({ rtc, signaling: this.signaling,
+              sendTopic: topics.dataToClient(entry.session),
+              broker: entry.broker, netMode: this.netMode,
+              onTransportFail: () => this._activateFallback(from, entry) });
           } catch (e) {
             this.peers.delete(from);
             this.onStatus("peer-error", e.message);
@@ -1595,11 +1892,20 @@
         if (entry.peer && !entry.answered) {
           this.signaling.publish(topics.toClient(from),
             { t: "offer", hostId: this.hostId, netMode: this.netMode,
-              code: entry.peer.offerCode });
+              code: entry.peer.offerCode, session: entry.session,
+              broker: entry.broker, version: this.version });
           this.onStatus("offer-sent", entry.clientId);
           // candidatos já colhidos vão junto (trickle + reenvio QoS 0)
           for (const cand of entry.peer.localCandidates || [])
             this._sendCandidate(from, entry, cand);
+          /* Gathering fechou vazio neste PC: WebRTC nunca começa,
+             cai já para a reserva MQTT sem esperar timeout. */
+          if (entry.peer.diag && entry.peer.diag.gatheringEmpty)
+            this._activateFallback(from, entry);
+        } else if (entry.peer && entry.fallbackWanted &&
+                   !entry.peer.fallbackActive) {
+          entry.fallbackWanted = false;
+          this._activateFallback(from, entry);
         }
       } else if (msg.t === "cand") {
         const entry = this.peers.get(from);
@@ -1630,7 +1936,16 @@
           this.signaling.publish(topics.toClient(from),
             { t: "ack", hostId: this.hostId, n: msg.n || 0 });
           this.onStatus("answered", entry.clientId);
+          /* ICE sem abrir no prazo: reserva MQTT assume. */
+          if (!entry.peer.opened && !entry.fallbackArmTimer) {
+            entry.fallbackArmTimer = setTimeout(() =>
+              this._activateFallback(from, entry), this.fallbackMs);
+            if (entry.fallbackArmTimer.unref) entry.fallbackArmTimer.unref();
+          }
         } catch (e) { this.onStatus("answer-error", e.message); }
+      } else if (msg.t === "fallback-request") {
+        const entry = this.peers.get(from);
+        if (entry) this._activateFallback(from, entry);
       }
     }
     _sendCandidate(from, entry, cand) {
@@ -1672,6 +1987,12 @@
       for (const entry of this.peers.values()) {
         if (entry.candTimer) clearInterval(entry.candTimer);
         if (entry.timeoutTimer) clearTimeout(entry.timeoutTimer);
+        if (entry.fallbackTimer) clearInterval(entry.fallbackTimer);
+        if (entry.fallbackArmTimer) clearTimeout(entry.fallbackArmTimer);
+        if (entry.session)
+          this.signaling.unsubscribe(
+            roomTopics(this.code).dataToHost(entry.session));
+        try { entry.peer && entry.peer.close(); } catch (e) {}
       }
       if (this.opened)
         this.signaling.publish(roomTopics(this.code).presence, "", true);
@@ -1691,7 +2012,11 @@
       this.onPeer = opts.onPeer || (() => {});
       this.onStatus = opts.onStatus || (() => {});
       this.answerResendMs = opts.answerResendMs || 2000;
+      this.version = cleanVersion(opts.version);
+      this.fallbackMs = opts.fallbackMs === undefined ? 8000 : opts.fallbackMs;
       this.hostId = null; this.netMode = null; this.peer = null;
+      this.hostVersion = ""; this._session = null; this._broker = null;
+      this._pendingFallback = false; this._pendingData = [];
       this._waiters = []; this._pendingCands = []; this._candN = 0;
       this.signaling.onMessage = (topic, payload) => this._onMessage(topic, payload);
       const prevReconnect = this.signaling.onReconnect;
@@ -1702,7 +2027,28 @@
     }
     _sendJoin() {
       this.signaling.publish(roomTopics(this.code).toHost,
-        { t: "join", from: this.nonce, hostId: this.hostId });
+        { t: "join", from: this.nonce, hostId: this.hostId,
+          version: this.version,
+          brokers: this.signaling.connectedBrokers
+            ? this.signaling.connectedBrokers() : [] });
+    }
+    _activateFallback() {
+      if (!this.peer || this.peer.opened || this.peer.fallbackActive) return;
+      const topics = roomTopics(this.code);
+      if (this._session) {
+        this.signaling.subscribe(topics.dataToClient(this._session));
+        const ack = { t: "data-ack", from: this.nonce };
+        const sent = this.signaling.publishToBroker
+          ? this.signaling.publishToBroker(this._broker,
+              topics.dataToHost(this._session), ack) : false;
+        if (!sent) this.signaling.publish(topics.dataToHost(this._session), ack);
+      }
+      /* Pede ao anfitrião também: se o convite de reserva se
+         perdeu, ele reenvia e ativa do lado dele no data-ack. */
+      this.signaling.publish(topics.toHost,
+        { t: "fallback-request", from: this.nonce, hostId: this.hostId });
+      if (this.peer.activate()) this.onStatus("fallback", this.code);
+      for (const m of this._pendingData.splice(0)) this.peer.receiveData(m);
     }
     _stopAnswerResend() {
       if (this._answerTimer) { clearInterval(this._answerTimer); this._answerTimer = null; }
@@ -1728,13 +2074,38 @@
       if (topic === topics.presence && freshPresence(msg) && !this.hostId) {
         this.hostId = msg.hostId;
         this.netMode = normalizeNetMode(msg.netMode);
+        this.hostVersion = cleanVersion(msg.version);
         this._wake();
+      } else if (this._session &&
+                 topic === topics.dataToClient(this._session)) {
+        if (msg.t === "data") {
+          if (this.peer && this.peer.fallbackActive)
+            this.peer.receiveData(msg);
+          else if (this.peer) {
+            this._activateFallback();
+            this.peer.receiveData(msg);
+          } else this._pendingData.push(msg);
+        }
       } else if (topic === topics.toClient(this.nonce) &&
                  msg.t === "offer" && msg.hostId === this.hostId &&
                  typeof msg.code === "string" && msg.code.length <= 8192 &&
                  msg.code.startsWith("HMP") && !this._offer) {
         this._offer = msg;
+        this._session = typeof msg.session === "string" &&
+          /^[a-z0-9]{12,64}$/.test(msg.session) ? msg.session : null;
+        this._broker = typeof msg.broker === "string" &&
+          MQTT_BROKERS.includes(msg.broker) ? msg.broker : null;
+        if (this._session)
+          this.signaling.subscribe(topics.dataToClient(this._session));
         this._wake();
+      } else if (topic === topics.toClient(this.nonce) &&
+                 msg.t === "fallback" && msg.hostId === this.hostId) {
+        if (typeof msg.session === "string" &&
+            /^[a-z0-9]{12,64}$/.test(msg.session)) this._session = msg.session;
+        if (typeof msg.broker === "string" &&
+            MQTT_BROKERS.includes(msg.broker)) this._broker = msg.broker;
+        if (this.peer) this._activateFallback();
+        else this._pendingFallback = true;
       } else if (topic === topics.toClient(this.nonce) &&
                  msg.t === "cand" && msg.hostId === this.hostId && msg.cand) {
         if (this.peer) this.peer.addRemoteCandidate(msg.cand);
@@ -1780,9 +2151,14 @@
           "a sala não respondeu. Peça ao anfitrião " +
           "para recriar a partida ou use o convite manual de reserva.");
       } finally { clearInterval(resend); }
-      this.peer = await this.makePeer(this._offer.code,
+      const rtc = await this.makePeer(this._offer.code,
         { mode: this.netMode, trickle: true,
           onLocalCandidate: cand => this._sendCandidate(cand) });
+      this.peer = new FallbackPeer({ rtc, signaling: this.signaling,
+        sendTopic: this._session
+          ? topics.dataToHost(this._session) : topics.toHost,
+        broker: this._broker, netMode: this.netMode,
+        onTransportFail: () => this._activateFallback() });
       for (const cand of this._pendingCands.splice(0))
         this.peer.addRemoteCandidate(cand);
       this.onPeer(this.peer);
@@ -1809,9 +2185,26 @@
       }, this.answerResendMs);
       if (this._answerTimer.unref) this._answerTimer.unref();
       this.onStatus("answered", this.code);
-      return { peer: this.peer, hostId: this.hostId, netMode: this.netMode, code: this.code };
+      /* Reserva: anfitrião já pediu (gathering vazio dele), este
+         aparelho fechou vazio, ou ICE não abrir no prazo. */
+      if (this._pendingFallback ||
+          (this.peer.diag && this.peer.diag.gatheringEmpty))
+        this._activateFallback();
+      else if (!this.peer.opened) {
+        this._fallbackTimer = setTimeout(() => {
+          if (this.peer && !this.peer.opened) this._activateFallback();
+        }, this.fallbackMs);
+        if (this._fallbackTimer.unref) this._fallbackTimer.unref();
+      }
+      return { peer: this.peer, hostId: this.hostId, netMode: this.netMode,
+        code: this.code, hostVersion: this.hostVersion };
     }
-    close() { this._stopAnswerResend(); this.signaling.close(); }
+    close() {
+      this._stopAnswerResend();
+      if (this._fallbackTimer) clearTimeout(this._fallbackTimer);
+      try { this.peer && this.peer.close(); } catch (e) {}
+      this.signaling.close();
+    }
   }
 
   /* Lobby de salas abertas (1.0.5, pedido de Diego): assina o
@@ -1848,7 +2241,7 @@
          (ts/seenAt fora da assinatura). */
       const rooms = this.list();
       const sig = rooms.map(r => [r.code, r.hostId, r.netMode, r.name,
-        r.team, r.gameMode, r.map, r.players, r.cpus, r.slots, r.started, r.deviceId]
+        r.team, r.gameMode, r.map, r.players, r.cpus, r.slots, r.started, r.deviceId, r.version]
         .join("\u0000")).join("\u0001");
       if (sig === this._lastSig) return;
       this._lastSig = sig;
@@ -1938,7 +2331,8 @@
     MqttSignaling, MultiBrokerSignaling, RoomHost, RoomClient, RoomBrowser,
     ROOM_PRESENCE_WILDCARD, freshPresence, sanitizeRoomInfo,
     STUN_SERVERS, TURN_SERVERS, TURN_URLS, TURN_HOST, hmacSha1Base64, turnCredential,
-    normalizeNetMode, iceServersForMode, iceServersFallback,
+    normalizeNetMode, iceServersForMode, iceServersFallback, cleanVersion,
+    FallbackPeer,
     candidateTypes, hasSrflx,
     HostSession, ClientSession, createHostPeer, createClientPeer,
   };

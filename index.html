@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hooligans — Multiplayer P2P LAN (Last Man Standing)</title>
-<link rel="stylesheet" href="style.css?v=0.7.10">
+<link rel="stylesheet" href="style.css?v=0.7.11">
 <script>
 /* Fallback das imagens geradas, registrado antes de qualquer outro script:
    no alfa só-código (sem data/ gerado) as imagens do menu/HUD não existem;
@@ -39,7 +39,7 @@ document.addEventListener("error", function (e) {
         <img class="menuTitleImg" src="data/menu/title.png"
              alt="HOOLIGANS — Storm over Europe" data-fallback-hide>
         <p class="menuTitleFallback" hidden>HOOLIGANS <span>STORM OVER EUROPE</span></p>
-        <span class="titleVersion" title="Versão do HooligansRTS">v0.7.10</span>
+        <span class="titleVersion" title="Versão do HooligansRTS">v0.7.11</span>
       </div>
       <h1 class="srOnly">Hooligans: Storm over Europe — Multiplayer P2P LAN</h1>
       <p class="sub">Variante separada do single-player · mapas multiplayer originais ·
@@ -183,7 +183,6 @@ document.addEventListener("error", function (e) {
                 </label>
                 <span class="status" id="netModeStatus"></span>
               </div>
-              <p class="hint netHint" id="netModeHint"></p>
               <div class="tabs" role="tablist" aria-label="Modo multiplayer">
                 <button data-mode="solo" aria-pressed="true">Jogar sozinho (CPU)</button>
                 <button data-mode="host" aria-pressed="false">Criar partida</button>
@@ -248,9 +247,6 @@ document.addEventListener("error", function (e) {
                     <h3>Sala criada — aguardando jogadores</h3>
                     <button type="button" id="btnInviteClose" aria-label="Fechar e voltar à sala">×</button>
                   </div>
-                  <p class="hint roomHint">Sua sala já está na lista: no outro
-                     aparelho, <b>Entrar numa partida</b> e tocar na sua sala em
-                     <b>Salas abertas</b>.</p>
                   <p id="roomStatus" class="status" role="status"></p>
                   <button type="button" id="btnCopyHostDiag" class="diagCopy" hidden>📋 Copiar diagnóstico</button>
                   <details id="manualInvite" class="manualInvite">
@@ -345,15 +341,13 @@ document.addEventListener("error", function (e) {
               <p id="lobbyMsg" class="msg" role="status"></p>
               <details class="noteDetails">
                 <summary>Como funciona a lista de salas</summary>
-                <p>O anfitrião clica em <b>Criar partida</b> e a sala aparece na lista
-                   <b>Salas abertas</b> do outro aparelho; é só tocar nela para entrar.
-                   Um broker MQTT público só troca a sinalização da conexão; o jogo
-                   vai direto entre os aparelhos (P2P), sem servidor nosso e sem conta.
-                   Abra pelo arquivo local ou <code>localhost</code> (não por
-                   <code>http://IP-da-LAN</code>). <b>LAN</b> = mesmo Wi-Fi;
-                   <b>Web</b> = redes diferentes. Nos dois, a ligação tenta
-                   direto e só cai para relay público se não abrir; o convite
-                   manual fica de reserva.</p>
+                <p>Criar partida anuncia a sala em <b>Salas abertas</b>; no outro
+                   aparelho é só tocar nela. A ligação tenta direto entre os
+                   aparelhos (P2P); se não abrir, cai para o servidor de
+                   apresentação (reserva), sem servidor nosso e sem conta.
+                   <b>LAN</b> = mesmo Wi-Fi; <b>Web</b> = redes diferentes.
+                   Os dois aparelhos precisam estar na mesma versão (selo ao
+                   lado de STORM OVER EUROPE).</p>
               </details>
             </div>
           </div>
@@ -414,7 +408,7 @@ document.addEventListener("error", function (e) {
             <div class="card aboutCard">
               <div class="aboutHead">
                 <h2>Sobre</h2>
-                <span class="aboutVersion">versão 0.7.10</span>
+                <span class="aboutVersion">versão 0.7.11</span>
               </div>
               <p class="aboutLead">Recriação de fã, por engenharia reversa da cópia
                  original de <b>Hooligans: Storm Over Europe</b> (2002) —
@@ -661,16 +655,16 @@ document.addEventListener("error", function (e) {
   </section>
 </main>
 
-<script src="data/maps.js?v=0.7.10"></script>
-<script src="data/story.js?v=0.7.10"></script>
-<script src="data/sprites.js?v=0.7.10"></script>
-<script src="data/shirts.js?v=0.7.10"></script>
-<script src="data/emblems.js?v=0.7.10"></script>
-<script src="data/sounds.js?v=0.7.10"></script>
-<script src="sim.js?v=0.7.10"></script>
-<script src="audio.js?v=0.7.10"></script>
-<script src="recolor.js?v=0.7.10"></script>
-<script src="net.js?v=0.7.10"></script>
-<script src="app.js?v=0.7.10"></script>
+<script src="data/maps.js?v=0.7.11"></script>
+<script src="data/story.js?v=0.7.11"></script>
+<script src="data/sprites.js?v=0.7.11"></script>
+<script src="data/shirts.js?v=0.7.11"></script>
+<script src="data/emblems.js?v=0.7.11"></script>
+<script src="data/sounds.js?v=0.7.11"></script>
+<script src="sim.js?v=0.7.11"></script>
+<script src="audio.js?v=0.7.11"></script>
+<script src="recolor.js?v=0.7.11"></script>
+<script src="net.js?v=0.7.11"></script>
+<script src="app.js?v=0.7.11"></script>
 </body>
 </html>
