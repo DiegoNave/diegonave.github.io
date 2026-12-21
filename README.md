@@ -1,5 +1,176 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
+**Versão 0.8.4** — valores originais + pub (Diego: "leia o logix
+e corrija todos os valores de palpite para os originais"; escopo
+fechado por ele, resto confere depois da entrega), local.
+Pub: converte só quando a torcida **entra dentro** do bar (clicar
+no bar entra; ficar na área em volta não converte — saiu a
+captura por área); pub quebrado/saqueado volta a ser **neutro**,
+caixa creditado ao saqueador. Confirmado nos arquivos: estado
+quebrado limpa o dono e perder dono esvazia o caixa
+(building_money); conversão por entrada é regra de Diego
+(contenção), sem constante de tempo achada.
+Auditoria de palpites (antigo → original ou não fechou):
+- armor do pub 0,6 (palpite) → **0,8 confirmado** (50 golpes).
+- levantar do desmaio Cons 30 (palpite) → **Cons 1,0, stamina
+  0,2, Fear/Anger metade** (0x100142b0). Hp +60% do que falta
+  existe na mesma função, mas o chamador (slot +0x27c hardcore)
+  não fechou: **não aplicado** a todo desmaio.
+- tempo desmaiado 8 s → **não fechou** (PlanOut contador nasce
+  3, cadência de execução não fechada); segue palpite rotulado.
+- reparo de prédio 45 s → **~120 s** (estados 2+3, taxas
+  0,0005/0,0007 por tick a ~12 fps).
+- trem fase 1 388 s (4.651 frames, hipótese velha) → **239 s**
+  (2.881 frames do trem do jogador após o passo de cantar;
+  aqui conta do início, adaptação; trem rival 4.321 frames não
+  implementado).
+- gás duração/raio/reação, taxa de compras, pedras/dano de
+  arremesso, vida da van, preso voltando com 30, escala do
+  poder percebido/dano da IA, capacidade do pub: **não
+  fecharam** nos arquivos lidos — seguem palpite rotulado, sem
+  trocar palpite por palpite.
+SP: modificação 12 (levantar original; pub do SP sem captura
+por área a remover).
+Testes: test_mp 775/775, test_app 304/304, verify "Tudo confere"
+(261 PASS), smoke SP v3 198/198 (modificação 12).
+
+**Versão 0.8.3** — IA original (Diego aprovou: "Implementa a IA
+original: motivações, polícia e rivais"), local, sem upload.
+Anger/Fear/Carefulness 0..1 por unidade, tick psíquico 1×/s:
+percepção (Carefulness = max(0, E−0,5S), Fear pela média da
+ameaça, polícia conta dobrado), contágio de Anger 20%/tick,
+ataque espontâneo (Anger > Carefulness, inimigo <10 tiles,
+m = (Anger−k·Care)·(10−dist)/10, k=2 contra polícia; faixas
+0,2 tijolo / 0,35 andar / 0,6 correr; agressor lembrado corre se
+Anger > 0,7) e fuga (motivação (11−dist)·Fear·0,1, corre se
+>0,5) competindo com a ordem do jogador, cuja motivação é a
+Loyalty (nasce 0,75 — escala 0..100 aqui, início 75). Sem
+berserk/pânico inventado (planos stub no original). Polícia/riot
+sem fuga/ataque espontâneo; Fear deles pela fórmula MEUnit.
+Apanhar sobe Fear/Anger com fatores por classe confirmados;
+hooligan descarrega Anger ao bater. Inocente foge pela motivação
+(saiu o raio fixo). **Hipótese rotulada:** escala do poder
+percebido (atk/100·hp/100) e do dano na reação (dmg/500) — o
+slot +0x100 e o argumento de dano não fecharam. Adaptação
+declarada: ordem comprometida (saque/compra/torre) e Parar
+recente não são sequestrados. Determinismo intacto (sem RNG
+novo; snapshot cobre Carefulness). SP: modificação 11, mesma IA
+nas unidades do jogador.
+Correções do mesmo dia: container empurrável é obstáculo
+dinâmico (quem não empurra sai de dentro do sprite; empurrador
+único atrás, fora do desenho — bug "bulch bugado no container")
+e van da polícia quebrada usa o sprite destruído original
+V020T e deixa de receber presos (confirmado nos dados: conjunto
+T do Vehicle020 existe como o V022T do Manta).
+Testes: test_mp 771/771, test_app 304/304, verify "Tudo confere"
+(261 PASS), smoke SP v3 198/198 (modificação 11).
+
+**Versão 0.8.2** — Diego jogando em 21 dez 2026 (16:36–16:43),
+tudo local (upload suspenso; ele sobe o zip manualmente e confere
+o selo v0.8.2 nos dois aparelhos):
+(1) **Colisões da ponte corrigidas com o meio preenchido** —
+`colisoes-st1-v0.8.1.json` (v2, st1, 1 free de 28 pontos em
+zigzag) substitui a free antiga da ponte do trem nas embutidas da
+fase 1 ("você desenhou linhas e esqueceu de preencher o meio");
+as outras 7 edições dele ficam. Libera 176 células no MP/História
+(contra 63 da linha antiga), conectividade ok. Lição registrada:
+área se desenha preenchendo o meio, não só o contorno. SP v3:
+modificação 10, mesma troca.
+(2) **Automóveis com as direções originais** — o Manta bronze
+(único pilotável, regra de Diego) usa V022S0..S7 (8 direções:
+0 norte, 2 leste, 4 sul, 6 oeste, mesma convenção das unidades)
+conforme a direção do movimento, e V022T0..T7 quando quebrado;
+20 pilotáveis (12 MP + 8 História) exportados com D/DT no build.
+Veículos-cenário continuam parados. Direção é apresentação
+derivada do snapshot (determinismo intacto). SP fase 1 não tem
+carro pilotável — registrado na modificação 10.
+(3) **Gás lacrimogêneo = dispersão sem dano + som grenade** —
+aprovado por Diego ("Corrige o gás: dispersão sem dano + som
+grenade"). Confirmado no original: tear gas dano saúde 0 /
+consciência 0. Saiu o dreno inventado (burst 20 de consciência,
+−10/s consciência, −8/s stamina); a nuvem marca a área pela
+duração e quem está dentro reage saindo dela, sem perder vida/
+consciência/stamina; polícia/riot imunes. Duração 6 s, raio 55,
+alcance 210, cooldown 4 s e a reação de sair andando até logo
+fora do raio são **palpite rotulado**, não dado do original.
+`grenade.wav` original (2,57 s, Hooligans.x13) entrou no pacote
+(139 SFX) e toca a cada disparo, posicionado na câmera.
+(4) **Fumaça em partículas** — Diego achou o círculo chapado
+feio e sugeriu partículas do emoji 🌫️ a 50% ou fumaça simulada;
+entraram partículas desenhadas suaves (branco/cinza claro, ~50%,
+nascendo/expandindo/dissipando na área, sem borda dura), visual
+local com RNG visual separado da simulação.
+(5) **Opção Modelo de tela desativada no smartphone** (Diego
+corrigiu: "deixa como tá, só desativa a opção") — rotação fica
+como está, sem trava; a opção "Modelo de tela" das Opções some no
+layout vertical/smartphone e continua no PC.
+Testes: test_mp 760/760, test_app 304/304, verify "Tudo confere"
+(261 PASS), smoke SP v3 198/198 (modificação 10).
+
+**Versão 0.8.1** — refinamentos pedidos por Diego jogando em 21 dez
+2026 (16:17–16:28), tudo local (upload suspenso; ele sobe o zip
+manualmente e confere o selo v0.8.1 nos dois aparelhos):
+(1) **Música só no menu inicial** — o `audioloop` do protótipo
+single-player toca em loop no menu/lobby (após o primeiro gesto,
+respeitando mute/volume) e para ao entrar em missão/partida; missões
+sem música de fundo, SFX e canto intactos. No SP v3 a modificação 9
+tirou a música de dentro da fase. (2) **Gás lacrimogêneo branco**
+opacidade 50%, sem emoji. (3) **Câmera inicial sobre a própria
+torcida** para cada jogador (centroide no 1º snapshot, uma vez só).
+(4) **Notificações no topo** no smartphone vertical. (5) **Jogo abre
+sempre no menu Torcida**. (6) **Fase 1: só duas vans imóveis de
+prisão** — os furgões #63/#64 originais (1670,525)/(1570,535), lado a
+lado, vida 600, só armazenam presos; quebrar liberta e não é
+derrota; a terceira van móvel saiu e o movimento autônomo que
+separava o par foi removido. (7) **Área de vitória só na faixa
+circulada** junto à entrada da estação (px 480–640 × 320–400),
+desenho discreto sobre o asfalto; divergência registrada: gatilho 2
+original é `TeamInSector [43,42,15,16]`, palavra de Diego mandou.
+(8) **Container só 1 empurrador** ativo. (9) **Ponte do trem**:
+embaixo = sprite atrás do trilho com alfa 0,65 (legível), sobre =
+na frente. (10) **Colisões editadas por Diego embutidas** na fase 1
+(`colisoes-st1-v0.7.12.json`: 8 edições, 6 block + 2 free; 149
+células fechadas, 91 liberadas, sem conflito com spawn/portas/
+objetivo), sem precisar importar. (11) **Música do Rave**: `u002x`
+em loop contínuo enquanto o raver dança (hipótese confirmada por
+Diego jogando); canto `u002c` separado. (12) **Todos presos = game
+over**, com mensagem do motivo; líder preso com torcida livre segue
+resgatável. Testes: test_mp 751/751, test_app 303/303, verify "Tudo
+confere" (260 PASS), smoke SP v3 198/198 (modificação 9).
+
+**Versão 0.8.0** — abertura do estágio **0.8 (aprimoramentos de
+mecânica)**, aprovado por Diego em 21 dez 2026 depois da primeira
+partida multiplayer funcionar na 0.7.12 ("o MP funcionou
+perfeitamente"). Primeira entrega do estágio: **canto original
+contínuo**. Diego jogando relatou o bug exato: "o canto não fica
+contínuo quando eu ativo, ele só canta uma vez e fica em silêncio" —
+era o disparo único do evento `chant` com `THROTTLE_MS.chant=4000` por
+categoria (o primeiro tipo tocava e bloqueava os outros por 4 s, sem
+repetição). Agora é o `HGChantController` do original (análise de
+19 dez 2026 em `../../proactivity/chant_audio/ANALISE.md`): **nó
+persistente por tipo em loop** (`u001c` rat, `u002c` raver, `u003c`
+supporter, `u007c` biker, `u009c` bulch, `u010c` leader, `u012c`
+hooligan, ~4,3 s cada, já no pacote), enquanto houver cantor daquele
+tipo — **qualquer torcida** (estado `chant` do snapshot, incl. canto
+espontâneo de bêbado Beer > 0,3), volume `0,2 + 0,8/(1+e^-n)` pelo nº
+de cantores do tipo (fórmula decifrada do exe), posição no **centroide**
+com atenuação/pan da câmera (máx ±0,6), para quando o último cantor do
+tipo parar/mover/morrer/sair, e silencia ao voltar ao lobby/fim de
+partida. Sem throttle matando tipos entre si; evento `chant`/
+`drunkChant` não dispara mais som único. Áudio é apresentação local
+(fora da simulação/snapshot — determinismo e rede intactos) e respeita
+mute/volume SFX das Opções pelo master. **Hipótese rotulada, não
+implementada como fato:** `u002x` = som do Rave/boombox do raver (frente
+separada); o ponto exato de loop do sample também é hipótese forte
+(nó persistente + `Play(1)`), repetimos o arquivo inteiro. **Upload
+suspenso por Diego**: 0.8.0 é local (zip pessoal +
+alpha_repo/site_staging ressincronizados sem push); ele sobe
+manualmente substituindo os arquivos e confere o selo v0.8.0 nos dois
+aparelhos. Testes: test_mp 710/710, test_app 283/283, verify "Tudo confere"
+(256 PASS), smoke SP v3 148/148 (sem mexer no SP). Prova do bug corrigido no
+test_mp: ativar canto misto → 4 nós em loop seguem por 6 ciclos
+(~26 s) sem reiniciar/silenciar; mover/parar/morrer para o nó do tipo.
+
 **Versão 0.7.12** — botão "Estou pronto" do convidado (Diego testou a
 0.7.11 em 21 dez 2026 15:48 e **conectou**: "funcionou perfeitamente,
 porém não existe botão de pronto para o cliente"). Causa: o botão
@@ -755,8 +926,12 @@ verificada com mock fiel do protocolo e mock de `RTCPeerConnection`).
   Diego mandou. Manual: cantar sobe a lealdade do grupo/supporters, e
   a dos supporters só sobe com líder cantando perto — implementado
   (inicial 50, +2/s num raio de 260px, teto 100; taxa/raio/inicial são
-  palpites declarados, sem deserção ainda). Sem som de canto nos SFX
-  pontuais (só loops de crowd, excluídos). Mover/atacar cancela. Assaltar é o comportamento de
+  palpites declarados, sem deserção ainda). **Som do canto (0.8.0)**:
+  um `uNNNc` por tipo em loop contínuo enquanto cantarem (nó por tipo
+  do `HGChantController` original, volume pelo nº de cantores,
+  centroide/pan) — corrigido o disparo único que cantava uma vez e
+  silenciava; `crowd01–10` seguem fora (multidão de luta/ambiente,
+  outro controlador). Mover/atacar cancela o canto e o som. Assaltar é o comportamento de
   sempre (quebrar, entrar, desaparecer dentro, saquear, sair ao esgotar).
   Punho ataca/quebra a loja **sem entrar nem pegar o dinheiro**; a loja
   quebrada continua com o saque disponível para assaltar depois. **Pedra
@@ -841,12 +1016,14 @@ verificada com mock fiel do protocolo e mock de `RTCPeerConnection`).
   e na tela de vitória. Durante a captura de um pub neutro, o emblema do
   time que está dominando aparece semitransparente na frente e ganha
   opacidade com o progresso. Conferência em `data/emblems_check.png`.
-- **SFX sem música**: só efeitos pontuais originais (130 sons gerados de
+- **SFX sem música**: efeitos originais (130 sons gerados de
   `Hooligans.x13`/`resource.x13`): vozes `hsNN` de selecionar/mover/lutar/
   entrar/saquear/morrer por tipo de unidade, efeitos `uNNN` de golpe/morte,
   vidro/alarme de loja, sino de pub/recrutamento/compra, tiro
   (`shotgun`), arremesso (`molotov`/`bomb`), explosão (`explode`), clique
-  de UI e chat.
+  de UI e chat — e o **canto contínuo por tipo** (`uNNNc` em loop
+  enquanto a ação estiver ativa, 0.8.0; única exceção ao pontual,
+  como no original).
   **Nada** de `audioloop`, `fightloop`, `stadium`, `crowd` contínuo nem
   trilhas de vitória/derrota — nem no lobby, nem no fim da partida.
   O som desbloqueia no primeiro clique/tecla; botão **🔊/🔇 SFX** (em
@@ -1124,9 +1301,9 @@ procurava servidores na LAN automaticamente).
   empurra o container (direito nele, depois direito no destino) e o
   bulch rival empurra contra você.
 - Dope/bordel/break-in (0.4), consciência/stamina (0.3) e
-  prisão/van/riot (0.5) implementados. Canto sem som dedicado e
-  lealdade sem deserção (taxa palpite). Som é só SFX pontual,
-  sem música de fundo (pedido do Diego).
+  prisão/van/riot (0.5) implementados. Canto com som original contínuo
+  por tipo (0.8.0); lealdade sem deserção (taxa palpite). Som é SFX
+  original sem música de fundo (pedido do Diego).
 - A colisão é por célula da grade lógica (20×10 px): cantos de sprite
   podem ficar visualmente sobrepostos à unidade por poucos px, e objetos
   pequenos com pegada (lampião, árvore, banco) bloqueiam a célula deles —
@@ -1159,7 +1336,7 @@ node test/test_app.mjs        # menu 5 funções + HUD/radial direito/contextmen
 
 Estrutura: `index.html` + `style.css` (lobby/jogo), `app.js` (interface e
 render), `sim.js` (simulação autoritativa, sem DOM), `net.js` (protocolo,
-sessões host/cliente e WebRTC), `audio.js` (SFX pontuais, sem música),
+sessões host/cliente e WebRTC), `audio.js` (SFX + controlador de canto em loop, sem música),
 `recolor.js` (máscara das camisas), `build/` (gerador e verificador),
 `test/`, `data/` (gerado: `maps.js`, `maps/mpN.jpg` fundos,
 `maps/mpN_prev.jpg` prévias, minimapas originais, `sprites.js/png`,

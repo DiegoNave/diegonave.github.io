@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hooligans — Multiplayer P2P LAN (Last Man Standing)</title>
-<link rel="stylesheet" href="style.css?v=0.7.12">
+<link rel="stylesheet" href="style.css?v=0.8.4">
 <script>
 /* Fallback das imagens geradas, registrado antes de qualquer outro script:
    no alfa só-código (sem data/ gerado) as imagens do menu/HUD não existem;
@@ -39,7 +39,7 @@ document.addEventListener("error", function (e) {
         <img class="menuTitleImg" src="data/menu/title.png"
              alt="HOOLIGANS — Storm over Europe" data-fallback-hide>
         <p class="menuTitleFallback" hidden>HOOLIGANS <span>STORM OVER EUROPE</span></p>
-        <span class="titleVersion" title="Versão do HooligansRTS">v0.7.12</span>
+        <span class="titleVersion" title="Versão do HooligansRTS">v0.8.4</span>
       </div>
       <h1 class="srOnly">Hooligans: Storm over Europe — Multiplayer P2P LAN</h1>
       <p class="sub">Variante separada do single-player · mapas multiplayer originais ·
@@ -67,7 +67,7 @@ document.addEventListener("error", function (e) {
 
     <div class="menuLayout">
       <nav class="menuNav" aria-label="Funções do menu">
-        <button type="button" class="menuBtn" data-menu-panel="torcida" aria-pressed="false">
+        <button type="button" class="menuBtn" data-menu-panel="torcida" aria-pressed="true">
           <span class="menuBtnLabel">Torcida</span>
           <img class="menuBtnImg menuBtnImgNormal" src="data/menu/button-torcida-normal.png" alt="" data-fallback-hide>
           <img class="menuBtnImg menuBtnImgActive" src="data/menu/button-torcida-active.png" alt="" data-fallback-hide></button>
@@ -75,7 +75,7 @@ document.addEventListener("error", function (e) {
           <span class="menuBtnLabel">História</span>
           <img class="menuBtnImg menuBtnImgNormal" src="data/menu/button-historia-normal.png" alt="" data-fallback-hide>
           <img class="menuBtnImg menuBtnImgActive" src="data/menu/button-historia-active.png" alt="" data-fallback-hide></button>
-        <button type="button" class="menuBtn" data-menu-panel="briga" aria-pressed="true">
+        <button type="button" class="menuBtn" data-menu-panel="briga" aria-pressed="false">
           <span class="menuBtnLabel">Briga MP</span>
           <img class="menuBtnImg menuBtnImgNormal" src="data/menu/button-briga-normal.png" alt="" data-fallback-hide>
           <img class="menuBtnImg menuBtnImgActive" src="data/menu/button-briga-active.png" alt="" data-fallback-hide></button>
@@ -93,7 +93,7 @@ document.addEventListener("error", function (e) {
         <img class="shieldImg" src="data/menu/shield.png" alt="" data-fallback-hide>
         <!-- ============ TORCIDA (era I.D.) ============ -->
         <section class="menuPanel" id="panel-torcida" data-menu-section="torcida"
-                 aria-label="Torcida" hidden>
+                 aria-label="Torcida">
           <img class="panelArt" data-fallback-hide src="data/menu/panel-torcida.png" alt="">
           <div class="panelScroll">
             <div class="card" id="profileCard">
@@ -164,7 +164,7 @@ document.addEventListener("error", function (e) {
 
         <!-- ============ BRIGA MP (era Riot) ============ -->
         <section class="menuPanel" id="panel-briga" data-menu-section="briga"
-                 aria-label="Briga MP">
+                 aria-label="Briga MP" hidden>
           <img class="panelArt" data-fallback-hide src="data/menu/panel-briga.png" alt="">
           <div class="panelScroll">
             <div class="card brigaCard">
@@ -365,8 +365,8 @@ document.addEventListener("error", function (e) {
               <h3>Som</h3>
               <div class="row">
                 <button id="btnSfx" class="sfxToggle" aria-pressed="true">🔊 SFX ligado</button>
-                <span class="status">Só efeitos sonoros originais (vozes, luta, lojas, pubs) —
-                  sem música de fundo. Tecla M liga/desliga.</span>
+                <span class="status">Efeitos sonoros originais (vozes, luta, lojas, pubs) e
+                  música só no menu inicial — partida sem música. Tecla M liga/desliga.</span>
               </div>
               <label>Volume dos SFX
                 <span class="row">
@@ -376,7 +376,7 @@ document.addEventListener("error", function (e) {
               </label>
               </div><div>
               <h3>Layout</h3>
-              <label>Modelo de tela
+              <label id="optLayoutRow">Modelo de tela
                 <span class="arrowRow arrowRowSmall"><button type="button" class="arrowBtn" data-arrow-for="optLayout" data-arrow-dir="-1" aria-label="Anterior">◀</button><span class="arrowPick"><span id="optLayoutLabel"></span><select class="arrowHiddenSelect" aria-hidden="true" tabindex="-1" id="optLayout">
                   <option value="auto">Automático (pela orientação)</option>
                   <option value="horizontal">Horizontal (desktop/paisagem)</option>
@@ -409,7 +409,7 @@ document.addEventListener("error", function (e) {
             <div class="card aboutCard">
               <div class="aboutHead">
                 <h2>Sobre</h2>
-                <span class="aboutVersion">versão 0.7.12</span>
+                <span class="aboutVersion">versão 0.8.4</span>
               </div>
               <p class="aboutLead">Recriação de fã, por engenharia reversa da cópia
                  original de <b>Hooligans: Storm Over Europe</b> (2002) —
@@ -424,7 +424,8 @@ document.addEventListener("error", function (e) {
                         Hold The Cup e Drink It!</li>
                     <li><b>História</b> — as 11 fases originais jogáveis.</li>
                     <li>Pubs, lojas, loja de armas, torre de tijolos, polícia,
-                        prisão e inocentes. Só SFX originais, sem música.</li>
+                        prisão e inocentes. SFX originais, música só no
+                        menu inicial e o canto contínuo por tipo, como no original.</li>
                   </ul>
                 </section>
                 <section class="aboutBox" aria-label="Controles">
@@ -440,7 +441,7 @@ document.addEventListener("error", function (e) {
                   </dl>
                 </section>
               </div>
-              <p class="aboutNote"><b>Rumo:</b> 0.7 polimento do multiplayer · 0.8 aprimoramentos de mecânica · 0.9 a definir. Limites honestos: a lista de salas usa broker
+              <p class="aboutNote"><b>Rumo:</b> 0.7 polimento do multiplayer (fechado: partida conectou) · <b>0.8 aprimoramentos de mecânica</b> (aberto na 0.8.0 com o canto original contínuo) · 0.9 a definir. Limites honestos: a lista de salas usa broker
                  MQTT público só para sinalização; o jogo tenta ligação direta
                  P2P e só usa relay público (TURN) se ela não abrir. Sem
                  migração de anfitrião; valores sem dado no original são
@@ -480,6 +481,8 @@ document.addEventListener("error", function (e) {
                   title="Parar a seleção">✋ Parar</button>
           <button id="btnTouchChant" type="button"
                   title="Cantar com a seleção">🎤 Cantar</button>
+          <button id="btnTouchRave" type="button"
+                  title="Rave (só raver): dança com o estéreo">🪩 Rave</button>
           <button id="btnTouchSelectAll" type="button"
                   title="Selecionar todas as suas unidades">👥 Selecionar todas</button>
           <button id="btnTouchRelease" type="button"
@@ -509,6 +512,9 @@ document.addEventListener("error", function (e) {
                   title="Cantar: animação de canto, sobe a lealdade dos supporters perto do líder" hidden>
             <img draggable="false" data-fallback-hide src="data/hud/icon-chant.png" alt="">
           </button>
+          <button type="button" class="radialBtn radialRave" data-radial="rave"
+                  role="menuitem" aria-label="Rave (só raver)"
+                  title="Rave (só raver): dança com o estéreo" hidden>🪩</button>
           <button type="button" class="radialBtn radialBreak" data-radial="breakIn"
                   role="menuitem" aria-label="Break-in do rat" title="Break-in: rat invade a casa sem barulho" hidden><img draggable="false" data-fallback-hide src="data/hud/icon-breakin.png" alt=""></button>
           <button type="button" class="radialBtn radialThrash" data-radial="thrash"
@@ -656,16 +662,16 @@ document.addEventListener("error", function (e) {
   </section>
 </main>
 
-<script src="data/maps.js?v=0.7.12"></script>
-<script src="data/story.js?v=0.7.12"></script>
-<script src="data/sprites.js?v=0.7.12"></script>
-<script src="data/shirts.js?v=0.7.12"></script>
-<script src="data/emblems.js?v=0.7.12"></script>
-<script src="data/sounds.js?v=0.7.12"></script>
-<script src="sim.js?v=0.7.12"></script>
-<script src="audio.js?v=0.7.12"></script>
-<script src="recolor.js?v=0.7.12"></script>
-<script src="net.js?v=0.7.12"></script>
-<script src="app.js?v=0.7.12"></script>
+<script src="data/maps.js?v=0.8.4"></script>
+<script src="data/story.js?v=0.8.4"></script>
+<script src="data/sprites.js?v=0.8.4"></script>
+<script src="data/shirts.js?v=0.8.4"></script>
+<script src="data/emblems.js?v=0.8.4"></script>
+<script src="data/sounds.js?v=0.8.4"></script>
+<script src="sim.js?v=0.8.4"></script>
+<script src="audio.js?v=0.8.4"></script>
+<script src="recolor.js?v=0.8.4"></script>
+<script src="net.js?v=0.8.4"></script>
+<script src="app.js?v=0.8.4"></script>
 </body>
 </html>

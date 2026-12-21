@@ -1556,10 +1556,10 @@
    "objective": "area"
   }
  ],
- "atlas_frames": 5206,
+ "atlas_frames": 5511,
  "atlas_size": [
   4096,
-  3867
+  3917
  ],
  "shirts": 24,
  "emblems": 22,
@@ -1715,9 +1715,10 @@
   "chant": "ibtchant.gif"
  },
  "sfx": {
-  "count": 137,
+  "count": 139,
   "ids": [
    "alarm",
+   "audioloop",
    "bell",
    "bomb",
    "brick1",
@@ -1725,6 +1726,7 @@
    "brick3",
    "brick4",
    "explode",
+   "grenade",
    "hs00die0",
    "hs00die1",
    "hs01brick0",
@@ -1856,7 +1858,6 @@
    "u012p"
   ],
   "excluded_music": [
-   "audioloop",
    "defeat",
    "fightloop",
    "mndefeat",

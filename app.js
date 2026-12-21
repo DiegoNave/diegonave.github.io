@@ -28,7 +28,7 @@ const EMBLEMS = HAS_DATA ? MP_EMBLEMS : Array.from({ length: 22 }, (_, i) => ({
   file: "team" + String(i).padStart(2, "0") + ".bmp", img: "",
 }));
 const SPR = HAS_DATA ? MP_SPRITES : { frames: [], anims: {} };
-const sfx = new AUDIO.SfxPlayer({ sounds: HAS_DATA ? MP_SFX : {} }); // só SFX pontuais, sem música
+const sfx = new AUDIO.SfxPlayer({ sounds: HAS_DATA ? MP_SFX : {} }); // SFX + canto em loop (0.8.0) + audioloop só no menu (0.8.1)
 /* Vista do mapa em pixels CSS (= pixels do mundo, sprites 1:1): muda com
    o tamanho da janela — a página ocupa a tela inteira e o canvas fica com
    o espaço que sobra acima do HUD. O backing store multiplica pelo
@@ -70,7 +70,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.7.12";
+const GAME_VERSION = "0.8.4";
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
 try {
   if (typeof localStorage !== "undefined" && localStorage.removeItem)
@@ -177,7 +177,7 @@ function blitFrame(ctx, frameIdx, x, y, kind, shirt) {
   else ctx.drawImage(atlasImg, sx, sy, w, h, Math.round(x), Math.round(y), w, h);
 }
 
-/* ---------------- SFX (sem música de fundo) ---------------- */
+/* ---------------- SFX + música só do menu (0.8.1) ---------------- */
 function renderSfxButtons() {
   document.querySelectorAll(".sfxToggle").forEach(b => {
     b.setAttribute("aria-pressed", sfx.muted ? "false" : "true");
@@ -356,10 +356,12 @@ $("inTeam").addEventListener("change", syncProfile);
 
 /* ---------------- menu principal: 5 funções ----------------
    Torcida (I.D.), História (Season), Briga MP (Riot), Opções e Sobre
-   (no lugar do Exit, sem sair). Voltar ao lobby cai em Briga MP. */
+   (no lugar do Exit, sem sair). Abertura do jogo cai sempre em
+   Torcida (0.8.1, sem lembrar a última aba); voltar ao lobby após
+   partida continua caindo em Briga MP. */
 const PROFILE_STORAGE_KEY = "hooligans_mp_profile_v1";
 const OPTIONS_STORAGE_KEY = "hooligans_mp_options_v1";
-let menuPanel = "briga";
+let menuPanel = "torcida";
 let menuOptions = { collision: false, debugger: false, netMode: "lan", layout: "auto" };
 try {
   const savedOptions = typeof localStorage !== "undefined" &&
@@ -380,7 +382,7 @@ function saveMenuOptions() {
 }
 function setMenuPanel(panel) {
   const known = ["torcida", "historia", "briga", "opcoes", "sobre"];
-  menuPanel = known.includes(panel) ? panel : "briga";
+  menuPanel = known.includes(panel) ? panel : "torcida";
   document.querySelectorAll("[data-menu-panel]").forEach(b =>
     b.setAttribute("aria-pressed",
       b.dataset.menuPanel === menuPanel ? "true" : "false"));
@@ -1749,7 +1751,7 @@ const game = {
   feed: [], markers: [], acc: 0, lastTs: 0, overShown: false,
   hudCollapsed: false, leadersCollapsed: false,
   radial: null, pendingRight: null, touchHold: null, touchRun: false,
-  hudSig: "", leaderSig: "",
+  hudSig: "", leaderSig: "", initialCamCentered: false,
 };
 /* Recalcula a vista a partir do espaço real do palco (janela menos
    placar/HUD/depurador). Sem argumentos lê o layout; com argumentos é o
@@ -1786,6 +1788,9 @@ function emblemOf(ownerId) {
   return p ? (p.emblem || 0) : null;
 }
 function enterGame(map, players, debugLines) {
+  sfx.stopChant(); sfx.stopRave(); // canto/rave da partida anterior não vaza
+  sfx.setMenuMusic(false); // 0.8.1: missão/partida SEM música (só menu)
+  game.initialCamCentered = false; // 1º snapshot centra na própria torcida
   game.on = true; game.map = map; game.players = players;
   game.snap = game.snapPrev = null; game.sel.clear();
   game.selPub = game.selShop = game.selWeapon = null; game.overShown = false;
@@ -1870,6 +1875,9 @@ function showOverlay(title, text, emblem) {
    todos à mesma sala; cliente sai da partida (CPU assume o time lá) e
    volta ao lobby em modo cliente, pronto para um convite novo. */
 function clearGameScreen() {
+  sfx.stopChant(); sfx.stopRave(); // voltar ao lobby silencia canto/rave
+  sfx.setMenuMusic(true); // 0.8.1: de volta ao menu/lobby, música volta
+  game.initialCamCentered = false;
   game.on = false; game.map = null; game.players = [];
   game.snap = game.snapPrev = null; game.snapAt = game.snapPrevAt = 0;
   game.sel.clear(); game.selPub = game.selShop = game.selWeapon = null;
@@ -2254,6 +2262,26 @@ if (debugImportTextBtn) debugImportTextBtn.onclick = () => {
 function pushSnap(snap) {
   game.snapPrev = game.snap; game.snapPrevAt = game.snapAt;
   game.snap = snap; game.snapAt = performance.now();
+  // 0.8.1 (Diego): cada jogador começa com a câmera sobre a PRÓPRIA
+  // torcida — no 1º snapshot após enterGame, centra uma única vez no
+  // centroide das unidades vivas do próprio jogador (myId), valendo
+  // anfitrião/convidado/solo/História; depois nunca recentra sozinho.
+  if (!game.initialCamCentered && game.map) {
+    const mine = viewUnits().filter(u => u.owner === myId && !u.dead);
+    if (mine.length) {
+      centerCameraOn(mine.reduce((a, u) => a + u.x, 0) / mine.length,
+                     mine.reduce((a, u) => a + u.y, 0) / mine.length);
+      game.initialCamCentered = true;
+    }
+  }
+  // 0.8.0 canto contínuo: nó em loop por tipo a partir do estado
+  // "chant" do snapshot (qualquer torcida; ordenado ou bêbado) —
+  // apresentação local, fora da simulação. Fim de partida silencia.
+  if (snap.over) { sfx.stopChant(); sfx.stopRave(); }
+  else {
+    sfx.updateChant(viewUnits(), camCenter());
+    sfx.updateRave(viewUnits(), camCenter()); // u002x enquanto dançar
+  }
   for (const ev of snap.events || []) {
     sfx.playEvent(ev, camCenter()); // host e clientes ouvem os eventos da simulação
     if (ev.t === "kill" && ev.victim !== "police") {
@@ -2291,10 +2319,16 @@ function pushSnap(snap) {
       feed("🚔 " + (vic ? vic.team : "Alguém") + " teve um " +
         (SIM.TYPES[ev.kind] ? SIM.TYPES[ev.kind].name : ev.kind) +
         " preso" + (ev.van >= 0 ? " na van (" + ev.prisoners + " preso(s)) — quebre a van para libertar!" : "!"));
+    } else if (ev.t === "rave" && ev.by === myId)
+      feed("🪩 Rave! O raver dança com o estéreo — mover/parar para a música.");
+    else if (ev.t === "eliminated" && ev.reason === "allArrested") {
+      const vic = game.players.find(p => p.id === ev.player);
+      feed("🚔 Todos os hooligans de " + (vic ? vic.team : "uma torcida") +
+        " foram presos — ninguém livre para resgatar. Game over!");
     } else if (ev.t === "vanBroken")
       feed("🚐 Van da polícia quebrada — " + ev.freed + " preso(s) libertado(s)!");
     else if (ev.t === "teargas")
-      feed("💨 Gás lacrimogêneo do riot squad — sai da nuvem!");
+      feed("Gás lacrimogêneo do riot squad — sai da nuvem!");
     else if (ev.t === "serviceOwner")
       feed("🔫 O dono saiu defendendo com espingarda!");
     else if (ev.t === "buyPills" && ev.by === myId)
@@ -2338,15 +2372,22 @@ function pushSnap(snap) {
     if (game.map.story) {
       const won = snap.winner === myId;
       showOverlay(won ? "Fase vencida!" : "Fase perdida",
-        (won ? "Objetivo cumprido em " : "A torcida rival levou a fase em ") +
-          game.map.title + ". " +
+        (!won && snap.overReason === "allArrested"
+          ? "Todos os hooligans foram presos — ninguém livre para " +
+            "quebrar a van e resgatar. Game over em " + game.map.title + ". "
+          : (won ? "Objetivo cumprido em " : "A torcida rival levou a fase em ") +
+            game.map.title + ". ") +
           (snap.story ? snap.story.progress.text + "." : ""),
         w ? (w.emblem || 0) : null);
     } else
       showOverlay(snap.winner === myId ? "Vitória!" : "Fim da partida",
-        w ? w.team + " (" + w.name + ") venceu " +
+        (snap.overReason === "allArrested" && snap.winner !== myId
+          ? "Todos os seus hooligans foram presos — ninguém livre para " +
+            "resgatar. Game over! "
+          : "") +
+        (w ? w.team + " (" + w.name + ") venceu " +
           (MODE_NAMES[snap.mode] || "") + " em " + game.map.title + "."
-          : "Ninguém restou de pé.",
+          : "Ninguém restou de pé."),
         w ? (w.emblem || 0) : null);
   }
 }
@@ -3202,6 +3243,8 @@ const ACTIONS = {
   // canto: ação C, a primeira animação do conjunto de cada tipo
   // (C5 líder/hooligan/raver/biker, C3 rat/supporter, C4 bulch)
   chant: ["C"],
+  // rave: animação X do raver (U002X4, 31 frames); C é reserva
+  rave: ["X", "C"],
 };
 function unitFrame(u) {
   const A = SPR.anims[u.kind] || (u.kind === "innocent" ? SPR.anims.supporter : null);
@@ -3339,6 +3382,39 @@ function drawBuildingHpBar(cx, topY, hp, maxHp) {
   ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1;
   ctx.strokeRect(cx - 29, topY - 5, 58, 8);
 }
+/* Ponte do trem da fase 1 (Diego 0.8.1): o deck/trilho é tile do fundo,
+   então quem atravessa EMBAIXO da ponte era desenhado SOBRE o trilho.
+   Critério: pés dentro do polígono da via elevada (o mesmo polígono de
+   colisão do build, TILE_STRUCTURE_POLYGONS st1) = embaixo da ponte —
+   o deck volta por cima do sprite com alfa 0,65 (atrás da estrutura,
+   mas legível, sem sumir). Fora do polígono (sobre/ao lado da ponte)
+   o sprite fica na frente, como antes. */
+const BRIDGE_DECK_POLYGONS = {
+  st1: [[1380, 840], [1750, 610], [2560, 430], [2560, 590],
+        [2180, 690], [2040, 790], [1700, 970], [1480, 1070],
+        [1100, 1080], [1250, 950], [1360, 900]],
+};
+function pointInPolygon(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > py) !== (yj > py) &&
+        px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function underBridgeDeck(map, x, y) {
+  const poly = map && BRIDGE_DECK_POLYGONS[map.id];
+  return !!poly && pointInPolygon(x, y, poly);
+}
+/* Posição da caixa de notificações (feed): vertical no topo centrada
+   (0.8.1, sem cobrir os botões touch de baixo); horizontal à direita
+   no meio da tela, como antes. */
+function feedBoxPosition(boxW, boxH) {
+  if (isVerticalLayout())
+    return { boxX: Math.max(8, (W - boxW) / 2), boxY: 8 };
+  return { boxX: W - boxW - 8, boxY: Math.max(8, H / 2 - boxH / 2) };
+}
 function draw() {
   const map = game.map;
   if (!map) return;
@@ -3356,12 +3432,19 @@ function draw() {
   }
   // área-objetivo da História (setores originais do gatilho)
   if (map.story && map.objective && map.objective.cells) {
-    ctx.fillStyle = "rgba(80,255,140,.20)";
-    ctx.strokeStyle = "rgba(80,255,140,.9)"; ctx.lineWidth = 2;
+    // discreto (Diego 0.8.1): preenchimento leve + contorno só na área
+    // de verdade — o asfalto aparece, nada de verde fora dela
+    ctx.fillStyle = "rgba(80,255,140,.12)";
     for (const [gx, gy] of map.objective.cells) {
       const x = gx * 20 - cam.x, y = gy * 10 - cam.y;
       if (x < -20 || x > W || y < -10 || y > H) continue;
       ctx.fillRect(x, y, 20, 10);
+    }
+    if (map.objective.bbox) {
+      const [bx0, by0, bx1, by1] = map.objective.bbox;
+      ctx.strokeStyle = "rgba(80,255,140,.8)"; ctx.lineWidth = 2;
+      ctx.strokeRect(bx0 - cam.x + .5, by0 - cam.y + .5,
+                     bx1 - bx0 - 1, by1 - by0 - 1);
     }
     if (map.objective.center) {
       const cx = map.objective.center[0] - cam.x, cy = map.objective.center[1] - cam.y;
@@ -3442,6 +3525,11 @@ function draw() {
 
   const units = viewUnits();
   const snap = game.snap;
+  // canto: centroide/pan/volume seguem a câmera a cada quadro
+  if (snap && !snap.over) {
+    sfx.updateChant(units, camCenter());
+    sfx.updateRave(units, camCenter());
+  }
   // área das pilhas de tijolos: hover, pilha ocupada ou dos selecionados
   if (map.bricks) {
     const selectedPiles = new Set(units
@@ -3510,12 +3598,30 @@ function draw() {
         const d = list && list[idx];
         if (d) {
           ox = d[0] - p.ax; oy = d[1] - p.ay;
+          if (p.t === "car" && p.D) {
+            // 0.8.2 (Diego): Manta com as 8 direcoes originais
+            // (V022S0..S7; quebrado V022T0..T7) conforme a direcao
+            // do movimento vinda no snapshot (d[2]=dir, d[4]=hp)
+            const cdir = ((d[2] | 0) % 8 + 8) % 8;
+            layers = [(d[4] <= 0 && p.DT ? p.DT : p.D)[cdir]];
+          }
           if (p.t === "car") dynLabel = "🚗" + (d[5] ? " ×" + d[5] : "") +
             (game.selCar === idx ? " · direito dirige · E sai" : "");
           if (p.t === "push") dynLabel = "🟩 bulch empurra";
-          if (p.t === "bus") dynLabel = "🚌 vida " + d[2];
+          if (p.t === "bus") {
+            // fase 1 (Diego): os dois HLTMEBus são as vans-prisão
+            const v = (snap.vans || []).find(q => q[6] === p.id);
+            dynLabel = v ? (v[4] ? "🚐 van quebrada"
+              : "🚐 presos: " + v[5] + " · vida " + v[2])
+              : "🚌 vida " + d[2];
+          }
           if (p.t === "van") dynLabel = d[4] ? "🚐 van quebrada"
             : "🚐 presos: " + d[5] + " · vida " + d[2];
+          // van quebrada: sprite destruído original V020T (Diego)
+          const brokenVan = p.t === "van" ? d[4]
+            : p.t === "bus" ? ((snap.vans || []).find(q => q[6] === p.id) || [])[4]
+            : false;
+          if (brokenVan && p.DT) layers = p.DT;
         }
       }
       for (const [f, lx, ly] of layers) blitFrame(ctx, f, p.ax + ox + lx - cam.x, p.ay + oy + ly - cam.y, null, null);
@@ -3631,6 +3737,17 @@ function draw() {
       }
       const f = unitFrame(u);
       if (f) blitFrame(ctx, f[0], sx + f[1], sy + f[2], u.kind === "innocent" ? "supporter" : u.kind, u.owner === "innocent" ? null : shirt);
+      if (f && underBridgeDeck(map, u.x, u.y) &&
+          bg.complete && bg.naturalWidth) {
+        // embaixo da ponte: trilho/estrutura por cima do sprite (alfa
+        // 0,65 — atrás, mas legível); ícones/barras abaixo seguem na frente
+        ctx.save();
+        ctx.beginPath(); ctx.rect(sx - 17, sy - 47, 34, 52); ctx.clip();
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(bg, cam.x + sx - 17, cam.y + sy - 47, 34, 52,
+                      sx - 17, sy - 47, 34, 52);
+        ctx.restore();
+      }
       if (!u.dead && u.owner === "shopowner") {
         ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
         ctx.fillStyle = "rgba(0,0,0,.65)";
@@ -3742,8 +3859,8 @@ function draw() {
       if (v[6] !== null && v[6] !== undefined) continue; // prop já desenhado
       const vx = v[0] - cam.x, vy = v[1] - cam.y;
       if (vx < -90 || vx > W + 90 || vy < -90 || vy > H + 40) continue;
-      if (SPR.vanFrame) blitFrame(ctx, SPR.vanFrame[0],
-        vx + SPR.vanFrame[1], vy + SPR.vanFrame[2], null, null);
+      const vf = v[4] && SPR.vanFrameBroken ? SPR.vanFrameBroken : SPR.vanFrame;
+      if (vf) blitFrame(ctx, vf[0], vx + vf[1], vy + vf[2], null, null);
       else { ctx.fillStyle = "#dfe6ee"; ctx.fillRect(vx - 34, vy - 26, 68, 26);
         ctx.fillStyle = "#2456a6"; ctx.fillRect(vx - 34, vy - 16, 68, 7); }
       ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
@@ -3753,18 +3870,38 @@ function draw() {
       if (!v[4] && v[2] < v[3]) drawBuildingHpBar(vx, vy - 66, v[2], v[3]);
     }
   }
-  // nuvens de gás lacrimogêneo do riot
+  // nuvens de gás lacrimogêneo do riot: fumaça de partículas
+  // (0.8.2, Diego achou o círculo chapado feio; sugeriu partículas
+  // do emoji 🌫️ a 50% ou fumaça simulada — partículas desenhadas
+  // ficam melhores e leves). Partículas suaves brancas/cinza claro
+  // nascendo, expandindo e dissipando dentro da área, sem borda
+  // dura. Apresentação local: fase pelo relógio visual e semente
+  // pela posição da nuvem — simulação/determinismo intactos.
   if (snap && snap.gas) {
+    const gasNow = performance.now() / 1000;
     for (const g of snap.gas) {
-      const gx = g[0] - cam.x, gy = g[1] - cam.y;
-      if (gx < -g[2] || gx > W + g[2] || gy < -g[2] || gy > H + g[2]) continue;
+      const gx = g[0] - cam.x, gy = g[1] - cam.y, gr = g[2];
+      if (gx < -gr * 1.6 || gx > W + gr * 1.6 || gy < -gr || gy > H + gr) continue;
+      const seed = Math.abs(Math.sin(g[0] * 12.9898 + g[1] * 78.233) * 43758.5453) % 1;
       ctx.save();
-      ctx.fillStyle = "rgba(150,220,120,.28)";
-      ctx.strokeStyle = "rgba(170,240,140,.65)"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(gx, gy, g[2], g[2] / 2, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.font = "13px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("💨", gx, gy - 4);
+      for (let i = 0; i < 26; i++) {
+        const h1 = Math.abs(Math.sin(seed * 91.7 + i * 12.9898) * 43758.5453) % 1;
+        const h2 = Math.abs(Math.sin(seed * 47.3 + i * 78.233) * 12543.123) % 1;
+        const h3 = Math.abs(Math.sin(seed * 23.9 + i * 39.425) * 9876.543) % 1;
+        const life = (gasNow * (0.14 + h3 * 0.1) + h1) % 1; // nasce->dissipa
+        const ang = h2 * Math.PI * 2 + life * 0.7;
+        const dist = Math.sqrt(h1) * gr * (0.35 + 0.65 * life);
+        const px = gx + Math.cos(ang) * dist;
+        const py = gy + Math.sin(ang) * dist / 2 - life * 14;
+        const pr = (7 + h3 * 13) * (0.5 + life * 1.1);
+        const fade = Math.sin(life * Math.PI); // entra e sai suave
+        for (const [scale, alpha] of [[1, 0.10], [0.68, 0.16], [0.4, 0.24]]) {
+          ctx.fillStyle = "rgba(245,248,250," + (alpha * fade * 0.5 / 0.24 * 0.48).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.ellipse(px, py, pr * scale, pr * scale / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.restore();
     }
   }
@@ -3828,9 +3965,9 @@ function draw() {
     ctx.translate(px, py - pr.h);
     ctx.rotate((pr.id % 7) * 0.6 + pr.h * 0.04);
     if (pr.type === "teargas") {
-      ctx.fillStyle = "#9ccc65";
+      ctx.fillStyle = "#f2f2f2";
       ctx.beginPath(); ctx.ellipse(0, 0, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(200,240,170,.8)";
+      ctx.fillStyle = "rgba(220,220,220,.8)";
       ctx.beginPath(); ctx.arc(5, -4, 3.5, 0, Math.PI * 2); ctx.fill();
     } else if (pr.type === "explosive") {
       ctx.fillStyle = "#2e7d32";
@@ -3861,8 +3998,9 @@ function draw() {
     ctx.strokeRect(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1),
       Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
   }
-  // feed: caixa quadrada menor no lado direito, meio da tela (Diego):
-  // texto quebra em linhas dentro de no máximo 340px, nunca atravessa a tela
+  // feed: horizontal = caixa no lado direito, meio da tela (Diego);
+  // vertical = caixa no TOPO, centrada (0.8.1), longe dos botões touch
+  // que ficam embaixo. Texto quebra em no máximo 340px.
   ctx.textAlign = "left"; ctx.font = "13px sans-serif";
   game.feed = game.feed.filter(f => now - f.t < 7000);
   const feedBoxW = Math.min(340, Math.max(200, W - 24));
@@ -3878,7 +4016,7 @@ function draw() {
   }
   if (feedLines.length) {
     const lh = 17, boxH = feedLines.length * lh + 12;
-    const boxX = W - feedBoxW - 8, boxY = Math.max(8, H / 2 - boxH / 2);
+    const { boxX, boxY } = feedBoxPosition(feedBoxW, boxH);
     ctx.fillStyle = "rgba(0,0,0,.55)";
     ctx.fillRect(boxX, boxY, feedBoxW, boxH);
     ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1;
@@ -4097,6 +4235,7 @@ function openShopRadial(shopIdx, unitIds, run, sx, sy, weapon) {
   document.querySelectorAll("[data-radial]").forEach(b => {
     b.classList.remove("hover");
     b.hidden = b.dataset.radial === "chant" ||
+      b.dataset.radial === "rave" ||
       (b.dataset.radial === "breakIn" && !canBreak);
     if (b.dataset.radial === "brick") {
       b.disabled = !brickState.enabled;
@@ -4121,7 +4260,7 @@ function openPubRadial(pubIdx, unitIds, run, sx, sy) {
   menu.hidden = false;
   document.querySelectorAll("[data-radial]").forEach(b => {
     b.classList.remove("hover");
-    b.hidden = b.dataset.radial === "chant" || b.dataset.radial === "breakIn";
+    b.hidden = ["chant", "rave", "breakIn"].includes(b.dataset.radial);
     if (b.dataset.radial === "brick") {
       b.disabled = !brickState.enabled;
       b.title = brickState.reason;
@@ -4165,17 +4304,21 @@ function openBrickRadial(brickIdx, unitIds, run, sx, sy) {
    manual); direito simples continua mandando andar. */
 function openChantRadial(unitIds, sx, sy) {
   const menu = $("radialMenu");
-  game.radial = { kind: "chant", units: [...unitIds],
+  // Rave ao lado do Cantar, só com raver na seleção (Diego, 0.8.1)
+  const hasRaver = viewUnits().some(u => unitIds.includes(u.id) &&
+    u.kind === "raver" && u.owner === myId && !u.dead);
+  game.radial = { kind: "chant", units: [...unitIds], hasRaver,
                   x: sx, y: sy, hover: null, brickEnabled: false };
   menu.classList.remove("pileOnly");
   menu.classList.add("chantOnly");
-  menu.style.left = (clamp(sx, 28, W - 28) / W * 100) + "%";
+  menu.style.left = (clamp(sx, 50, W - 50) / W * 100) + "%";
   menu.style.top = (clamp(sy, 28, H - 28) / H * 100) + "%";
   menu.hidden = false;
   document.querySelectorAll("[data-radial]").forEach(b => {
     b.classList.remove("hover");
-    b.hidden = b.dataset.radial !== "chant";
+    b.hidden = !["chant", "rave"].includes(b.dataset.radial);
     if (b.dataset.radial === "chant") b.disabled = !unitIds.length;
+    if (b.dataset.radial === "rave") b.disabled = !hasRaver;
   });
   sfx.uiClick();
   return game.radial;
@@ -4186,19 +4329,22 @@ function closeShopRadial() {
   menu.hidden = true;
   menu.classList.remove("pileOnly", "chantOnly");
   document.querySelectorAll("[data-radial]").forEach(b => {
-    b.hidden = b.dataset.radial === "chant";
+    b.hidden = b.dataset.radial === "chant" || b.dataset.radial === "rave";
   });
 }
 function radialHoverAt(sx, sy) {
   if (!game.radial) return null;
   const pile = game.radial.kind === "pile" || game.radial.kind === "chant";
-  const cx = clamp(game.radial.x, pile ? 28 : 65, W - (pile ? 28 : 65));
+  const cx = clamp(game.radial.x, game.radial.kind === "chant" ? 50 : pile ? 28 : 65,
+                   W - (game.radial.kind === "chant" ? 50 : pile ? 28 : 65));
   const cy = clamp(game.radial.y, pile ? 28 : 65, H - (pile ? 28 : 76));
   let best = null, bd = 32;
-  const centers = game.radial.kind === "chant" ? { chant: [0, 0] }
+  const centers = game.radial.kind === "chant"
+    ? { chant: [-24, 0], rave: [24, 0] }
     : pile ? { brick: [0, 0] } : RADIAL_CENTERS;
   for (const [key, [dx, dy]] of Object.entries(centers)) {
     if (key === "brick" && !game.radial.brickEnabled) continue;
+    if (key === "rave" && !game.radial.hasRaver) continue;
     const d = Math.hypot(sx - (cx + dx), sy - (cy + dy));
     if (d < bd) { bd = d; best = key; }
   }
@@ -4211,10 +4357,11 @@ function chooseRadial(action) {
   if (!game.radial || !action) { closeShopRadial(); return false; }
   if (action === "brick" && !game.radial.brickEnabled) return false;
   if (game.radial.kind === "chant") {
-    if (action !== "chant") return false;
+    if (action !== "chant" && action !== "rave") return false;
+    if (action === "rave" && !game.radial.hasRaver) return false;
     const { units } = game.radial;
     closeShopRadial();
-    sendCommand({ t: "chant", units });
+    sendCommand({ t: action, units });
     return true;
   }
   if (game.radial.kind === "pile") {
@@ -4400,12 +4547,8 @@ function orderAt(p, run, immediate) {
   }
   if (pub !== null) {
     const snapPub = game.snap && game.snap.pubs ? game.snap.pubs[pub] : null;
-    const enterOrCapture = () => {
-      if (snapPub && snapPub[0] === myId)
-        sendCommand({ t: "enterPub", units: sel, pub, run });
-      else
-        sendCommand({ t: "capture", units: sel, pub, run });
-    };
+    const enterOrCapture = () =>
+      sendCommand({ t: "enterPub", units: sel, pub, run });
     game.selPub = pub; game.selShop = game.selWeapon = null;
     if (run || immediate) { enterOrCapture(); return; }
     // clique simples entra/domina; segurar abre saque/quebrar
@@ -4480,10 +4623,7 @@ cv.addEventListener("mouseup", e => {
         else if (pending.pub !== undefined) {
           const snapPub = game.snap && game.snap.pubs
             ? game.snap.pubs[pending.pub] : null;
-          if (snapPub && snapPub[0] === myId)
-            sendCommand({ t: "enterPub", units: pending.units, pub: pending.pub, run: false });
-          else
-            sendCommand({ t: "capture", units: pending.units, pub: pending.pub, run: false });
+          sendCommand({ t: "enterPub", units: pending.units, pub: pending.pub, run: false });
         }
         else if (pending.service !== undefined)
           sendCommand({ t: "enterService", units: pending.units, shop: pending.service, run: false });
@@ -4645,6 +4785,11 @@ if ($("btnTouchStop")) $("btnTouchStop").onclick = () => {
 if ($("btnTouchChant")) $("btnTouchChant").onclick = () => {
   if (game.sel.size) sendCommand({ t: "chant", units: [...game.sel] });
   else feed("Selecione unidades para cantar.");
+  sfx.uiClick();
+};
+if ($("btnTouchRave")) $("btnTouchRave").onclick = () => {
+  if (game.sel.size) sendCommand({ t: "rave", units: [...game.sel] });
+  else feed("Selecione um raver para o Rave.");
   sfx.uiClick();
 };
 if ($("btnTouchSelectAll")) $("btnTouchSelectAll").onclick = () => {
@@ -4920,11 +5065,12 @@ function applyDataState() {
 }
 
 /* arranque */
+sfx.setMenuMusic(true); // 0.8.1: menu inicial com música (toca após o 1º gesto/decode)
 applyDataState();
 buildShirtGrid();
 buildEmblemGrid();
 updateProfilePreview();
 renderOptions();
 renderNetMode();
-setMenuPanel("briga");
+setMenuPanel("torcida");
 setMode("solo");

@@ -754,10 +754,12 @@ body[data-layout="vertical"] #mapGrid.mapList .mapCard .meta{font-size:15px}
 .players img{width:27px;height:27px;flex:none}
 .players img.emblem{width:29px;height:29px}
 /* radial de canto: só o botão original ibtchant, mesmo tamanho */
-#radialMenu.chantOnly{width:43px;height:43px;margin:-22px 0 0 -22px}
+#radialMenu.chantOnly{width:90px;height:43px;margin:-22px 0 0 -45px}
 #radialMenu.chantOnly .radialChant{left:0;top:0}
+#radialMenu.chantOnly .radialRave{left:47px;top:0}
 #radialMenu.chantOnly .radialBrick,#radialMenu.chantOnly .radialLoot,
 #radialMenu.chantOnly .radialThrash{display:none}
+.radialRave{font-size:20px;line-height:1}
 .radialChant{left:38px;top:38px}
 
 /* prints verticais de Diego (18 dez 2026): botão-pílula já traz o
@@ -1311,3 +1313,7 @@ body[data-layout="vertical"] .flowStatus{max-height:76px;overflow-y:auto}
 #btnReady[aria-pressed="true"]{outline:3px solid #2e7d32}
 #btnHostReady[aria-pressed="true"]{outline:3px solid #2e7d32}
 body[data-layout="vertical"] #btnReady.readyBig{width:100%}
+
+/* 0.8.2 (Diego): opção "Modelo de tela" desativada no smartphone
+   vertical — rotação fica como está, sem trava. PC mantém a opção. */
+body[data-layout="vertical"] #optLayoutRow{display:none}
