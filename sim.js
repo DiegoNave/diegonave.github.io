@@ -390,8 +390,6 @@
     return walk;
   }
 
-<<<<<<< Updated upstream
-=======
   /* ----- arquivo de edições de colisão (editor manual, Diego) -----
      Formato estável v2, um arquivo por mapa/fase, para Diego desenhar
      no depurador, exportar, enviar no chat e a edição ser embutida na
@@ -507,7 +505,6 @@
       legacy: false } : strict;
   }
 
->>>>>>> Stashed changes
   /* -------- colisão diagonal isométrica (0.7.5, Diego) --------
      "as colisões devem ser diagonais, pois o jogo é isométrico.
      Alguns mapas tem colisões fantasma"

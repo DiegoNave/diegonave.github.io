@@ -121,7 +121,7 @@
      via iceServersForMode, então nunca é constante velha. */
   function turnCredential(nowMs) {
     const now = typeof nowMs === "number" ? nowMs : Date.now();
-    const username = String(Math.floor(now / 1000) + 3600);
+    const username = String(Math.floor(now / 1000) + 3600) + ":hooligansrts";
     return { username, credential: hmacSha1Base64(TURN_SECRET, username) };
   }
   const normalizeNetMode = mode => mode === "internet" ? "internet" : "lan";
@@ -535,12 +535,25 @@
     debugLinesFor(mapId) {
       return this.debugLinesByMap[mapId] || [];
     }
-    canStart() {
-      return !this.game && this.players.length >= 2 &&
-        this.players.every(p => p.cpu || p.ready);
+    humanCount() { return this.players.filter(p => !p.cpu).length; }
+    /* Regra de Diego (21 dez 2026): no multiplayer a partida só
+       começa com 2 jogadores humanos; CPU na sala não substitui o
+       segundo humano. Solo (Jogar sozinho) não usa esta trava. */
+    canStart(opts) {
+      if (this.game || this.players.length < 2 ||
+          !this.players.every(p => p.cpu || p.ready)) return false;
+      if (opts && opts.requireTwoHumans && this.humanCount() < 2)
+        return false;
+      return true;
     }
-    start(map) {
-      if (!this.canStart()) return { ok: false, error: "faltam jogadores prontos (mínimo 2, todos prontos)" };
+    start(map, opts) {
+      if (opts && opts.requireTwoHumans && this.humanCount() < 2)
+        return { ok: false, error: "Aguardando outro jogador — " +
+          "a partida multiplayer precisa de 2 jogadores. " +
+          "CPU na sala não conta como segundo jogador; para jogar " +
+          "sozinho, use Jogar sozinho (CPU)." };
+      if (!this.canStart(opts))
+        return { ok: false, error: "faltam jogadores prontos (mínimo 2, todos prontos)" };
       this._rerollRandom();
       const debugLines = SIM.validateDebugLines(
         this.debugLinesByMap[map.id] || [], map);
@@ -1217,7 +1230,8 @@
       name: cleanRoomText(info.name, 32), team: cleanRoomText(info.team, 40),
       gameMode: cleanRoomText(info.gameMode, 40),
       map: cleanRoomText(info.map, 48),
-      players: num(info.players, 1, 8), slots: num(info.slots, 2, 8),
+      players: num(info.players, 1, 8), cpus: num(info.cpus, 0, 8),
+      slots: num(info.slots, 2, 8),
       started: !!info.started,
     };
   };
@@ -1367,6 +1381,8 @@
       this.autoCode = !normalizeRoomCode(opts.code);
       this.netMode = normalizeNetMode(opts.netMode);
       this.hostId = opts.hostId || randomId();
+      this.deviceId = typeof opts.deviceId === "string" &&
+        /^[a-z0-9]{6,32}$/.test(opts.deviceId) ? opts.deviceId : null;
       this.signaling = defaultSignaling(opts);
       this.info = opts.info || null; // objeto ou função -> dados p/ lobby
       this.makePeer = opts.makePeer || (o => createHostPeer(o));
@@ -1403,7 +1419,8 @@
     _publishPresence() {
       const t = roomTopics(this.code);
       this.signaling.publish(t.presence,
-        { t: "host", hostId: this.hostId, netMode: this.netMode,
+        { t: "host", hostId: this.hostId, deviceId: this.deviceId || undefined,
+          netMode: this.netMode,
           code: this.code, ...this._roomInfo(), ts: Date.now() }, true);
     }
     async open() {
@@ -1725,7 +1742,7 @@
          (ts/seenAt fora da assinatura). */
       const rooms = this.list();
       const sig = rooms.map(r => [r.code, r.hostId, r.netMode, r.name,
-        r.team, r.gameMode, r.map, r.players, r.slots, r.started]
+        r.team, r.gameMode, r.map, r.players, r.cpus, r.slots, r.started, r.deviceId]
         .join("\u0000")).join("\u0001");
       if (sig === this._lastSig) return;
       this._lastSig = sig;
@@ -1741,10 +1758,31 @@
       }
       const msg = parseSignalJson(payload);
       if (!freshPresence(msg)) return;
+      const now = Date.now();
+      const deviceId = typeof msg.deviceId === "string" &&
+        /^[a-z0-9]{6,32}$/.test(msg.deviceId) ? msg.deviceId : null;
+      /* 0.7.9 (prints Diego 21 dez: 3 salas, 2 idênticas nos dois
+         aparelhos): mesma sala/sessão anunciada sob códigos
+         diferentes (aba antiga ainda aberta, recriar partida,
+         retained de sessão anterior) aparecia duplicada. Dedupe
+         por hostId e por deviceId (aparelho): vale a presença de
+         ts mais novo; a antiga some da lista. */
+      for (const [otherCode, r] of [...this.rooms]) {
+        if (otherCode === code) continue;
+        const sameHost = r.hostId === msg.hostId;
+        const sameDevice = deviceId && r.deviceId === deviceId;
+        if (!sameHost && !sameDevice) continue;
+        if (msg.ts < r.ts) return; // anúncio velho da mesma sala/aparelho
+        this.rooms.delete(otherCode);
+      }
+      const prev = this.rooms.get(code);
       this.rooms.set(code, {
-        code, hostId: msg.hostId,
+        code, hostId: msg.hostId, deviceId,
         netMode: normalizeNetMode(msg.netMode),
-        ...sanitizeRoomInfo(msg), ts: msg.ts, seenAt: Date.now(),
+        ...sanitizeRoomInfo(msg), ts: msg.ts, seenAt: now,
+        // ts parado = retained de anfitrião morto sendo reentregue
+        // a cada reconexão de broker; heartbeat vivo avança o ts
+        tsChangedAt: prev && prev.ts === msg.ts ? prev.tsChangedAt : now,
       });
       this._emit();
     }
@@ -1763,12 +1801,19 @@
         .catch(e => { if (this.started) this.onStatus("error", e.message); });
       if (typeof setInterval !== "undefined") {
         this._prune = setInterval(() => {
+          /* 0.7.9: heartbeat é 5 s; sala sem presença nova há
+             20 s (ou com ts parado há 20 s = retained fantasma)
+             sai da lista. Antes eram 150 s — sala de aba fechada
+             ficava minutos parecendo viva. */
           const now = Date.now();
           let changed = false;
           for (const [code, r] of this.rooms)
-            if (now - r.seenAt > 150000) { this.rooms.delete(code); changed = true; }
+            if (now - r.seenAt > 20000 ||
+                now - (r.tsChangedAt || r.seenAt) > 20000) {
+              this.rooms.delete(code); changed = true;
+            }
           if (changed) this._emit();
-        }, 5000);
+        }, 2000);
         if (this._prune.unref) this._prune.unref();
       }
       return this.list();

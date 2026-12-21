@@ -1,8 +1,43 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
-<<<<<<< Updated upstream
-**Versão 0.7.6** — relay de reserva (TURN) de verdade: o host antigo
-=======
+**Versão 0.7.9** — salas duplicadas/fantasma e pacote limpo (prints de
+Diego, 21 dez 2026: 3 salas na lista nos dois aparelhos, 2 idênticas
+"Minha torcida (Jogador)" Web 2/4, e marcadores de conflito git na
+página após o merge manual dele). Causas: presença retained de sessões
+antigas/abas ainda abertas anunciando sob códigos diferentes, sem
+dedupe por aparelho; expiração lenta (150 s) mantinha sala morta
+parecendo viva; contagem de jogadores incluía a CPU (anfitrião + CPU
+do solo = "2/4" sem segundo humano); status de sessão anterior
+("CPU Bando saiu da sala.") vazava para a tela da lista. Correções:
+presença leva `deviceId` persistente do aparelho (não é segredo; abas
+do mesmo navegador compartilham) e a lista deduplica por hostId e por
+deviceId, valendo o anúncio mais novo; sala sem heartbeat há 20 s — ou
+com `ts` parado há 20 s, retained fantasma reentregue a cada
+reconexão de broker — sai da lista; fechar/recarregar a aba limpa a
+presença na hora (`pagehide`); "sua sala neste aparelho" vale para
+qualquer aba do mesmo aparelho; contagem mostra humanos e `(+N CPU)`
+separado; status antigo é limpo ao trocar de tela. TURN: username no
+formato documentado do coturn static auth (`expiry:label`), host/segredo/
+portas 80/443 conferidos na página oficial do Open Relay; watchdog
+pós-resposta de 15 s para 30 s (relay aloca devagar); diagnóstico
+copiável leva a versão. Pacote conferido sem nenhum marcador de
+conflito git (teste varre os arquivos de texto empacotados) — o
+conflito estava no merge manual no GitHub, não no pacote. **Sem
+prova ainda:** alocação relay real e a ligação PC↔celular no aparelho
+de Diego; o diagnóstico copiado dos dois lados (`relay local sim/não`)
+é o que decide. **Upload suspenso por Diego**: 0.7.9 é local (zip
+pessoal + alpha_repo/site_staging ressincronizados sem push); ele sobe
+o pacote manualmente. Botões de iniciar: Começar partida nunca fica
+mudo — clique sem condições mostra o motivo; no Briga MP a partida só
+começa com **2 jogadores humanos** (regra de Diego, 21 dez 2026; CPU
+na sala não conta; Jogar sozinho (CPU) segue separado), validado no
+botão e no anfitrião (`canStart/start` com `requireTwoHumans`); guarda
+contra mapa de História (st1) vazando para o Começar do MP, que
+quebrava o clique. Testes clicando: É CACETE entra na fase 1, solo
+começa, MP com 1 humano + CPU recusa com motivo, MP com 2 humanos
+começa. Testes: test_mp 680/680, test_app 270/270, verify "Tudo
+confere", smoke SP v3 130/130.
+
 **Versão 0.7.8** — efeitos reais do Beer (aprovado por Diego em 21 dez
 2026, etapa 3 de 3; análise em `../../proactivity/beer_effects/ANALISE.md`).
 **Confirmado nos bytes:** Beer **não é resistência a dano** — o palpite
@@ -93,7 +128,6 @@ bloqueio/liberação na simulação em test_mp/test_app (contagens acima);
 na árvore 0.7.6, `test_editor_colisoes.mjs` 16/16.
 
 Antes: **0.7.6** — relay de reserva (TURN) de verdade: o host antigo
->>>>>>> Stashed changes
 `openrelay.metered.ca` (usuário/senha fixos `openrelayproject`), usado
 desde a 0.7.1, saiu do ar / virou blackhole — a reserva provavelmente
 nunca existiu e o ICE ainda gastava tempo tentando o host morto, o que

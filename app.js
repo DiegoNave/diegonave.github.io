@@ -56,7 +56,7 @@ let ownRoom = null;                // {code, hostId} da sala criada neste aparel
 let lastRooms = [];                // última lista Salas abertas renderizada
 let joiningRoomCode = null;        // sala com join em andamento (feedback no cartão)
 let joinWatchdog = null;           // timeout até o welcome (nunca silêncio)
-let joinWatchdogMs = 45000;        // teto total do join; após answer, 15 s
+let joinWatchdogMs = 45000;        // teto total do join; após answer, 30 s (relay aloca devagar)
 let roomClientFactory = opts => new NET.RoomClient(opts);
 let ready = false;
 
@@ -69,7 +69,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.7.8";
+const GAME_VERSION = "0.7.9";
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
 try {
   if (typeof localStorage !== "undefined" && localStorage.removeItem)
@@ -294,6 +294,20 @@ function clientToken() {
     }
     return t;
   } catch (e) { return "aparelho-sem-storage"; }
+}
+/* Identidade do aparelho (não é segredo): abas do mesmo navegador
+   compartilham; a presença leva o deviceId p/ a lista deduplicar
+   salas do mesmo aparelho e marcar "sua sala" em qualquer aba. */
+function deviceId() {
+  try {
+    let t = localStorage.getItem("hooligans_mp_device_id");
+    if (!t || !/^[a-z0-9]{6,32}$/.test(t)) {
+      t = Math.random().toString(36).slice(2, 12) +
+          Math.random().toString(36).slice(2, 8);
+      localStorage.setItem("hooligans_mp_device_id", t);
+    }
+    return t;
+  } catch (e) { return null; }
 }
 function profile() {
   return { name: $("inName").value.trim() || "Jogador",
@@ -527,7 +541,13 @@ function renderStory() {
 if ($("btnStoryRumble"))
   $("btnStoryRumble").onclick = () => { startStory(); sfx.uiClick(); };
 function startStory() {
-  if (!STORY.length) { feed("Dados da História não gerados."); return; }
+  if (!STORY.length) {
+    const st = $("storyStatus");
+    if (st) st.textContent = "Dados da História não gerados — " +
+      "rode o build com a sua cópia original para liberar as fases.";
+    flowMsg("Dados da História não gerados.", true);
+    return;
+  }
   const map = STORY[storySelected];
   mode = "solo"; myId = "p1";
   ensureHost();
@@ -723,13 +743,21 @@ function renderHostLobby() {
     host.removePlayer(b.dataset.remove); renderHostLobby();
   });
   if (roomHost && roomHost.opened) roomHost.updateInfo();
-  const can = host.canStart();
-  $("btnStart").disabled = !can;
+  const requireTwoHumans = mode === "host";
+  const can = host.canStart({ requireTwoHumans });
+  /* Botão nunca mudo: fica clicável e o clique explica o motivo
+     (21 dez: "botões de iniciar jogo não estão funcionando" era
+     botão desabilitado sem explicação visível o bastante). */
+  $("btnStart").disabled = !!host.game;
   $("startHint").textContent = can
     ? "Tudo pronto: clique em Começar partida."
-    : (lobbyPlayers.length < 2
-      ? "Esperando jogadores: envie o convite acima ou adicione uma CPU."
-      : "Aguardando todos os jogadores marcarem pronto.");
+    : (requireTwoHumans && host.humanCount() < 2
+      ? "Aguardando outro jogador — a partida multiplayer precisa " +
+        "de 2 jogadores (CPU não conta). Para jogar sozinho, use " +
+        "Jogar sozinho (CPU)."
+      : lobbyPlayers.length < 2
+        ? "Esperando jogadores: envie o convite acima ou adicione uma CPU."
+        : "Aguardando todos os jogadores marcarem pronto.");
 }
 function renderClientLobby() {
   if (!client || !client.lobby) return;
@@ -827,10 +855,21 @@ $("btnAddCpu").onclick = () => {
 $("btnStart").onclick = () => {
   if (!HAS_DATA) { applyDataState(); return; }
   ensureHost(); syncConfig();
-  const map = MAPS.find(m => m.id === host.config.mapId);
+  let map = MAPS.find(m => m.id === host.config.mapId);
+  if (!map) {
+    /* História grava config.mapId = fase (st1…), que não é mapa MP:
+       sem esta guarda o clique em Começar partida quebrava em
+       map.id e o botão parecia morto (bug achado em teste, 0.7.9). */
+    map = MAPS.find(m => m.id === "mp2") || MAPS[0];
+    if (!map) {
+      const msg = "Nenhum mapa multiplayer carregado — recarregue a página.";
+      lobbyMsg(msg); flowMsg(msg, true); return;
+    }
+    host.setConfig({ mapId: map.id });
+  }
   host.setDebugLines(map.id, storedDebugLines(map.id), map);
-  const r = host.start(map);
-  if (!r.ok) { lobbyMsg(r.error); return; }
+  const r = host.start(map, { requireTwoHumans: mode === "host" });
+  if (!r.ok) { lobbyMsg(r.error); flowMsg(r.error, true); return; }
   enterGame(map, host.lobbyState().players);
 };
 
@@ -958,7 +997,7 @@ function wireHostPeer(peer, pp) {
   };
   peer.ondiag = () => {
     if (pp.joined) return;
-    lastHostDiagText = "HooligansRTS anfitrião · " + peer.diagText();
+    lastHostDiagText = "HooligansRTS v" + GAME_VERSION + " anfitrião · " + peer.diagText();
     const b = $("btnCopyHostDiag"); if (b) b.hidden = false;
     if (["checking", "connected", "completed"].includes(peer.diag.iceState))
       $("roomStatus").textContent = "Ligando ao jogador… " + peer.diagText();
@@ -970,7 +1009,7 @@ function wireHostPeer(peer, pp) {
       const msg = "⚠ O jogador não conseguiu fechar a ligação (" + st +
         "). " + peer.diagText() +
         ". Peça para ele tocar na sua sala de novo na lista.";
-      lastHostDiagText = "HooligansRTS anfitrião · " + msg;
+      lastHostDiagText = "HooligansRTS v" + GAME_VERSION + " anfitrião · " + msg;
       const b = $("btnCopyHostDiag"); if (b) b.hidden = false;
       $("roomStatus").textContent = msg;
       flowMsg(msg, true);
@@ -984,7 +1023,8 @@ function roomInfo() {
     name: p.name, team: p.team,
     gameMode: MODE_NAMES[$("cfgMode") ? $("cfgMode").value : "lastman"] || "",
     map: map ? map.title : "",
-    players: host ? host.players.length : 1,
+    players: host ? host.players.filter(p => !p.cpu).length : 1,
+    cpus: host ? host.players.filter(p => p.cpu).length : 0,
     slots: host ? host.config.slots : 4,
     started: !!(host && host.game),
   };
@@ -1017,7 +1057,7 @@ function diagJoin(stage, detail) {
   if (!joinDiag) joinDiag = { stages: [], ice: "" };
   if (stage && !joinDiag.stages.includes(stage)) joinDiag.stages.push(stage);
   if (detail !== undefined) joinDiag.ice = detail;
-  lastDiagText = "HooligansRTS convidado · " + joinDiagText();
+  lastDiagText = "HooligansRTS v" + GAME_VERSION + " convidado · " + joinDiagText();
   const el = $("joinStatus");
   if (el) {
     el.classList.remove("error");
@@ -1031,8 +1071,11 @@ const candLabel = peer => peer && peer.diagText
   : peer && peer.ice && peer.ice.candidateTypes.length
     ? "candidatos " + peer.ice.candidateTypes.join("/") : "candidatos ?";
 function isOwnRoom(r) {
-  return !!(r && ownRoom && r.code === ownRoom.code &&
-    r.hostId === ownRoom.hostId);
+  if (!r) return false;
+  if (ownRoom && r.code === ownRoom.code && r.hostId === ownRoom.hostId)
+    return true;
+  const dev = deviceId();
+  return !!(dev && r.deviceId && r.deviceId === dev);
 }
 const roomCardByCode = new Map();
 function renderRoomList(rooms) {
@@ -1087,7 +1130,8 @@ function renderRoomList(rooms) {
     b._act.textContent = own ? "Sua sala neste aparelho"
       : joining ? "Entrando…" : "Entrar →";
     b._meta.textContent = [r.gameMode, r.map,
-      r.players + "/" + r.slots + " jogadores",
+      r.players + "/" + r.slots + " jogadores" +
+        (r.cpus ? " (+" + r.cpus + " CPU)" : ""),
       netModeLabel(r.netMode),
       r.started ? "partida em andamento" : "aguardando"].filter(Boolean).join(" · ");
     b.onclick = () => {
@@ -1156,7 +1200,7 @@ async function openRoom(code) {
   const netMode = renderNetMode();
   if (roomHost) { roomHost.close(); roomHost = null; }
   roomHost = new NET.RoomHost({
-    code: code || undefined, netMode,
+    code: code || undefined, netMode, deviceId: deviceId(),
     info: () => roomInfo(),
     onPeer: (peer, clientId) => {
       const pp = { peer, clientId, joined: false, answered: true };
@@ -1173,7 +1217,7 @@ async function openRoom(code) {
         const msg = "⚠ O jogador tocou na sala mas a ligação não " +
           "fechou em 35 s. " + info +
           ". Peça para ele tocar na sala de novo.";
-        lastHostDiagText = "HooligansRTS anfitrião · " + msg;
+        lastHostDiagText = "HooligansRTS v" + GAME_VERSION + " anfitrião · " + msg;
         const b = $("btnCopyHostDiag"); if (b) b.hidden = false;
         $("roomStatus").textContent = msg;
         flowMsg(msg, true);
@@ -1202,6 +1246,11 @@ async function openRoom(code) {
     $("roomStatus").textContent = "⚠ " + msg;
     flowMsg(msg, true);
   } finally { roomOpening = false; }
+}
+if (typeof window !== "undefined" && window.addEventListener) {
+  // aba fechando/recarregando: limpa a presença retained na hora,
+  // senão a sala fantasma fica na lista dos outros aparelhos
+  window.addEventListener("pagehide", () => closeRoom());
 }
 function closeRoom() {
   if (roomHost) {
@@ -1342,7 +1391,7 @@ function failJoinAttempt(message) {
   joiningRoomCode = null;
   const diag = joinDiag && joinDiag.stages.length
     ? " Diagnóstico — " + joinDiagText() + "." : "";
-  lastDiagText = "HooligansRTS convidado · " + message + diag;
+  lastDiagText = "HooligansRTS v" + GAME_VERSION + " convidado · " + message + diag;
   setJoinStatus("⚠ " + message + diag, true);
   const b = $("btnCopyDiag"); if (b) b.hidden = false;
   renderRoomList(lastRooms);
@@ -1495,7 +1544,7 @@ async function joinRoom(isReconnect, room) {
       candLabel(clientPeer));
     /* Sinalização respondeu não é entrar: sem welcome em 15 s,
        erro visível e cartão liberado para tocar de novo. */
-    armJoinWatchdog(Math.min(15000, joinWatchdogMs),
+    armJoinWatchdog(Math.min(30000, joinWatchdogMs),
       "ligação direta não abriu");
     scrollToEl($("clientPanel"));
   } catch (e) {
@@ -1577,6 +1626,7 @@ document.querySelectorAll(".tabs button").forEach(b =>
   b.onclick = () => setMode(b.dataset.mode, true));
 function setMode(m, fromClick) {
   mode = m;
+  lobbyMsg(""); // aviso da sessão anterior não vaza p/ outra tela
   if (document.body && document.body.dataset)
     document.body.dataset.mpMode = m;
   document.querySelectorAll(".tabs button").forEach(b =>
