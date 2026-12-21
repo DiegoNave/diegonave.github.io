@@ -1,8 +1,121 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
-**Versão 0.8.4** — valores originais + pub (Diego: "leia o logix
-e corrija todos os valores de palpite para os originais"; escopo
-fechado por ele, resto confere depois da entrega), local.
+**Versão 0.8.8** — ponte só no marrom + bar em construção
+(Diego, 21 dez 2026), local:
+- Ponte da fase 1: a zona de transparência vazava além da ponte
+  ("os policiais no asfalto cinza estão transparentes"). Causa: a
+  faixa 0.8.7 (y=-0,5x+1510..1700) estava deslocada para noroeste
+  e larga demais, cobrindo calçada/canal ao lado. Agora a zona é
+  só a área MARROM do deck/trilhos, medida no mapa st1:
+  y=-0,5x+1635..1735, polígono [[710,1280],[2560,355],[2560,455],
+  [910,1280]]. Asfalto/calçada dos dois lados: unidade sólida.
+  Prova visual: collision_audit/ponte_st1_zona_0.8.8.png.
+  SP: modificação 17.
+- Bar em construção (Diego: "os bares tem Tileset de quebrados
+  iguais a todas as lojas, porém quando eu invado e quebro o bar
+  ele não entra em construção"): causa dupla — (1) o tileset S
+  (A/B/C/D) do pub era exportado mas o cliente só trocava de
+  estado para loja, pub desenhava intacto quebrado/saqueado;
+  snapshot do pub agora leva hp/broken/state e o bar troca de
+  tileset igual à loja (loja de armas idem). (2) Pub só quebrado
+  (sem saquear) ficava preso em "opened" para sempre, sem reparo.
+  Agora: quebrar volta o pub a neutro na hora (quem estava dentro
+  sai), caixa fica para saquear na janela "opened"; sem saque,
+  entra em construção (trashed -> repairing, REPAIR_S) igual à
+  loja saqueada e volta neutro intacto com caixa €1. Invadir e
+  saquear já ia a trashed/repairing — agora com o visual certo.
+
+**Versão 0.8.7 refeita** — ponte, medo e vitória (Diego, 21 dez 2026; "implemente isso na 8.7 e me manda de novo"), local:
+- Ponte da fase 1: a zona de transparência agora cobre a faixa
+  inteira do deck, da borda sudoeste à nordeste, seguindo a
+  inclinação isométrica (-0,5). Causa: o polígono antigo começava
+  em x=1080 com inclinação -0,36 — o trecho sudoeste (print do
+  zigzag verde) ficava fora e os personagens passavam sólidos
+  sobre os trilhos; a faixa ainda invadia canal/calçada. Dentro
+  da faixa, sprite transparente (alfa 0,45) ao passar por baixo;
+  calçada dos dois lados fora. SP: modificação 16.
+- Medo sem recuo automático: unidade sem ordem valia motivação 0
+  e qualquer Fear>0 inseria fuga longa renovada a cada tick — o
+  inimigo parado se afastava sozinho. No original, idle tem plano
+  ambient/idle com motivação 0–0,25 (fear_anger §2) e a fuga só
+  entra vencendo a competição. Agora sem ordem = 0,25, recuo
+  curto (80 px; pânico corre 140 px) e fuga em curso não renova
+  o destino. Sistema mantido: pânico (motivação >0,5) foge
+  correndo e >0,75 ainda rouba da ordem. Distância do recuo é
+  calibração nossa (movimento do plano Flee não aberto).
+- Vitória da CPU na História (Diego): "a equipe CPU só tem a
+  condição de vitória se destruir todas as unidades do jogador"
+  e "eles não vencem ao pisar na area de vitória". Área-objetivo
+  só conta torcida do jogador; derrota por outro gatilho (tempo,
+  líderes, todos presos) é fase perdida sem vencedor CPU —
+  winner só é a CPU com todas as unidades do jogador destruídas.
+- Área de vitória (Diego): exige TODAS as unidades do jogador
+  dentro da área; hooligan preso ou inconsciente é ignorado na
+  condição (não trava a vitória).
+
+**Versão 0.8.7** — orientação pelo aparelho + créditos + tela limpa
+(Diego, 21 dez 2026), local:
+- Opção de orientação removida totalmente das Opções. Causa do bug
+  ("ao selecionar formato vertical o jogo troca e não dá mais pra
+  mudar"): no layout vertical o seletor "Modelo de tela" era
+  escondido por CSS (0.8.2) — forçou vertical no PC, o seletor
+  sumiu e não havia como voltar. Agora o aparelho decide:
+  computador renderiza horizontal (mesmo janela estreita),
+  smartphone Android/iPhone/qualquer renderiza vertical (mesmo
+  deitado; celular em "modo desktop" cai no vertical pela tela
+  física pequena + toque). Preferência antiga de layout forçado
+  salva no navegador é apagada ao abrir — ninguém fica preso.
+- Créditos do Sobre: "meneslandia" sem acento, como Diego escreveu.
+- Tela limpa (Diego): saiu o rótulo "bulch empurra" sobre o
+  container e o quadrado/área desenhada da área de vitória.
+  Mecânica igual (container empurrável, área valendo). SP:
+  modificação 15.
+
+**Versão 0.8.6** — texto da sala criada (Diego, 21 dez 2026), local:
+- Caixa "Sala criada — aguardando jogadores" fica só com a linha do
+  título: removido o texto repetido embaixo ("Sala aberta (LAN,
+  mesmo Wi-Fi): no celular/computador, Entrar numa partida e tocar
+  na sua sala em Salas abertas."), que já aparece na faixa acima.
+  Avisos de erro/ligação na caixa continuam aparecendo quando há.
+- Saque de lojas funcionando (Diego: "o saque das lojas não está
+  funcionando"): causa era o caixa nascer em €1 (dado original) e só
+  encher com compras de inocentes — o saque rendia €1. Caixa nasce
+  cheio por tipo (palpite declarado: loja 300, casa 150, prédio
+  200, dope/bordel 600, hotel 400, armas 900; reparo devolve cheio;
+  pub continua €1, renda/cerveja enchem) e inocentes somam por
+  cima. Aviso de saque concluído mostra o valor (+€). SP:
+  modificação 14 (loja €300).
+- Pub: clique/toque simples entra, nunca quebra (Diego). Trava na
+  simulação: saquear/quebrar/tijolo no pub só com a opção do menu
+  radial selecionada (`viaMenu`); sem ela o comando é recusado.
+
+**Versão 0.8.5** — correções dos prints de Diego (21 dez 2026), local:
+- Polícia não atira gás na van-prisão: causa era a ordem de ataque
+  antiga sobrevivendo à prisão (preso teleporta para dentro da van,
+  posição dele = posição da van, e o riot mirava nele). Prender
+  cancela ordens contra o preso; alvo preso/dentro não é alvo; gás
+  nunca em alvo desmaiado ou colado numa van intacta.
+- Seta do bar apontando para a porta: a ponta ia só 46 px do centro
+  e 26 px abaixo do rótulo (telhado/fachada); agora vai do rótulo
+  "Clique para abrir" até a entrada (p.door), cabeça orientada.
+- Ponte da fase 1: zona de transparência = faixa inteira entre as
+  duas linhas externas que Diego desenhou (mureta a mureta, ao longo
+  dos trilhos); dentro dela o sprite fica transparente (alfa 0,45),
+  além do deck redesenhado por cima.
+- Chick (garota de programa, €500 no bordel): manual original —
+  recrutar escort no bordel e Flirt "get control over them for a
+  while" (controle temporário do inimigo, emoticon de apaixonado);
+  Logix confirma campo Flirt no UnitInfo e plano de flirt próprio.
+  Nossa implementação distraía (parado 10 s); corrigida para
+  controle: alvo passa ao jogador da chick e volta ao dono no fim.
+  Duração 10 s e alcance seguem palpite rotulado. Bordel também
+  restaura saúde (stamina sofre) — já existia.
+- Polícia/riot NPC não selecionáveis por nenhum caminho e riot fora
+  do recrutamento do pub; polícia recrutada (€800, regra de Diego)
+  continua do jogador e selecionável. Interpretação registrada:
+  a regra dos €800 vale para a recrutada, não para a NPC do mapa.
+
+**Versão 0.8.4** — valores originais + pub, local.
 Pub: converte só quando a torcida **entra dentro** do bar (clicar
 no bar entra; ficar na área em volta não converte — saiu a
 captura por área); pub quebrado/saqueado volta a ser **neutro**,

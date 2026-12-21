@@ -405,8 +405,8 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cur
    Horizontal: desktop/paisagem (regras acima). Vertical: smartphone
    9:16 em pé (390×844, 412×915) — menu empilhado, mapa com a maior
    área possível, HUD compacto com alvos de toque ≥40px, popup e
-   depurador sem cobrir tudo. Troca automática pela proporção ou
-   forçada em Opções (body[data-layout]). */
+   depurador sem cobrir tudo. 0.8.7: o aparelho decide (computador
+   horizontal, smartphone vertical), sem opção (body[data-layout]). */
 body[data-layout="vertical"] main{padding:4px}
 body[data-layout="vertical"] #lobby.menuShell{padding:8px 6px 10px}
 body[data-layout="vertical"] .menuTitleImg{max-height:9dvh}
@@ -1314,6 +1314,3 @@ body[data-layout="vertical"] .flowStatus{max-height:76px;overflow-y:auto}
 #btnHostReady[aria-pressed="true"]{outline:3px solid #2e7d32}
 body[data-layout="vertical"] #btnReady.readyBig{width:100%}
 
-/* 0.8.2 (Diego): opção "Modelo de tela" desativada no smartphone
-   vertical — rotação fica como está, sem trava. PC mantém a opção. */
-body[data-layout="vertical"] #optLayoutRow{display:none}

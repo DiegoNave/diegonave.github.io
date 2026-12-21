@@ -70,7 +70,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.8.4";
+const GAME_VERSION = "0.8.8";
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
 try {
   if (typeof localStorage !== "undefined" && localStorage.removeItem)
@@ -266,7 +266,7 @@ function cycleSelect(id, d) {
   sfx.uiClick();
 }
 const ARROW_SELECTS = ["cfgGameType","cfgLeaders","cfgCash","cfgSlots",
-  "cfgMode","cfgScore","cfgTime","optLayout","debugWidth"];
+  "cfgMode","cfgScore","cfgTime","debugWidth"];
 if (typeof document !== "undefined" && document.querySelectorAll) {
   document.querySelectorAll("[data-arrow-for]").forEach(btn => {
     btn.onclick = () => cycleSelect(btn.dataset.arrowFor, +btn.dataset.arrowDir || 1);
@@ -362,7 +362,7 @@ $("inTeam").addEventListener("change", syncProfile);
 const PROFILE_STORAGE_KEY = "hooligans_mp_profile_v1";
 const OPTIONS_STORAGE_KEY = "hooligans_mp_options_v1";
 let menuPanel = "torcida";
-let menuOptions = { collision: false, debugger: false, netMode: "lan", layout: "auto" };
+let menuOptions = { collision: false, debugger: false, netMode: "lan" };
 try {
   const savedOptions = typeof localStorage !== "undefined" &&
     JSON.parse(localStorage.getItem(OPTIONS_STORAGE_KEY) || "null");
@@ -370,8 +370,14 @@ try {
     menuOptions.collision = !!savedOptions.collision;
     menuOptions.debugger = !!savedOptions.debugger;
     menuOptions.netMode = NET.normalizeNetMode(savedOptions.netMode);
-    if (["auto", "horizontal", "vertical"].includes(savedOptions.layout))
-      menuOptions.layout = savedOptions.layout;
+    /* 0.8.7 (Diego): opção de orientação removida de vez. Preferência
+       antiga de layout forçado é apagada ao abrir — ninguém fica
+       preso no vertical (bug: no vertical o seletor sumia). */
+    if ("layout" in savedOptions && typeof localStorage !== "undefined") {
+      const cleaned = { ...savedOptions };
+      delete cleaned.layout;
+      localStorage.setItem(OPTIONS_STORAGE_KEY, JSON.stringify(cleaned));
+    }
   }
 } catch (e) { /* opções corrompidas: usa o padrão */ }
 function saveMenuOptions() {
@@ -573,18 +579,45 @@ if ($("storyPrev")) $("storyPrev").onclick = () => cycleStory(-1);
 if ($("storyNext")) $("storyNext").onclick = () => cycleStory(1);
 renderStory();
 
-/* Dois modelos de layout próprios: horizontal (desktop/paisagem) e
-   vertical (smartphone 9:16 em pé). Automático troca pela proporção da
-   janela; Opções pode forçar um dos dois (persistido). O modelo ativo
-   vai em body[data-layout] e o CSS de cada modelo é separado. */
-function applyLayout(winW, winH) {
+/* Dois modelos de layout próprios: horizontal (computador) e
+   vertical (smartphone). 0.8.7 (Diego): sem opção de orientação —
+   o aparelho decide: computador renderiza horizontal, smartphone
+   (Android/iPhone/qualquer) renderiza vertical, mesmo deitado.
+   O modelo ativo vai em body[data-layout] e o CSS é separado. */
+function isSmartphoneDevice(env) {
+  const nav = (env && env.navigator) ||
+    (typeof navigator !== "undefined" ? navigator : null);
+  const ua = typeof env === "string" ? env
+    : (env && env.userAgent) || (nav && nav.userAgent) || "";
+  if (nav && nav.userAgentData && nav.userAgentData.mobile === true)
+    return true;
+  if (/iPhone|iPod|Windows Phone|webOS|BlackBerry|Opera Mini|IEMobile|Android.*Mobile|Mobile[^)]*Firefox/i.test(ua))
+    return true;
+  /* Smartphone em "modo desktop" do navegador: UA mente, mas a tela
+     física pequena + toque grosso denunciam. PC com tela de toque
+     tem lado menor bem maior que 540 px e não cai aqui. */
+  const scr = (env && env.screen) ||
+    (typeof screen !== "undefined" ? screen : null);
+  const touch = (env && env.maxTouchPoints) ||
+    (nav && nav.maxTouchPoints) || 0;
+  const coarse = env && typeof env.coarsePointer === "boolean"
+    ? env.coarsePointer
+    : (typeof window !== "undefined" && window.matchMedia
+        ? window.matchMedia("(pointer: coarse)").matches : false);
+  if (scr && touch > 0 && coarse &&
+      Math.min(scr.width || 0, scr.height || 0) > 0 &&
+      Math.min(scr.width || 0, scr.height || 0) <= 540)
+    return true;
+  return ua ? false : null; // sem UA (teste): quem chama usa a proporção
+}
+function applyLayout(winW, winH, env) {
   const w = winW !== undefined ? winW
     : (typeof window !== "undefined" && window.innerWidth) || 1280;
   const h = winH !== undefined ? winH
     : (typeof window !== "undefined" && window.innerHeight) || 720;
-  const mode = menuOptions.layout === "horizontal" ||
-               menuOptions.layout === "vertical"
-    ? menuOptions.layout
+  const smartphone = isSmartphoneDevice(env);
+  const mode = smartphone === true ? "vertical"
+    : smartphone === false ? "horizontal"
     : (h > w || w <= 560 ? "vertical" : "horizontal");
   const prevMode = typeof document !== "undefined" && document.body &&
     document.body.dataset ? document.body.dataset.layout : null;
@@ -608,7 +641,6 @@ function renderOptions() {
   $("optVolumeValue").textContent = pct + "%";
   $("optCollision").checked = !!menuOptions.collision;
   $("optDebugger").checked = !!menuOptions.debugger;
-  $("optLayout").value = menuOptions.layout;
 }
 $("optVolume").addEventListener("input", () => {
   unlockAudio();
@@ -618,17 +650,6 @@ $("optVolume").addEventListener("input", () => {
     "Volume dos SFX: " + Math.round(sfx.volume * 100) + "% (salvo).";
 });
 $("optVolume").addEventListener("change", () => { if (!sfx.muted) sfx.uiClick(); });
-$("optLayout").addEventListener("change", () => {
-  const v = $("optLayout").value;
-  menuOptions.layout = ["auto", "horizontal", "vertical"].includes(v) ? v : "auto";
-  saveMenuOptions();
-  const mode = applyLayout();
-  if (game.on) resizeCanvas();
-  $("optionsStatus").textContent = "Layout: " +
-    (menuOptions.layout === "auto"
-      ? "automático (agora " + mode + ", troca com a orientação)."
-      : menuOptions.layout + " forçado (salvo).");
-});
 $("optCollision").addEventListener("change", () => {
   menuOptions.collision = !!$("optCollision").checked;
   saveMenuOptions();
@@ -1289,7 +1310,9 @@ async function openRoom(code, opts) {
       (netMode === "internet" ? "Web, redes diferentes" : "LAN, mesmo Wi-Fi") +
       "): no celular/computador, Entrar numa partida e tocar na sua " +
       "sala em Salas abertas.";
-    $("roomStatus").textContent = msg;
+    /* 0.8.6 (Diego): na caixa fica só "Sala criada — aguardando
+       jogadores"; a instrução já está na faixa acima, sem repetir. */
+    $("roomStatus").textContent = "";
     flowMsg(msg);
     scrollToEl($("inviteBox"));
   } catch (e) {
@@ -2303,6 +2326,8 @@ function pushSnap(snap) {
                      : "Uma loja foi quebrada — entre e saqueie lá dentro!");
     else if (ev.t === "enterShop" && ev.by === myId)
       feed("Suas unidades entraram na loja e estão saqueando lá dentro.");
+    else if (ev.t === "loot" && ev.by === myId)
+      feed("Saque concluído: +€" + (ev.amount || 0) + " no caixa da torcida.");
     else if (ev.t === "lootDone") feed("Caixa levado inteiro — saqueadores saíram.");
     else if (ev.t === "repaired") feed("🔧 Prédio reparado e reaberto.");
     else if (ev.t === "cupPickup") { const by = game.players.find(x => x.id === ev.by);
@@ -2737,7 +2762,7 @@ function renderPubPanel(box, snap, idx, visualW) {
       " também é palpite.</p>" +
       '<div class="row recruitGrid">' +
       Object.entries(SIM.TYPES)
-        .filter(([k]) => k !== "innocent" && k !== "owner")
+        .filter(([k]) => k !== "innocent" && k !== "owner" && k !== "riot")
         .map(([k, t]) => '<button data-recruit="' + k + '" title="' + t.name +
           " €" + t.price + '" aria-label="Recrutar ' + t.name + '"' +
           (cash < t.price ? " disabled" : "") +
@@ -3349,21 +3374,25 @@ function drawPubFloatLabel(idx, p, pub, now) {
   ctx.fillStyle = mine ? "#ffd76a" : "#fff";
   ctx.fillText(text, cx, cy + 4.5);
   if (mine) {
-    /* seta animada apontando para baixo, para a porta/emblema do bar:
-       mostra onde clicar para abrir o menu */
+    /* 0.8.5 (Diego: "a seta do bar está errado"): a ponta ia só até
+       46 px do centro e 26 px abaixo do rótulo — apontava para o
+       telhado/fachada, não para a entrada. Agora a seta vai do
+       rótulo até a PORTA do bar (p.door), com a cabeça orientada
+       na direção da porta. */
     const doorX = p.door ? p.door[0] - cam.x : cx;
     const doorY = p.door ? p.door[1] - cam.y : cy + 60;
-    const tipX = cx + Math.max(-46, Math.min(46, doorX - cx));
     const bounce = Math.abs(Math.sin(now / 280 + idx * 1.7)) * 5;
-    const tipY = Math.min(doorY - 16, cy + h / 2 + 26) + bounce;
-    const topY = cy + h / 2 + 3 + bounce;
+    const tipX = doorX, tipY = doorY - 14 + bounce;
+    const topY = cy + h / 2 + 3;
+    const ang = Math.atan2(tipY - topY, tipX - cx);
+    const hx = tipX - Math.cos(ang) * 12, hy = tipY - Math.sin(ang) * 12;
     ctx.strokeStyle = "#ffb25e"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(tipX, tipY - 9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.fillStyle = "#ffb25e";
     ctx.beginPath();
     ctx.moveTo(tipX, tipY);
-    ctx.lineTo(tipX - 7, tipY - 11);
-    ctx.lineTo(tipX + 7, tipY - 11);
+    ctx.lineTo(hx - Math.sin(ang) * 7, hy + Math.cos(ang) * 7);
+    ctx.lineTo(hx + Math.sin(ang) * 7, hy - Math.cos(ang) * 7);
     ctx.closePath(); ctx.fill();
   }
   ctx.restore();
@@ -3389,11 +3418,18 @@ function drawBuildingHpBar(cx, topY, hp, maxHp) {
    o deck volta por cima do sprite com alfa 0,65 (atrás da estrutura,
    mas legível, sem sumir). Fora do polígono (sobre/ao lado da ponte)
    o sprite fica na frente, como antes. */
+/* 0.8.5 (Diego, zigzag): unidade TRANSPARENTE ao cruzar por baixo
+   da ponte. 0.8.8 (Diego, print dos policiais transparentes no
+   asfalto cinza): a faixa 0.8.7 (y=-0,5x+1510..1700) estava
+   deslocada para noroeste e larga demais — cobria calçada/canal
+   ao lado da ponte. A ponte é só a área MARROM (deck/trilhos):
+   medido no mapa st1, borda NW do marrom y=-0,5x+1635 e borda
+   SE (marrom/cano) y=-0,5x+1735. Só dentro do marrom a unidade
+   fica transparente; asfalto/calçada dos dois lados, sólida. */
 const BRIDGE_DECK_POLYGONS = {
-  st1: [[1380, 840], [1750, 610], [2560, 430], [2560, 590],
-        [2180, 690], [2040, 790], [1700, 970], [1480, 1070],
-        [1100, 1080], [1250, 950], [1360, 900]],
+  st1: [[710, 1280], [2560, 355], [2560, 455], [910, 1280]],
 };
+const BRIDGE_UNIT_ALPHA = 0.45;
 function pointInPolygon(px, py, poly) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -3430,29 +3466,8 @@ function draw() {
     if (sw > 0 && sh > 0)
       ctx.drawImage(bg, cam.x, cam.y, sw, sh, 0, 0, sw, sh);
   }
-  // área-objetivo da História (setores originais do gatilho)
-  if (map.story && map.objective && map.objective.cells) {
-    // discreto (Diego 0.8.1): preenchimento leve + contorno só na área
-    // de verdade — o asfalto aparece, nada de verde fora dela
-    ctx.fillStyle = "rgba(80,255,140,.12)";
-    for (const [gx, gy] of map.objective.cells) {
-      const x = gx * 20 - cam.x, y = gy * 10 - cam.y;
-      if (x < -20 || x > W || y < -10 || y > H) continue;
-      ctx.fillRect(x, y, 20, 10);
-    }
-    if (map.objective.bbox) {
-      const [bx0, by0, bx1, by1] = map.objective.bbox;
-      ctx.strokeStyle = "rgba(80,255,140,.8)"; ctx.lineWidth = 2;
-      ctx.strokeRect(bx0 - cam.x + .5, by0 - cam.y + .5,
-                     bx1 - bx0 - 1, by1 - by0 - 1);
-    }
-    if (map.objective.center) {
-      const cx = map.objective.center[0] - cam.x, cy = map.objective.center[1] - cam.y;
-      ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(cx - 70, cy - 30, 140, 18);
-      ctx.fillStyle = "#8dffb0"; ctx.fillText("★ ÁREA-OBJETIVO", cx, cy - 17);
-    }
-  }
+  /* 0.8.7 (Diego): área de vitória sem desenho na tela — a mecânica
+     (objective.cells/bbox na simulação) continua valendo igual. */
   // overlay de conferência (tecla C ou depurador F2 aberto): vermelho =
   // ponto bloqueado no teste diagonal atual (0.7.5, amostrado a cada
   // 5 px — a fronteira aparece diagonal, não em escada de células);
@@ -3586,6 +3601,18 @@ function draw() {
         if (it.shop >= 0) {
           const s = snap.shops[it.shop];
           st = s[1] ? (s[2] > 0 ? 2 : 3) : (s[0] < 100 ? 1 : 0);
+        } else if (it.pub >= 0) {
+          // 0.8.8 (Diego): bar tem tileset de quebrado igual às lojas
+          // (p.S A/B/C/D exportado), mas só a loja trocava de estado —
+          // pub quebrado/saqueado/em construção desenhava intacto.
+          // Snapshot pub: [9]=hp, [10]=broken, [11]=state, [4]=money.
+          const s = snap.pubs[it.pub] || [];
+          st = s[10] ? ((Number(s[4]) || 0) > 0 && s[11] === "opened" ? 2 : 3)
+                     : ((Number(s[9]) || 100) < 100 ? 1 : 0);
+        } else if (it.weapon >= 0) {
+          const s = (snap.weaponShops || [])[it.weapon] || [];
+          st = s[4] ? ((Number(s[5]) || 0) > 0 && s[11] === "opened" ? 2 : 3)
+                    : ((Number(s[3]) || 100) < 100 ? 1 : 0);
         }
         layers = [p.S[st]].concat(p.L.slice(1));
       }
@@ -3607,7 +3634,7 @@ function draw() {
           }
           if (p.t === "car") dynLabel = "🚗" + (d[5] ? " ×" + d[5] : "") +
             (game.selCar === idx ? " · direito dirige · E sai" : "");
-          if (p.t === "push") dynLabel = "🟩 bulch empurra";
+          /* 0.8.7 (Diego): sem rótulo "bulch empurra" sobre o container */
           if (p.t === "bus") {
             // fase 1 (Diego): os dois HLTMEBus são as vans-prisão
             const v = (snap.vans || []).find(q => q[6] === p.id);
@@ -3736,7 +3763,13 @@ function draw() {
         ctx.beginPath(); ctx.ellipse(sx, sy + 2, 11, 5, 0, 0, Math.PI * 2); ctx.stroke();
       }
       const f = unitFrame(u);
-      if (f) blitFrame(ctx, f[0], sx + f[1], sy + f[2], u.kind === "innocent" ? "supporter" : u.kind, u.owner === "innocent" ? null : shirt);
+      if (f) {
+        // 0.8.5: dentro da faixa da ponte o sprite fica transparente
+        const inBridge = underBridgeDeck(map, u.x, u.y);
+        if (inBridge) ctx.globalAlpha = BRIDGE_UNIT_ALPHA;
+        blitFrame(ctx, f[0], sx + f[1], sy + f[2], u.kind === "innocent" ? "supporter" : u.kind, u.owner === "innocent" ? null : shirt);
+        if (inBridge) ctx.globalAlpha = 1;
+      }
       if (f && underBridgeDeck(map, u.x, u.y) &&
           bg.complete && bg.naturalWidth) {
         // embaixo da ponte: trilho/estrutura por cima do sprite (alfa
@@ -4378,7 +4411,7 @@ function chooseRadial(action) {
   closeShopRadial();
   const cmdT = action === "loot" ? "loot" : action === "breakIn" ? "breakIn"
     : action === "thrash" ? "thrashShop" : "brickShop";
-  if (isPub) sendCommand({ t: cmdT, units, pub: shop, run });
+  if (isPub) sendCommand({ t: cmdT, units, pub: shop, run, viaMenu: true });
   else sendCommand({ t: cmdT, units, shop, run, weapon: !!weapon });
   if (isPub) { game.selPub = shop; game.selShop = game.selWeapon = null; }
   else if (weapon) { game.selWeapon = shop; game.selPub = game.selShop = null; }
@@ -4425,8 +4458,12 @@ cv.addEventListener("mousedown", e => {
 });
 /* Inocente não é selecionável (Diego, 20 dez 2026): clique/toque,
    caixa de seleção, selecionar todas e grupos nunca o incluem. */
+/* Polícia/riot NPC (owner "police") nunca selecionável (Diego,
+   21 dez 2026); polícia recrutada no pub (€800, regra dele) é do
+   jogador e selecionável normalmente. */
 const isSelectableUnit = u => !!u && u.owner === myId &&
-  u.kind !== "innocent" && u.owner !== "innocent" && !u.dead;
+  u.kind !== "innocent" && u.owner !== "innocent" &&
+  u.owner !== "police" && u.owner !== "shopowner" && !u.dead;
 const HOLD_MS = 400; // limiar único: curto = ordem, segurar = menu
 function showHoldHint(x, y) {
   const el = $("holdHint"); if (!el) return;
