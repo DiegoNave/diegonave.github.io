@@ -570,6 +570,15 @@
       return this.debugLinesByMap[mapId] || [];
     }
     humanCount() { return this.players.filter(p => !p.cpu).length; }
+    /* 0.7.12: anfitrião também alterna o próprio pronto; broadcast
+       reflete na lista dos convidados pelos dois transportes. */
+    setReady(ready) {
+      const hp = this.players.find(p => p.host);
+      if (!hp || this.game) return false;
+      hp.ready = !!ready;
+      this.broadcastLobby();
+      return true;
+    }
     /* Regra de Diego (21 dez 2026): no multiplayer a partida só
        começa com 2 jogadores humanos; CPU na sala não substitui o
        segundo humano. Solo (Jogar sozinho) não usa esta trava. */

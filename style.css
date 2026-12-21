@@ -1302,3 +1302,12 @@ body[data-layout="vertical"] #clientPanel{min-height:0;overflow-y:auto}
 body[data-layout="vertical"] .joinStatus{flex:none;max-height:34dvh;
   overflow-y:auto;overflow-wrap:anywhere;padding-bottom:2px}
 body[data-layout="vertical"] .flowStatus{max-height:76px;overflow-y:auto}
+
+/* 0.7.12: convidado conectado — sala na frente, pronto visível */
+#clientPanel.connected #clientRoomsCol{display:none}
+#clientPanel.connected{grid-template-columns:1fr}
+#clientPanel.connected #clientLobbyCol{flex:1}
+#btnReady.readyBig{font-size:18px;padding:12px 22px;min-height:48px}
+#btnReady[aria-pressed="true"]{outline:3px solid #2e7d32}
+#btnHostReady[aria-pressed="true"]{outline:3px solid #2e7d32}
+body[data-layout="vertical"] #btnReady.readyBig{width:100%}

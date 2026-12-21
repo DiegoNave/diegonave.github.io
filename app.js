@@ -70,7 +70,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.7.11";
+const GAME_VERSION = "0.7.12";
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
 try {
   if (typeof localStorage !== "undefined" && localStorage.removeItem)
@@ -749,6 +749,11 @@ function renderHostLobby() {
      (21 dez: "botões de iniciar jogo não estão funcionando" era
      botão desabilitado sem explicação visível o bastante). */
   $("btnStart").disabled = !!host.game;
+  const hp = lobbyPlayers.find(p => p.host);
+  const hb = $("btnHostReady");
+  if (hb) { hb.hidden = mode !== "host";
+    hb.setAttribute("aria-pressed", hp && hp.ready ? "true" : "false");
+    hb.textContent = hp && hp.ready ? "Pronto ✓ (clique para cancelar)" : "Estou pronto"; }
   $("startHint").textContent = can
     ? "Tudo pronto: clique em Começar partida."
     : (requireTwoHumans && host.humanCount() < 2
@@ -759,10 +764,17 @@ function renderHostLobby() {
         ? "Esperando jogadores: envie o convite acima ou adicione uma CPU."
         : "Aguardando todos os jogadores marcarem pronto.");
 }
+let clientLobbyShown = false;
 function renderClientLobby() {
   if (!client || !client.lobby) return;
   lobbyPlayers = client.lobby.players;
   $("clientLobby").hidden = false;
+  /* 0.7.12 (Diego conectou e não achou o botão): conectado, a sala
+     do convidado toma a tela — lista de salas sai da frente e o
+     "Estou pronto" fica visível sem rolagem escondida, nos dois
+     layouts. Antes ele morava na 2ª coluna, abaixo da lista, e no
+     vertical caía para fora da tela. */
+  $("clientPanel").classList.add("connected");
   const c = client.lobby.config;
   const map = MAPS.find(m => m.id === c.mapId);
   $("clientCfg").textContent = "Mapa: " + (map ? map.title : c.mapId) +
@@ -773,6 +785,12 @@ function renderClientLobby() {
   ul.innerHTML = playerListHtml(lobbyPlayers, false);
   fillPlayerNames(ul, lobbyPlayers);
   const me = lobbyPlayers.find(p => p.id === client.yourId);
+  if (me) { ready = !!me.ready;
+    $("btnReady").setAttribute("aria-pressed", ready ? "true" : "false");
+    $("btnReady").textContent = ready ? "Pronto ✓ (clique para cancelar)" : "Estou pronto";
+  }
+  if (!clientLobbyShown) { clientLobbyShown = true;
+    try { $("btnReady").scrollIntoView({ block: "nearest" }); } catch (e) {} }
   if (me && !me.shirtRandom && me.shirt !== myShirt) { myShirt = me.shirt; buildShirtGrid(); }
   if (me && !me.emblemRandom && (me.emblem || 0) !== myEmblem) { myEmblem = me.emblem || 0; buildEmblemGrid(); }
 }
@@ -1655,6 +1673,12 @@ $("btnReady").onclick = () => {
   $("btnReady").textContent = ready ? "Pronto ✓ (clique para cancelar)" : "Estou pronto";
   if (client) client.setReady(ready);
 };
+$("btnHostReady").onclick = () => {
+  if (!host) return;
+  const hp = host.lobbyState().players.find(p => p.host);
+  host.setReady(!(hp && hp.ready));
+  renderHostLobby();
+};
 
 /* modos */
 document.querySelectorAll(".tabs button").forEach(b =>
@@ -1668,6 +1692,8 @@ function setMode(m, fromClick) {
     b.setAttribute("aria-pressed", b.dataset.mode === m ? "true" : "false"));
   $("hostPanel").hidden = m === "client";
   $("clientPanel").hidden = m !== "client";
+  if (m === "client" && !(client && client.lobby)) {
+    $("clientPanel").classList.remove("connected"); clientLobbyShown = false; }
   $("inviteBox").hidden = m !== "host";
   $("btnShowInvite").hidden = m !== "host";
   closePicks();
@@ -1880,7 +1906,8 @@ function showLobbyAfterReturn(message) {
   setMode(mode); // painéis corretos + sala preservada (host/solo) ou cliente
   if (mode === "client") {
     if (client && client.lobby) renderClientLobby();
-    else $("clientLobby").hidden = true;
+    else $("clientLobby").hidden = true; clientLobbyShown = false;
+    $("clientPanel").classList.remove("connected");
   }
   if (message) lobbyMsg(message);
 }
@@ -1908,7 +1935,8 @@ function returnToLobby() {
     lobbyPlayers = [];
     $("joinOffer").value = "";
     $("joinAnswer").value = "";
-    $("clientLobby").hidden = true;
+    $("clientLobby").hidden = true; clientLobbyShown = false;
+    $("clientPanel").classList.remove("connected");
     $("joinStatus").textContent = "Você saiu da partida. Toque numa sala da lista para entrar.";
     showLobbyAfterReturn("Você voltou ao lobby. Toque numa sala da lista para entrar noutra partida.");
     return;

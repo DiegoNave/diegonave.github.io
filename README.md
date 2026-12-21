@@ -1,5 +1,22 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
+**Versão 0.7.12** — botão "Estou pronto" do convidado (Diego testou a
+0.7.11 em 21 dez 2026 15:48 e **conectou**: "funcionou perfeitamente,
+porém não existe botão de pronto para o cliente"). Causa: o botão
+existia, mas morava na segunda coluna do painel do cliente, abaixo da
+lista de salas abertas — no smartphone vertical caía para fora da tela
+e o convidado só via a lista. Correção: ao conectar, a sala do
+convidado toma a tela (lista de salas sai da frente), jogadores e
+configuração visíveis e "Estou pronto" grande, tocável, sem rolagem
+escondida nos dois layouts; alterna pronto/aguardando e sincroniza
+pelos dois transportes (WebRTC e reserva MQTT), com a lista dos dois
+lados refletindo na hora. Anfitrião também alterna o próprio pronto
+(botão na sala); Começar libera com 2+ humanos todos prontos e o
+motivo continua visível quando falta. **Upload suspenso por Diego**:
+0.7.12 é local (zip pessoal + alpha_repo/site_staging ressincronizados
+sem push); ele sobe manualmente substituindo os arquivos e confere o
+selo v0.7.12 nos dois aparelhos.
+
 **Versão 0.7.11** — reserva pelo servidor de apresentação, LAN enxuto,
 versão na lista e sala sem CPU automática (prints/regras de Diego,
 21 dez 2026 14:38–14:39). O PC anfitrião continuou gerando **zero

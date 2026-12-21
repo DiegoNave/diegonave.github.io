@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hooligans — Multiplayer P2P LAN (Last Man Standing)</title>
-<link rel="stylesheet" href="style.css?v=0.7.11">
+<link rel="stylesheet" href="style.css?v=0.7.12">
 <script>
 /* Fallback das imagens geradas, registrado antes de qualquer outro script:
    no alfa só-código (sem data/ gerado) as imagens do menu/HUD não existem;
@@ -39,7 +39,7 @@ document.addEventListener("error", function (e) {
         <img class="menuTitleImg" src="data/menu/title.png"
              alt="HOOLIGANS — Storm over Europe" data-fallback-hide>
         <p class="menuTitleFallback" hidden>HOOLIGANS <span>STORM OVER EUROPE</span></p>
-        <span class="titleVersion" title="Versão do HooligansRTS">v0.7.11</span>
+        <span class="titleVersion" title="Versão do HooligansRTS">v0.7.12</span>
       </div>
       <h1 class="srOnly">Hooligans: Storm over Europe — Multiplayer P2P LAN</h1>
       <p class="sub">Variante separada do single-player · mapas multiplayer originais ·
@@ -282,6 +282,7 @@ document.addEventListener("error", function (e) {
                 <ul id="playerList" class="players"></ul>
                 <div class="row" id="startRow">
                   <button id="btnShowInvite" hidden>Convite</button>
+                  <button id="btnHostReady" aria-pressed="true" hidden>Pronto ✓ (clique para cancelar)</button>
                   <button id="btnAddCpu">Adicionar CPU</button>
                   <button id="btnStart" class="primary">Começar partida</button>
                   <span id="startHint" class="status"></span>
@@ -291,7 +292,7 @@ document.addEventListener("error", function (e) {
 
               <!-- cliente -->
               <div id="clientPanel" class="brigaGrid" hidden>
-                <div class="brigaCol">
+                <div class="brigaCol" id="clientRoomsCol">
                 <h3>Salas abertas</h3>
                 <p class="hint roomHint">Toque numa sala para entrar.
                    Ao conectar, marque <b>Estou pronto</b>.</p>
@@ -326,13 +327,13 @@ document.addEventListener("error", function (e) {
                 </details>
                 </details>
                 </div>
-                <div class="brigaCol">
+                <div class="brigaCol" id="clientLobbyCol">
                 <div id="clientLobby" hidden>
                   <h3>Sala</h3>
                   <p class="hint" id="clientCfg"></p>
                   <ul id="clientPlayers" class="players"></ul>
                   <div class="row">
-                    <button id="btnReady" aria-pressed="false">Estou pronto</button>
+                    <button id="btnReady" class="primary readyBig" aria-pressed="false">Estou pronto</button>
                     <span class="status">Começa quando o anfitrião der o arranque.</span>
                   </div>
                 </div>
@@ -408,7 +409,7 @@ document.addEventListener("error", function (e) {
             <div class="card aboutCard">
               <div class="aboutHead">
                 <h2>Sobre</h2>
-                <span class="aboutVersion">versão 0.7.11</span>
+                <span class="aboutVersion">versão 0.7.12</span>
               </div>
               <p class="aboutLead">Recriação de fã, por engenharia reversa da cópia
                  original de <b>Hooligans: Storm Over Europe</b> (2002) —
@@ -655,16 +656,16 @@ document.addEventListener("error", function (e) {
   </section>
 </main>
 
-<script src="data/maps.js?v=0.7.11"></script>
-<script src="data/story.js?v=0.7.11"></script>
-<script src="data/sprites.js?v=0.7.11"></script>
-<script src="data/shirts.js?v=0.7.11"></script>
-<script src="data/emblems.js?v=0.7.11"></script>
-<script src="data/sounds.js?v=0.7.11"></script>
-<script src="sim.js?v=0.7.11"></script>
-<script src="audio.js?v=0.7.11"></script>
-<script src="recolor.js?v=0.7.11"></script>
-<script src="net.js?v=0.7.11"></script>
-<script src="app.js?v=0.7.11"></script>
+<script src="data/maps.js?v=0.7.12"></script>
+<script src="data/story.js?v=0.7.12"></script>
+<script src="data/sprites.js?v=0.7.12"></script>
+<script src="data/shirts.js?v=0.7.12"></script>
+<script src="data/emblems.js?v=0.7.12"></script>
+<script src="data/sounds.js?v=0.7.12"></script>
+<script src="sim.js?v=0.7.12"></script>
+<script src="audio.js?v=0.7.12"></script>
+<script src="recolor.js?v=0.7.12"></script>
+<script src="net.js?v=0.7.12"></script>
+<script src="app.js?v=0.7.12"></script>
 </body>
 </html>
