@@ -1,5 +1,39 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
+**Versão 0.7.10** — anfitrião com zero candidatos locais (diagnóstico
+real de Diego, 21 dez 2026 13:37, v0.7.9 nos dois aparelhos):
+sinalização inteira funcionava (pedido, resposta, ack), o convidado
+gerava host/srflx e o anfitrião aplicava 2 remotos, mas o peer do
+anfitrião fechou o gathering com **nenhum candidato local**
+("candidatos locais nenhum · relay local não · ICE new · gathering
+complete") — sem candidato local o ICE nem começa e o convidado fica
+com "remotos nenhum". Relay não alocou em nenhum dos dois. O caminho
+da sala provado com peers reais (@roamhq/wrtc + broker em memória):
+anfitrião gera candidatos, convidado aplica, canal abre — o zero é
+do ambiente/configuração do PC, não do fluxo. Correções: (1)
+`iceCandidatePoolSize: 0` — com pool o gathering começa na
+construção e candidato pré-colhido pode não virar evento
+`onicecandidate` em alguns Chrome; (2) se o gathering fechar vazio,
+o peer (anfitrião e convidado) é **recriado com configuração mínima
+de reserva** (1 STUN + TURN só TCP/TLS 443) antes de a oferta/resposta
+sair, com `retry 1` no diagnóstico; (3) username TURN voltou a ser
+**só o timestamp** de expiração, formato exato do Nextcloud Talk
+para este host/segredo (o `:label` da 0.7.9 nunca foi provado contra
+o servidor da Metered); (4) cada URL TURN em entrada própria do
+`iceServers`, para um transporte que falha não envenenar o
+gathering inteiro; (5) diagnóstico copiável agora leva **erros ICE**
+(`icecandidateerror`: código + host + texto, ex. 401/701 do TURN) e
+a contagem bruta de eventos de candidato. **Sem prova ainda:**
+alocação relay real (UDP/egress bloqueados aqui; no probe wrtc o
+erro 701 de DNS/socket do TURN aparece no diagnóstico) e a ligação
+no aparelho de Diego — se ainda falhar, o diagnóstico diz o erro
+TURN exato dos dois lados. **Upload suspenso por Diego**: 0.7.10 é
+local (zip pessoal + alpha_repo/site_staging ressincronizados sem
+push); ele sobe o pacote manualmente, substituindo os arquivos.
+Testes: test_mp 686/686, test_app 270/270, verify "Tudo confere",
+smoke SP v3 130/130; probe com peers reais (@roamhq/wrtc, sala via
+broker em memória) abriu o canal com candidatos dos dois lados.
+
 **Versão 0.7.9** — salas duplicadas/fantasma e pacote limpo (prints de
 Diego, 21 dez 2026: 3 salas na lista nos dois aparelhos, 2 idênticas
 "Minha torcida (Jogador)" Web 2/4, e marcadores de conflito git na

@@ -121,7 +121,12 @@
      via iceServersForMode, então nunca é constante velha. */
   function turnCredential(nowMs) {
     const now = typeof nowMs === "number" ? nowMs : Date.now();
-    const username = String(Math.floor(now / 1000) + 3600) + ":hooligansrts";
+    /* 0.7.10: username = só o timestamp de expiração, formato
+       exato que o Nextcloud Talk gera para este mesmo host/segredo.
+       O sufixo ":label" da 0.7.9 é convenção coturn válida em
+       tese, mas nunca foi provado contra o servidor da Metered —
+       e relay não alocou em nenhum aparelho de Diego. */
+    const username = String(Math.floor(now / 1000) + 3600);
     return { username, credential: hmacSha1Base64(TURN_SECRET, username) };
   }
   const normalizeNetMode = mode => mode === "internet" ? "internet" : "lan";
@@ -136,8 +141,27 @@
     return [
       ...STUN_SERVERS.map(s => ({
         urls: Array.isArray(s.urls) ? [...s.urls] : s.urls })),
-      { urls: [...TURN_URLS], username: cred.username,
-        credential: cred.credential },
+      /* 0.7.10: uma entrada por URL TURN — agrupadas, um transporte
+         que falha (turns com TLS, UDP bloqueado) pode envenenar o
+         gathering inteiro em alguns Chrome; separadas, cada uma
+         aloca ou falha sozinha. */
+      ...TURN_URLS.map(url => ({ urls: url,
+        username: cred.username, credential: cred.credential })),
+    ];
+  }
+  /* Configuração de reserva para a segunda tentativa quando o
+     gathering fecha com ZERO candidatos (print Diego 21 dez
+     13:37: anfitrião gathering complete, nenhum candidato local,
+     ICE new — sem candidato local não há par possível). Mínima:
+     1 STUN + TURN só TCP/TLS 443 (atravessa UDP bloqueado). */
+  function iceServersFallback(nowMs) {
+    const cred = turnCredential(nowMs);
+    return [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "turn:" + TURN_HOST + ":443?transport=tcp",
+        username: cred.username, credential: cred.credential },
+      { urls: "turns:" + TURN_HOST + ":443?transport=tcp",
+        username: cred.username, credential: cred.credential },
     ];
   }
   function candidateTypes(sdp) {
@@ -778,8 +802,15 @@
     if (!RTCPeerConnectionCtor)
       throw new Error("WebRTC não disponível neste navegador/contexto. Abra a página por file:// ou http://localhost (não por IP da LAN em http).");
     const pc = new RTCPeerConnectionCtor({
-      iceServers: iceServersForMode(mode),
-      iceCandidatePoolSize: 4,
+      iceServers: opts.iceServers || iceServersForMode(mode),
+      /* 0.7.10: sem iceCandidatePoolSize. Com pool, o gathering
+         começa na construção e candidato pré-colhido pode não
+         virar evento onicecandidate em alguns Chrome — o peer
+         fica com zero candidatos locais e gathering complete,
+         exatamente o diagnóstico do anfitrião de Diego. Sem
+         pool, gathering começa no setLocalDescription e todo
+         candidato passa pelo handler abaixo. */
+      iceCandidatePoolSize: 0,
     });
     const peer = {
       pc, channel: null, netMode: mode, ice: null, warning: null,
@@ -788,7 +819,8 @@
       localCandidates: [], _pendingRemote: [], _remoteSeen: new Set(),
       diag: { localTypes: [], remoteTypes: [], iceState: "new",
         connState: "new", gathering: "new", channel: "connecting",
-        selectedPair: null, remoteAdded: 0, remoteErrors: 0 },
+        selectedPair: null, remoteAdded: 0, remoteErrors: 0,
+        rawCandidates: 0, candErrors: [], retries: 0 },
       diagText() {
         const d = this.diag;
         return "candidatos locais " + (d.localTypes.join("/") || "nenhum") +
@@ -799,6 +831,10 @@
           (d.remoteErrors ? ", " + d.remoteErrors + " recusados" : "") + ")" +
           " · ICE " + d.iceState + " · conexão " + d.connState +
           " · gathering " + d.gathering +
+          " · eventos cand " + d.rawCandidates +
+          (d.retries ? " · retry " + d.retries : "") +
+          (d.candErrors.length
+            ? " · erros ICE " + d.candErrors.join(" | ") : "") +
           (d.selectedPair ? " · par " + d.selectedPair : "");
       },
       async _collectSelectedPair() {
@@ -858,7 +894,22 @@
       },
       close() { try { this.channel && this.channel.close(); } catch (e) {} try { pc.close(); } catch (e) {} },
     };
+    /* 0.7.10: erro de gathering (STUN/TURN recusando, DNS, 401
+       de credencial) vai para o diagnóstico copiável — antes era
+       só "relay local não", sem dizer por quê. */
+    pc.onicecandidateerror = e => {
+      if (!e) return;
+      const host = String(e.url || "").replace(/^(turns?|stun):/, "")
+        .split(/[?:]/)[0];
+      const item = (e.errorCode || "?") + " " + (host || "ice") +
+        (e.errorText ? ": " + String(e.errorText).slice(0, 60) : "");
+      if (!peer.diag.candErrors.includes(item) &&
+          peer.diag.candErrors.length < 4)
+        peer.diag.candErrors.push(item);
+      if (peer.ondiag) peer.ondiag(peer.diagText());
+    };
     pc.onicecandidate = e => {
+      peer.diag.rawCandidates++;
       if (!e || !e.candidate || !e.candidate.candidate) return;
       const cand = { candidate: e.candidate.candidate,
         sdpMid: e.candidate.sdpMid || "0",
@@ -929,12 +980,49 @@
         ". Selecione " + label(signal.net) + " na Briga MP e tente de novo.");
     }
   }
+
+  /* Gathering fechou com zero candidatos locais? (print Diego
+     21 dez 13:37: anfitrião "candidatos locais nenhum · gathering
+     complete · ICE new" — sem candidato local o ICE nem começa e
+     o convidado fica com "remotos nenhum".) Espera até 3 s pelo
+     primeiro candidato; só declara zero se o gathering completar
+     vazio — se ainda está colhendo (relay lento), segue trickle. */
+  function gatheringClosedEmpty(peer, timeoutMs) {
+    return new Promise(resolve => {
+      const started = Date.now();
+      const check = () => {
+        if (peer.localCandidates.length) return resolve(false);
+        if (peer.pc.iceGatheringState === "complete")
+          return resolve(true);
+        if (Date.now() - started > (timeoutMs || 3000))
+          return resolve(false);
+        setTimeout(check, 100);
+      };
+      check();
+    });
+  }
   async function createHostPeer(opts) {
     opts = opts || {};
-    const peer = basePeer(opts);
-    const channel = peer.pc.createDataChannel("hmp", { ordered: true });
+    let peer = basePeer(opts);
+    let channel = peer.pc.createDataChannel("hmp", { ordered: true });
     wirePeer(peer.pc, channel, peer);
     await peer.pc.setLocalDescription(await peer.pc.createOffer());
+    if (opts.trickle && !opts._retried &&
+        await gatheringClosedEmpty(peer)) {
+      /* Zero candidatos: recria o peer com a configuração mínima
+         de reserva antes de mandar a oferta — oferta sem nenhum
+         candidato atrás nunca conecta. Erros da 1ª tentativa vão
+         junto no diagnóstico. */
+      const prevErrors = peer.diag.candErrors.slice();
+      peer.close();
+      peer = basePeer({ ...opts, iceServers: iceServersFallback() });
+      peer.diag.retries = 1;
+      peer.diag.candErrors = prevErrors;
+      channel = peer.pc.createDataChannel("hmp", { ordered: true });
+      wirePeer(peer.pc, channel, peer);
+      await peer.pc.setLocalDescription(await peer.pc.createOffer());
+      await gatheringClosedEmpty(peer);
+    }
     /* Sala (trickle): offer sai na hora e cada candidato — host,
        srflx e relay quando o TURN responder — vai pelo broker.
        Era o furo da 0.7.1: SDP fechado com saída antecipada do
@@ -959,13 +1047,31 @@
     opts = opts || {};
     const signal = await decodeSignal(offerCode, "offer");
     assertModeMatches(signal, opts.mode, "convite");
-    const peer = basePeer(opts);
-    peer.pc.ondatachannel = e => wirePeer(peer.pc, e.channel, peer);
-    for (const t of signal.candidateTypes)
-      if (!peer.diag.remoteTypes.includes(t)) peer.diag.remoteTypes.push(t);
+    let peer = basePeer(opts);
+    const wireClient = p => {
+      p.pc.ondatachannel = e => wirePeer(p.pc, e.channel, p);
+      for (const t of signal.candidateTypes)
+        if (!p.diag.remoteTypes.includes(t)) p.diag.remoteTypes.push(t);
+    };
+    wireClient(peer);
     await peer.pc.setRemoteDescription(signal);
     await peer._flushRemote();
     await peer.pc.setLocalDescription(await peer.pc.createAnswer());
+    if (opts.trickle && !opts._retried &&
+        await gatheringClosedEmpty(peer)) {
+      const prevErrors = peer.diag.candErrors.slice();
+      const pending = peer._pendingRemote.slice();
+      peer.close();
+      peer = basePeer({ ...opts, iceServers: iceServersFallback() });
+      peer.diag.retries = 1;
+      peer.diag.candErrors = prevErrors;
+      wireClient(peer);
+      await peer.pc.setRemoteDescription(signal);
+      for (const cand of pending) peer.addRemoteCandidate(cand);
+      await peer._flushRemote();
+      await peer.pc.setLocalDescription(await peer.pc.createAnswer());
+      await gatheringClosedEmpty(peer);
+    }
     if (!opts.trickle) await finishIce(peer, opts);
     else peer.ice = { mode: peer.netMode, trickle: true,
       candidateTypes: peer.diag.localTypes };
@@ -1832,7 +1938,8 @@
     MqttSignaling, MultiBrokerSignaling, RoomHost, RoomClient, RoomBrowser,
     ROOM_PRESENCE_WILDCARD, freshPresence, sanitizeRoomInfo,
     STUN_SERVERS, TURN_SERVERS, TURN_URLS, TURN_HOST, hmacSha1Base64, turnCredential,
-    normalizeNetMode, iceServersForMode, candidateTypes, hasSrflx,
+    normalizeNetMode, iceServersForMode, iceServersFallback,
+    candidateTypes, hasSrflx,
     HostSession, ClientSession, createHostPeer, createClientPeer,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

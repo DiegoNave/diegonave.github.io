@@ -69,7 +69,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.7.9";
+const GAME_VERSION = "0.7.10";
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
 try {
   if (typeof localStorage !== "undefined" && localStorage.removeItem)
@@ -859,7 +859,7 @@ $("btnStart").onclick = () => {
   if (!map) {
     /* História grava config.mapId = fase (st1…), que não é mapa MP:
        sem esta guarda o clique em Começar partida quebrava em
-       map.id e o botão parecia morto (bug achado em teste, 0.7.9). */
+       map.id e o botão parecia morto (bug achado em teste, 0.7.10). */
     map = MAPS.find(m => m.id === "mp2") || MAPS[0];
     if (!map) {
       const msg = "Nenhum mapa multiplayer carregado — recarregue a página.";
