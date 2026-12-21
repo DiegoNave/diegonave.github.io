@@ -60,35 +60,27 @@ let joinWatchdogMs = 45000;        // teto total do join; após answer, 15 s
 let roomClientFactory = opts => new NET.RoomClient(opts);
 let ready = false;
 
-/* ---------------- depurador F2: linhas de colisão por mapa ----------------
-   A linha desenhada define os quadrados vermelhos (células 20×10).
-   Formato salvo/exportado: {version:1, maps:{mp1:[{id,mode,width,
-   points:[[x,y],...]}]}} — mode "block" bloqueia, "free" libera. */
+/* ---------------- depurador F2: editor manual de colisões ----------------
+   A linha desenhada define os quadrados vermelhos (células 20×10):
+   mode "block" bloqueia, "free" libera. Diego edita, exporta o arquivo
+   JSON do mapa (SIM.buildCollisionExport, formato v2) e envia no chat
+   para a edição entrar na versão seguinte; importar reaplica na hora.
+   As edições NÃO persistem sozinhas ao recarregar a página: vivem só
+   nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
+   depois de recarregar importando o arquivo exportado. A chave antiga
+   de localStorage é removida para nenhuma edição velha ressuscitar. */
+const GAME_VERSION = "0.7.8";
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
-function loadDebugStore() {
-  try {
-    const raw = typeof localStorage !== "undefined" &&
-      localStorage.getItem(DEBUG_STORAGE_KEY);
-    const obj = raw ? JSON.parse(raw) : null;
-    if (obj && obj.version === 1 && obj.maps && typeof obj.maps === "object") {
-      const maps = {};
-      for (const m of MAPS)
-        if (obj.maps[m.id]) maps[m.id] = SIM.validateDebugLines(obj.maps[m.id], m);
-      return { version: 1, maps };
-    }
-  } catch (e) { /* armazenamento indisponível/corrompido: começa vazio */ }
-  return { version: 1, maps: {} };
-}
-let debugStore = loadDebugStore();
-function saveDebugStore() {
-  try {
-    if (typeof localStorage !== "undefined")
-      localStorage.setItem(DEBUG_STORAGE_KEY, JSON.stringify(debugStore));
-  } catch (e) { /* sem persistência neste contexto */ }
-}
+try {
+  if (typeof localStorage !== "undefined" && localStorage.removeItem)
+    localStorage.removeItem(DEBUG_STORAGE_KEY);
+} catch (e) { /* sem armazenamento neste contexto */ }
+let debugStore = { version: 2, maps: {} };
+function saveDebugStore() { /* sessão apenas: nada de localStorage (acima) */ }
 function storedDebugLines(mapId) {
   return (debugStore.maps[mapId] || []).map(l =>
-    ({ id: l.id, mode: l.mode, width: l.width, points: l.points.map(pt => [...pt]) }));
+    ({ id: l.id, mode: l.mode, shape: l.shape || "line", width: l.width,
+       points: l.points.map(pt => [...pt]) }));
 }
 
 /* ---------------- imagens ----------------
@@ -1930,8 +1922,12 @@ function updateDebugPanel() {
   $("debugRole").textContent = !game.map ? "" : canEdit
     ? "Você é o anfitrião: as linhas valem na hora para todos" +
       (mode === "solo" ? " (solo pausado com o depurador aberto)."
-                       : " (a partida continua enquanto edita).")
-    : "Você é cliente: pode ver as linhas, mas quem edita é o anfitrião.";
+                       : " (a partida continua enquanto edita; o convidado " +
+                         "recebe as linhas, sem dessincronizar).") +
+      " Edições não ficam salvas ao recarregar: exporte o arquivo e " +
+      "importe de novo para conferir."
+    : "Você é cliente: pode ver e exportar as linhas, mas quem edita/" +
+      "importa é o anfitrião (ele transmite para todos).";
   document.querySelectorAll("[data-debug-tool]").forEach(b => {
     b.setAttribute("aria-pressed",
       b.dataset.debugTool === game.debugTool ? "true" : "false");
@@ -1946,6 +1942,8 @@ function updateDebugPanel() {
   $("btnDebugUndo").disabled = !canEdit || !game.debugUndo.length;
   $("btnDebugClear").disabled = !canEdit || !game.debugLines.length;
   $("btnDebugImport").disabled = !canEdit;
+  const applyTextBtn = $("btnDebugImportText");
+  if (applyTextBtn) applyTextBtn.disabled = !canEdit;
   const n = game.debugLines.length;
   $("debugStatus").textContent = game.map
     ? game.map.title + ": " + n + (n === 1 ? " linha" : " linhas") +
@@ -1970,7 +1968,7 @@ function finishDebugDraft() {
   const line = {
     id: "line-" + Date.now().toString(36) + "-" +
       Math.floor(Math.random() * 1e6).toString(36),
-    mode: d.mode, width: d.width, points: d.points,
+    mode: d.mode, shape: "line", width: d.width, points: d.points,
   };
   game.debugDraft = null;
   const ok = mutateDebugLines([...game.debugLines, line]);
@@ -2051,33 +2049,93 @@ $("btnDebugClear").onclick = () => {
     sfx.uiClick();
   }
 };
-$("btnDebugExport").onclick = () => {
-  const maps = {};
-  for (const m of MAPS)
-    maps[m.id] = m.id === (game.map && game.map.id)
-      ? game.debugLines : storedDebugLines(m.id);
-  $("debugJson").value = JSON.stringify({ version: 1, maps }, null, 1);
-  $("debugJson").select();
-  feed("JSON das linhas exportado na caixa do depurador.");
-};
+/* Exportar baixa o arquivo JSON do mapa aberto (nome
+   colisoes-<mapa>-v<versão>.json) para Diego enviar no chat; a caixa
+   de texto recebe o mesmo JSON como reserva (copiar/colar). Importar
+   lê um arquivo e aplica na hora; arquivo de outro mapa ou inválido é
+   recusado inteiro, com o motivo no painel, sem tocar na partida.
+   Só solo/anfitrião importa (e transmite aos convidados); cliente só
+   vê/exporta — edição local nunca dessincroniza a partida. */
+function exportDebugCollisions() {
+  if (!game.map) { feed("Exportar colisões: abra um mapa primeiro."); return null; }
+  const data = SIM.buildCollisionExport(game.map, game.debugLines, GAME_VERSION);
+  const text = JSON.stringify(data, null, 1);
+  $("debugJson").value = text;
+  const filename = "colisoes-" + game.map.id + "-v" + GAME_VERSION + ".json";
+  let downloaded = false;
+  try {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloaded = true;
+  } catch (e) { /* sem download neste contexto: fica a caixa de texto */ }
+  feed(downloaded
+    ? "Arquivo " + filename + " baixado (" + data.counts.total +
+      " edições de " + game.map.id + "). Envie esse arquivo no chat."
+    : "JSON das colisões de " + game.map.id +
+      " na caixa do depurador (download indisponível aqui).");
+  return data;
+}
+function applyCollisionImportText(text, sourceName) {
+  if (!debugCanEdit()) {
+    feed("Importar colisões: só o anfitrião importa (ele transmite para todos).");
+    return false;
+  }
+  const parsed = SIM.parseCollisionImport(text, game.map);
+  if (!parsed.ok) {
+    $("debugWarning").textContent = "⚠ Importar recusado: " + parsed.error;
+    feed("Importar recusado: " + parsed.error);
+    return false;
+  }
+  game.debugUndo.push(JSON.parse(JSON.stringify(game.debugLines)));
+  if (game.debugUndo.length > 50) game.debugUndo.shift();
+  setGameDebugLines(parsed.lines, true);
+  feed("Colisões importadas" + (sourceName ? " de " + sourceName : "") +
+    " e aplicadas em " + game.map.id + ": " + parsed.lines.length +
+    " edições (" + parsed.lines.filter(l => l.mode === "block").length +
+    " bloqueando, " + parsed.lines.filter(l => l.mode === "free").length +
+    " liberando)" +
+    (parsed.gameVersion ? ", exportadas da v" + parsed.gameVersion : "") +
+    ". Ctrl+Z desfaz.");
+  return true;
+}
+$("btnDebugExport").onclick = () => { exportDebugCollisions(); sfx.uiClick(); };
 $("btnDebugImport").onclick = () => {
-  if (!debugCanEdit()) return;
-  let obj;
-  try { obj = JSON.parse($("debugJson").value); }
-  catch (e) { feed("Importar: JSON inválido."); return; }
-  if (!obj || obj.version !== 1 || !obj.maps || typeof obj.maps !== "object") {
-    feed("Importar: formato esperado {version:1, maps:{mp1:[linhas]}}.");
+  if (!debugCanEdit()) {
+    feed("Importar colisões: só o anfitrião importa (ele transmite para todos).");
     return;
   }
-  for (const m of MAPS)
-    if (obj.maps[m.id] !== undefined)
-      debugStore.maps[m.id] = SIM.validateDebugLines(obj.maps[m.id], m);
-  saveDebugStore();
-  if (game.map) {
-    game.debugUndo.push(JSON.parse(JSON.stringify(game.debugLines)));
-    setGameDebugLines(storedDebugLines(game.map.id), true);
+  const input = $("debugFile");
+  if (input) input.click();
+};
+const debugFileInput = $("debugFile");
+if (debugFileInput) debugFileInput.addEventListener("change", async () => {
+  const file = debugFileInput.files && debugFileInput.files[0];
+  debugFileInput.value = ""; // permite importar o mesmo arquivo de novo
+  if (!file) return;
+  try {
+    const text = typeof file.text === "function" ? await file.text()
+      : await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsText(file);
+        });
+    applyCollisionImportText(text, file.name || "arquivo");
+  } catch (e) {
+    $("debugWarning").textContent =
+      "⚠ Importar recusado: não consegui ler o arquivo (" + e.message + ").";
+    feed("Importar recusado: não consegui ler o arquivo.");
   }
-  feed("Linhas importadas e aplicadas (validadas por mapa).");
+});
+const debugImportTextBtn = $("btnDebugImportText");
+if (debugImportTextBtn) debugImportTextBtn.onclick = () => {
+  if (applyCollisionImportText($("debugJson").value, "caixa de texto"))
+    sfx.uiClick();
 };
 
 function pushSnap(snap) {
@@ -2519,8 +2577,9 @@ function renderPubPanel(box, snap, idx, visualW) {
       '<button data-give-beer="1" class="primary">🔔 Pagar rodada</button></div>' +
       '<p class="hint beerHint">Slider em euros (padrão €50, passo €50): ' +
       "1/4 vai ao caixa do pub, cada €100 acumulados gera 1 supporter e " +
-      "quem está dentro ganha Beer sem curar vida. Resistência do Beer " +
-      "é palpite (até −35% de dano); capacidade " + capacity +
+      "quem está dentro ganha Beer sem curar vida. Bêbado canta e cai " +
+      "sozinho e fica mais bravo e menos medroso (original); Beer não " +
+      "reduz dano. Capacidade " + capacity +
       " também é palpite.</p>" +
       '<div class="row recruitGrid">' +
       Object.entries(SIM.TYPES)
@@ -3001,7 +3060,10 @@ function viewUnits() {
              x: inside ? u[3] : x, y: inside ? u[4] : y,
              hp: u[5], state: u[6], dir: u[7], fr: u[8], run: !!u[9], group: u[10],
              dead: u[6] === "dead", insideShop, insideWeapon, insideLootWeapon,
-             insidePub, insideCar, insideService, insideVan, pills, dopeT, charmT, beer, loyalty, turret, weapon, ammo, bricks, cons, stam, down, hasCup: !!u[30] };
+             insidePub, insideCar, insideService, insideVan, pills, dopeT, charmT, beer, loyalty, turret, weapon, ammo, bricks, cons, stam, down, hasCup: !!u[30],
+             atkMove: ["P", "K", "F"].includes(u[31]) ? u[31] : null,
+             fear: Math.max(0, Math.min(1, Number(u[32]) || 0)),
+             anger: Math.max(0, Math.min(1, Number(u[33]) || 0)) };
   });
 }
 function viewProjectiles() {
@@ -3022,7 +3084,7 @@ function viewProjectiles() {
   });
 }
 const ACTIONS = {
-  idle: ["S"], walk: ["W"], fight: ["F", "P", "K", "G"], dead: ["D"], down: ["D"],
+  idle: ["S"], walk: ["W"], fight: ["P", "K", "F"], dead: ["D"], down: ["D"],
   turret: ["F", "P", "S"],
   // canto: ação C, a primeira animação do conjunto de cada tipo
   // (C5 líder/hooligan/raver/biker, C3 rat/supporter, C4 bulch)
@@ -3033,6 +3095,10 @@ function unitFrame(u) {
   if (!A) return null;
   let acts = ACTIONS[u.state] || ["S"];
   if (u.state === "walk" && u.run) acts = ["R", "W"];
+  // 0.7.7: animação acompanha o golpe escolhido na simulação
+  // (P soco, K chute, F arma — suit/chick só têm F, como no original)
+  if ((u.state === "fight" || u.state === "turret") && u.atkMove)
+    acts = [u.atkMove, ...acts.filter(a => a !== u.atkMove)];
   for (const act of acts) {
     for (const d of [u.dir, (u.dir + 1) % 8, (u.dir + 7) % 8, (u.dir + 2) % 8, (u.dir + 6) % 8,
                      (u.dir + 3) % 8, (u.dir + 5) % 8, (u.dir + 4) % 8]) {

@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hooligans — Multiplayer P2P LAN (Last Man Standing)</title>
+<<<<<<< Updated upstream
 <link rel="stylesheet" href="style.css?v=0.7.6">
+=======
+<link rel="stylesheet" href="style.css?v=0.7.8">
+>>>>>>> Stashed changes
 <script>
 /* Fallback das imagens geradas, registrado antes de qualquer outro script:
    no alfa só-código (sem data/ gerado) as imagens do menu/HUD não existem;
@@ -39,7 +43,11 @@ document.addEventListener("error", function (e) {
         <img class="menuTitleImg" src="data/menu/title.png"
              alt="HOOLIGANS — Storm over Europe" data-fallback-hide>
         <p class="menuTitleFallback" hidden>HOOLIGANS <span>STORM OVER EUROPE</span></p>
+<<<<<<< Updated upstream
         <span class="titleVersion" title="Versão do HooligansRTS">v0.7.6</span>
+=======
+        <span class="titleVersion" title="Versão do HooligansRTS">v0.7.8</span>
+>>>>>>> Stashed changes
       </div>
       <h1 class="srOnly">Hooligans: Storm over Europe — Multiplayer P2P LAN</h1>
       <p class="sub">Variante separada do single-player · mapas multiplayer originais ·
@@ -414,7 +422,11 @@ document.addEventListener("error", function (e) {
             <div class="card aboutCard">
               <div class="aboutHead">
                 <h2>Sobre</h2>
+<<<<<<< Updated upstream
                 <span class="aboutVersion">versão 0.7.6</span>
+=======
+                <span class="aboutVersion">versão 0.7.8</span>
+>>>>>>> Stashed changes
               </div>
               <p class="aboutLead">Recriação de fã, por engenharia reversa da cópia
                  original de <b>Hooligans: Storm Over Europe</b> (2002) —
@@ -592,20 +604,29 @@ document.addEventListener("error", function (e) {
         </div>
         <p class="hint" id="debugStatus" role="status"></p>
         <p class="msg" id="debugWarning" role="alert"></p>
-        <label>Linhas (JSON por mapa)
+        <label>Edições de colisão deste mapa (JSON)
           <textarea id="debugJson" rows="5" spellcheck="false"
-            placeholder="Exportar preenche aqui; cole um JSON e clique Importar"></textarea>
+            placeholder="Exportar preenche aqui também; ou cole um JSON e clique Aplicar JSON colado"></textarea>
         </label>
         <div class="debugTools">
-          <button id="btnDebugExport">Exportar JSON</button>
-          <button id="btnDebugImport">Importar JSON</button>
+          <button id="btnDebugExport">⬇ Exportar colisões (arquivo)</button>
+          <button id="btnDebugImport">⬆ Importar colisões (arquivo)</button>
+          <button id="btnDebugImportText">Aplicar JSON colado</button>
+          <input id="debugFile" type="file" accept=".json,application/json" hidden>
         </div>
         <p class="hint">Colisões: clique esquerdo marca os pontos da linha —
            os <b>quadrados vermelhos</b> são as células 20×10 por onde ela
            passa. Enter ou clique duplo termina, Esc cancela, direito tira
            o último ponto. Liberar apaga quadrados vermelhos (inclusive da
            máscara original). Apagar linhas: clique numa linha para apagar
-           ela inteira. As linhas ficam salvas por mapa neste aparelho.</p>
+           ela inteira. <b>Exportar colisões</b> baixa
+           <code>colisoes-&lt;mapa&gt;-v&lt;versão&gt;.json</code> — envie esse
+           arquivo no chat para a edição entrar na versão seguinte.
+           <b>Importar colisões</b> lê o arquivo e aplica na hora para
+           conferir (arquivo de outro mapa é recusado). As edições
+           <b>não ficam salvas ao recarregar a página</b>: só valem nesta
+           sessão ou importando o arquivo de novo. Em partida em rede só
+           o anfitrião edita/importa e transmite para todos.</p>
       </aside>
     </div>
     <button id="btnHudToggle" type="button" aria-pressed="true"
@@ -652,6 +673,7 @@ document.addEventListener("error", function (e) {
   </section>
 </main>
 
+<<<<<<< Updated upstream
 <script src="data/maps.js?v=0.7.6"></script>
 <script src="data/story.js?v=0.7.6"></script>
 <script src="data/sprites.js?v=0.7.6"></script>
@@ -663,5 +685,18 @@ document.addEventListener("error", function (e) {
 <script src="recolor.js?v=0.7.6"></script>
 <script src="net.js?v=0.7.6"></script>
 <script src="app.js?v=0.7.6"></script>
+=======
+<script src="data/maps.js?v=0.7.8"></script>
+<script src="data/story.js?v=0.7.8"></script>
+<script src="data/sprites.js?v=0.7.8"></script>
+<script src="data/shirts.js?v=0.7.8"></script>
+<script src="data/emblems.js?v=0.7.8"></script>
+<script src="data/sounds.js?v=0.7.8"></script>
+<script src="sim.js?v=0.7.8"></script>
+<script src="audio.js?v=0.7.8"></script>
+<script src="recolor.js?v=0.7.8"></script>
+<script src="net.js?v=0.7.8"></script>
+<script src="app.js?v=0.7.8"></script>
+>>>>>>> Stashed changes
 </body>
 </html>

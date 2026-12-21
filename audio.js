@@ -68,8 +68,16 @@
       case "turretEnter":
         return [at(voiceIds(ev.kind, "brick"), 0.75, "voice-brick")];
       case "hit": {
+        // 0.7.7: som acompanha o golpe (move da simulação): chute = k
+        // (polícia/riot = polkick1, não há u005k/u006k no pacote),
+        // soco/arma = p. Sem move (evento antigo) mantém candidatos p/k.
         const out = [];
-        if (ev.kind === "police") out.push(at("polkick1", 0.8, "hit"));
+        if (ev.move === "kick")
+          out.push(at((ev.kind === "police" || ev.kind === "riot")
+            ? "polkick1" : effectId(ev.kind, "k"), 0.8, "hit"));
+        else if (ev.move === "fist" || ev.move === "weapon")
+          out.push(at(effectId(ev.kind, "p"), 0.75, "hit"));
+        else if (ev.kind === "police") out.push(at("polkick1", 0.8, "hit"));
         else out.push(at([effectId(ev.kind, "p"), effectId(ev.kind, "k")], 0.75, "hit"));
         if (ev.victimKind) out.push(at(effectId(ev.victimKind, "h"), 0.6, "hurt", 0.11));
         return out;
@@ -138,6 +146,10 @@
           at("bell", 0.8, "pub"),
           at(voiceIds(ev.kind, "select"), 0.85, "voice", 0.12),
         ];
+      case "drunkChant": // 0.7.8: canto espontâneo de bêbado (Beer > 0,3)
+        return [at(chantId(ev.kind), 0.8, "chant")];
+      case "drunkFall": // 0.7.8: queda de bêbado (Beer > 0,8) — som de cair
+        return [at(effectId(ev.kind, "f"), 0.8, "hurt")];
       case "chant": {
         // um cantozinho por tipo presente, escalonado, posicional
         const kinds = [...new Set(ev.kinds || (ev.kind ? [ev.kind] : []))];

@@ -1,6 +1,99 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
+<<<<<<< Updated upstream
 **Versão 0.7.6** — relay de reserva (TURN) de verdade: o host antigo
+=======
+**Versão 0.7.8** — efeitos reais do Beer (aprovado por Diego em 21 dez
+2026, etapa 3 de 3; análise em `../../proactivity/beer_effects/ANALISE.md`).
+**Confirmado nos bytes:** Beer **não é resistência a dano** — o palpite
+de −35% saiu (varredura completa: nenhuma leitura de Beer em combate).
+Tick psíquico ~1×/s por unidade (escalonado por id, RNG semeado da
+simulação — determinístico): Fear/Anger ×0,95; Beer −0,001 (piso 0);
+Fear −0,1×Beer (piso 0); Anger +0,08×Beer (teto 1); consciência
+×(1−0,001×Beer). No mesmo tick, hardcore+supporter (+chick) com
+Beer > 0,3 tem chance 0,01×Beer/s de **canto espontâneo** e, acima de
+0,8, chance adicional 0,01×Beer/s de **queda/desmaio**; polícia/
+inocente sofrem o tick mas não cantam nem caem de bêbados. Rodada:
+**todos** os contidos bebem e entram no divisor (sem filtro de dono);
+**parâmetro 7** (`beer drunk`, placar do Drink It!): cada hardcore
+contido soma valor/contidos (divisão inteira) ao seu dono, supporter
+não pontua. Máximo do slider **€500 confirmado** pela geometria do
+widget; fatores corrigidos (chick 2,0; polícia/riot 0,9). Snapshot
+traz Fear/Anger. **Hipótese/adaptação rotulada:** Fear/Anger ainda não
+alimentam fuga/berserk (limiares de IA abertos — não inventamos);
+duração do canto espontâneo (6 s) e da queda (down existente,
+levantando com a consciência drenada) são calibração, pois os períodos
+dos planos não fecharam em segundos; ritmo/valor da CPU bebendo
+continua palpite (o bot original paga €5/unidade até Beer ≈0,5 — não
+portado nesta rodada). Mecânica é estágio 0.8 na definição de Diego,
+mas a versão fica **0.7.8**: não pular para 0.8 sem multiplayer
+confirmado no aparelho. **Upload suspenso por Diego em 21 dez 2026**:
+0.7.8 é local (zip pessoal + alpha_repo/site_staging ressincronizados
+sem push); ele mesmo sobe o pacote manualmente. Testes: test_mp
+662/662, test_app 267/267, verify "Tudo confere", smoke SP v3 130/130
+(modificação 7).
+
+**Versão 0.7.7** — soco/chute/arma como no original (aprovado por Diego
+em 21 dez 2026, etapa 2 de 3; análise em
+`../../proactivity/punch_kick/ANALISE.md`). **Confirmado nos bytes:**
+não é aleatório nem alternância — a cada golpe, alvo caindo/desmaiado
+leva **chute 10/20** (vence até armado); alvo de pé leva **soco**
+desarmado ou **golpe de arma** com grade > 0. Conversões por classe:
+líder/hooligan arma→soco no corpo a corpo, suit/chick sempre arma
+(mesmo desarmado e com alvo caído), polícia/riot só soco/chute aqui.
+Prédio por dentro (SubLoot): hardcore chuta, suit usa arma;
+supporter/polícia são stub nesse plano. **Cooldown = duração do move
+por tipo** (frames decifrados: soco do hooligan 10, chute 8, faca do
+rat 12, arma da chick 8…), sem o cooldown fixo de 0,9 s (palpite
+removido) e sem o "desmaiado leva dobro" (palpite removido — o chute
+10/20 já é o golpe forte). Animação (P soco/K chute/F arma, via
+`atkMove` no snapshot) e som (k/polkick1 no chute, p no soco/arma)
+acompanham o gesto; CPU usa a mesma regra pelo mesmo `hit()`.
+**Hipótese/adaptação rotulada:** conversão a 12 frames/s; ciclo fino
+do desmaio e skin com Attack stub continuam abertos (não inventamos
+comportamento para skin); quebrar da porta/van mantém quem já quebrava,
+com o gesto confirmado mais próximo (chick arma, resto chute); dano
+melee imediato no MP (o delay de 2 frames confirmado só está no SP);
+stamina do MP segue escala palpite (chute custa 0,7× do soco, razão
+0,07/0,10 original). Mecânica é estágio 0.8 na definição de Diego,
+mas a versão fica **0.7.7**: não pular para 0.8 sem multiplayer
+confirmado no aparelho. **Upload suspenso por Diego em 21 dez 2026**
+("suspenda o upload pra o github, vamos fazendo local"): 0.7.7 é
+local (zip pessoal + alpha_repo/site_staging ressincronizados sem
+push) até ele mandar retomar; ele mesmo sobe o pacote manualmente.
+Testes: test_mp 644/644, test_app 266/266, verify "Tudo confere",
+smoke SP v3 118/118 (modificação 6 + arquivo de colisões).
+**Editor manual de colisões (pedido de Diego, 21 dez 2026, entra já
+nesta 0.7.7):** no depurador F2 (PC/horizontal; no smartphone vertical o
+depurador continua desligado), desenhar linhas ⛔ Colisões (bloqueia) /
+🟩 Liberar (remove colisão, inclusive da máscara original) e 🧽 Apagar
+linhas, nos mapas MP e nas fases da História, com o overlay diagonal
+por baixo. **⬇ Exportar colisões** baixa
+`colisoes-<mapa>-v0.7.7.json`; **⬆ Importar colisões** lê o arquivo e
+aplica na hora. Formato estável v2 (um arquivo por mapa/fase):
+`{format:"hooligans-collision-edits", version:2, game:"HooligansRTS",
+gameVersion, exportedAt, mapId, mapTitle, map:{id,title,file},
+coordinates, counts:{total,block,free}, edits:[{id,
+mode:"block"|"free", shape:"line"|"polygon", width:1|2|3,
+points:[[x,y],...]}]}` — coordenadas em px do mapa (origem no canto
+superior esquerdo, células lógicas 20×10), edições aplicadas na ordem
+sobre a máscara (`block` adiciona, `free` remove). Arquivo de outro
+mapa ou inválido é recusado inteiro, com o motivo no painel, sem tocar
+na partida; o formato antigo `{version:1, maps:{...}}` da caixa de
+texto continua aceito se contiver o mapa aberto. As edições **não
+persistem sozinhas ao recarregar**: vivem só na sessão (voltar ao
+lobby e reentrar mantém) e só voltam importando o arquivo — é esse
+arquivo que Diego envia no chat para a edição ser embutida na versão
+seguinte. Em partida em rede só o anfitrião edita/importa e transmite
+aos convidados (mensagem `debugLines`); cliente só vê/exporta, então
+edição local nunca dessincroniza a partida em silêncio. Sem edição
+importada, a simulação é exatamente a de antes (determinismo intacto).
+Testes do editor: ida-e-volta, outro mapa/inválido recusados e
+bloqueio/liberação na simulação em test_mp/test_app (contagens acima);
+na árvore 0.7.6, `test_editor_colisoes.mjs` 16/16.
+
+Antes: **0.7.6** — relay de reserva (TURN) de verdade: o host antigo
+>>>>>>> Stashed changes
 `openrelay.metered.ca` (usuário/senha fixos `openrelayproject`), usado
 desde a 0.7.1, saiu do ar / virou blackhole — a reserva provavelmente
 nunca existiu e o ICE ainda gastava tempo tentando o host morto, o que
@@ -490,11 +583,13 @@ verificada com mock fiel do protocolo e mock de `RTCPeerConnection`).
   com lista de quem está dentro (Beer %), sair/selecionar e capacidade
   **12 (palpite declarado** — número não achado nos registros/manual).
   **Rodada de cerveja** pelos dados decifrados do Logix: slider em euros
-  padrão €50, passo €50, máx €500 (hipótese), debita do jogador, 1/4 vai
-  ao caixa do pub, `SupporterBeer` acumula e cada €100 gera 1 supporter
-  (resto guardado); quem está dentro ganha `Beer` por fator da classe ×
-  (valor/contidos) × 0,02, teto 1,0, sem curar vida. Resistência do Beer
-  não foi decifrada: **palpite rotulado** de até −35% de dano com Beer=1.
+  padrão €50, passo €50, máx €500 (confirmado, 0.7.8), debita do
+  jogador, 1/4 vai ao caixa do pub, `SupporterBeer` acumula e cada €100
+  gera 1 supporter (resto guardado); **todos** os contidos ganham `Beer`
+  por fator da classe × (valor/contidos) × 0,02, teto 1,0, sem curar
+  vida. Beer **não reduz dano** (confirmado, 0.7.8): mexe em
+  Fear/Anger/consciência no tick psíquico e faz bêbado cantar/cair
+  sozinho — ver topo deste README.
   Indicador de embriagado é o emoticon **DRUNK original**
   (`drunkicn0002-0010`, fumacinha amarelo/branco do manual EMOTICONS)
   sobre a unidade com Beer ≥0,25 — não há animação corporal de bêbado
@@ -581,7 +676,7 @@ verificada com mock fiel do protocolo e mock de `RTCPeerConnection`).
   canvas — ⌂ Início, ⛔ **Colisões (linha)**, 🟩 **Liberar (linha)**,
   🧽 Apagar linhas, camadas 🏪 Lojas / 🍺 Bares / 🧱 Tijolos / 🔫 Armas, largura
   1/2/3 células, Desfazer (Ctrl+Z), Limpar linhas do mapa e
-  Exportar/Importar JSON. A ferramenta de colisão desenha uma **linha**
+  Exportar/Importar colisões (arquivo JSON). A ferramenta de colisão desenha uma **linha**
   (clique esquerdo marca pontos, Enter/clique duplo termina, Esc cancela,
   direito tira o último ponto): **a linha define onde ficam os quadrados
   vermelhos** — as células 20×10 atravessadas pelos segmentos, com prévia
@@ -595,11 +690,11 @@ verificada com mock fiel do protocolo e mock de `RTCPeerConnection`).
   a edição. **Só o anfitrião edita**: aplica na simulação autoritativa e
   transmite aos clientes (mensagem `debugLines`; as linhas também vão no
   `start`); cliente abre o depurador só para ver, com as ferramentas
-  desabilitadas. Linhas ficam salvas por mapa no aparelho do anfitrião
-  (`localStorage`, chave `hooligans_mp_debug_lines_v1`, formato
-  `{version:1, maps:{mp1:[{id,mode,width,points:[[x,y],...]}]}}`, o mesmo
-  do exportar/importar) e voltam ao começar outra partida no mesmo mapa,
-  inclusive depois de voltar ao lobby. Solo pausa com o depurador aberto;
+  desabilitadas. Exportar/Importar colisões usa arquivo JSON por mapa
+  (formato v2 no topo deste README); as edições vivem só na sessão
+  (voltar ao lobby e reentrar no mapa mantém) e NÃO persistem ao
+  recarregar — só voltam importando o arquivo exportado. Solo pausa
+  com o depurador aberto;
   em partida em rede a simulação continua enquanto o anfitrião edita. Linhas vindas do
   peer/importação são validadas (modo, limites de linhas/pontos/coordenadas)
   antes de aplicar/renderizar.
@@ -829,7 +924,8 @@ declarada, não tipo exato confirmado. Dano do tiro do dono: **100**
 
 **Palpite/adaptação nossa** (não é dado do original): escala de velocidade
 em px/s (com o 0,5× pedido) e multiplicador de corrida, intervalo dos
-golpes (0,9 s; o dano em si é fixo por tipo, do Logix.dll), reação
+golpes (duração do move por tipo, do Logix.dll — 0.7.7; conversão a
+12 frames/s é hipótese), reação
 automática a inimigo perto, tempo/raio de captura do pub (5 s), intervalo
 de 5 s entre recrutas no mesmo pub, vida/total das lojas e ritmo do saque
 dentro (20/s por saqueador; no original o dinheiro do prédio enche com o
