@@ -1,6 +1,6 @@
 # Torcidas RTS — variante multiplayer P2P LAN/Internet (engine_mp)
 
-**Versão 0.8.12b** — tarefas pendentes da auditoria do Logix
+**Versão 0.8.13** — tarefas pendentes da auditoria do Logix
 (Diego aprovou implementar na ordem de prioridade, 21 dez 2026;
 rodada 1 em `~/workspace/proactivity/logix_audit/ANALISE.md` §2/§6.1,
 rodada 2 em `~/workspace/proactivity/logix_dig_0810/ANALISE.md`),
@@ -9,14 +9,44 @@ número/regra já decifrado; regras de Diego intactas (chick só no
 bordel, polícia/riot não compráveis e NPC não selecionável,
 movimento a 0,5×, tela limpa, etc.).
 
+## 0.8.13 refeita (22 dez 2026 19:39–19:41, emotes HD + prévia + limite)
+- Emotes em HD (Diego): os 18 desenhos refeitos como arte própria
+  desenhada no build (build/emotes_hd.py), personagens do jogo em
+  balão, 480x384 (4x a exibição de 120x96), traço limpo sem
+  pixelado — os retratos originais eram pequenos demais para a
+  exibição grande na tela/chat. Quadro usa a mesma arte reduzida;
+  mesmos 18 ids.
+- Prévia maior do emote (Diego): passar o mouse (ou focar) mostra
+  o balão grande (240x192) com o nome antes de clicar; no vertical
+  do smartphone, apertar/segurar mostra a prévia sem enviar, e
+  toque/clique uma vez manda direto para a tela/chat.
+- Limite de emote (Diego): 1 a cada 3 segundos por jogador, no
+  envio e validado pelo anfitrião por remetente no MP, com aviso
+  discreto ao tentar antes.
+
+## 0.8.13 (22 dez 2026 19:34–19:35, aviso de entrada + música)
+- Aviso de entrada no chat geral (Diego): quando alguém entra na
+  página, linha discreta "👋 nome, torcedor membro da equipe,
+  entrou" (EN: "a supporter/member of … joined"). A presença do
+  contador passou a carregar nome do jogador + equipe do perfil.
+  Uma vez por aparelho: quem já estava (presença retained/linha
+  de base) não é novidade, heartbeat, 2ª aba do mesmo aparelho,
+  aba própria e reconexão curta (60 s) não repetem, e rajada de
+  entradas tem teto (6 avisos/10 s) para não inundar o chat.
+- Na tela Torcida, o rótulo "Nome do time" virou "Nome da
+  equipe" (EN: Team name).
+- Botãozinho 🎵/🔇 à esquerda do selo de versão liga/desliga só
+  a música do menu, sem desligar SFX (Diego); a mesma opção
+  ("Música do menu ligada") entrou em Opções, sincronizada com o
+  botão. Preferência persistida
+  (hooligans_mp_music_enabled); tooltip PT/EN.
+
 ## 0.8.12b (22 dez 2026 19:21–19:28, emotes + chat geral + logo Torcidas RTS)
 - Quadro de emotes (Diego, referência em balões de fala — só
   formato, nenhuma arte de terceiro): os emojis Unicode viraram
   artwork no estilo do jogo, personagens do jogo em balão
-  (data/hud/emote-<id>.png 120x96 gerado no build: retrato
-  original ifup* recortado + selo original do radial/emoticon
-  *icn; risada "HA!" e lágrimas desenhados, sem asset no
-  original). 18 emotes: líder cantando, hooligan rindo,
+  (data/hud/emote-<id>.png; arte refeita em HD na 0.8.13
+  refeita, ver acima). 18 emotes: líder cantando, hooligan rindo,
   supporter chorando, hooligan soco, hooligan tijolo, bulch
   furioso, rat com medo, raver dançando, supporter bêbado,
   polícia "preso!", riot "para!", biker de moto, biker

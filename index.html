@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Torcidas RTS — Multiplayer P2P LAN (Last Man Standing)</title>
-<link rel="stylesheet" href="style.css?v=0.8.12b">
+<link rel="stylesheet" href="style.css?v=0.8.13">
 <script>
 /* Fallback das imagens geradas, registrado antes de qualquer outro script:
    no alfa só-código (sem data/ gerado) as imagens do menu/HUD não existem;
@@ -39,7 +39,7 @@ document.addEventListener("error", function (e) {
         <img class="menuTitleImg" src="data/menu/title.png"
              alt="Torcidas RTS" data-fallback-hide>
         <p class="menuTitleFallback" hidden><span class="titleWhite">Torcidas</span> RTS</p>
-        <span class="titleBadges"><span class="titleVersion" title="Versão do Torcidas RTS">v0.8.12b</span><span class="titleOnline" id="onlineCount" role="status" title="Usuários com a página aberta agora (aproximado)">👥 1</span></span>
+        <span class="titleBadges"><button type="button" id="btnMusicToggle" class="titleMusic musicToggle" aria-pressed="true" title="Música do menu ligada — clique para desligar só a música" aria-label="Música do menu ligada — clique para desligar só a música">🎵</button><span class="titleVersion" title="Versão do Torcidas RTS">v0.8.13</span><span class="titleOnline" id="onlineCount" role="status" title="Usuários com a página aberta agora (aproximado)">👥 1</span></span>
       </div>
       <h1 class="srOnly">Torcidas RTS — Multiplayer P2P LAN</h1>
       <p class="sub">Variante separada do single-player · mapas multiplayer originais ·
@@ -131,7 +131,7 @@ document.addEventListener("error", function (e) {
                 </button>
               </div>
               <label>Nome do jogador <input id="inName" maxlength="24" value="Diego"></label>
-              <label>Nome do time <input id="inTeam" maxlength="24" value="Minha torcida"></label>
+              <label>Nome da equipe <input id="inTeam" maxlength="24" value="Minha torcida"></label>
               </div><div class="torcidaCol">
               <p class="pickLabel">Camisa da torcida (24 originais)</p>
               <div class="arrowRow">
@@ -390,6 +390,10 @@ document.addEventListener("error", function (e) {
                 <span class="status">Efeitos sonoros originais (vozes, luta, lojas, pubs) e
                   música só no menu inicial — partida sem música. Tecla M liga/desliga.</span>
               </div>
+              <label class="check">
+                <input type="checkbox" id="optMusic" checked>
+                Música do menu ligada
+              </label>
               <label>Volume dos SFX
                 <span class="row">
                   <input id="optVolume" type="range" min="0" max="100" step="1" value="90">
@@ -426,7 +430,7 @@ document.addEventListener("error", function (e) {
             <div class="card aboutCard">
               <div class="aboutHead">
                 <h2>Sobre</h2>
-                <span class="aboutVersion">versão 0.8.12b</span>
+                <span class="aboutVersion">versão 0.8.13</span>
               </div>
               <p class="aboutLead"><b>Torcidas RTS</b> — recriação de fã, por engenharia reversa da cópia
                  original de <b>Hooligans: Storm Over Europe</b> (2002) —
@@ -668,6 +672,8 @@ document.addEventListener("error", function (e) {
       <section class="hudPanel hudRight" aria-label="Mensagens e contadores">
         <div id="chatBox">
           <div id="emojiBoard" role="group" aria-label="Quadro de emotes"></div>
+          <div id="emotePreview" hidden><img id="emotePreviewImg" alt=""><span id="emotePreviewLabel"></span></div>
+          <div id="emoteCooldown" role="status" hidden></div>
           <div id="chatLog" aria-live="polite"></div>
           <input id="chatInput" maxlength="200" placeholder="Mensagem… (Enter envia, Esc fecha)" hidden>
         </div>
@@ -697,17 +703,17 @@ document.addEventListener("error", function (e) {
   </section>
 </main>
 
-<script src="data/maps.js?v=0.8.12b"></script>
-<script src="data/story.js?v=0.8.12b"></script>
-<script src="data/sprites.js?v=0.8.12b"></script>
-<script src="data/shirts.js?v=0.8.12b"></script>
-<script src="data/emblems.js?v=0.8.12b"></script>
-<script src="data/emblems_br.js?v=0.8.12b"></script>
-<script src="data/sounds.js?v=0.8.12b"></script>
-<script src="sim.js?v=0.8.12b"></script>
-<script src="audio.js?v=0.8.12b"></script>
-<script src="recolor.js?v=0.8.12b"></script>
-<script src="net.js?v=0.8.12b"></script>
-<script src="app.js?v=0.8.12b"></script>
+<script src="data/maps.js?v=0.8.13"></script>
+<script src="data/story.js?v=0.8.13"></script>
+<script src="data/sprites.js?v=0.8.13"></script>
+<script src="data/shirts.js?v=0.8.13"></script>
+<script src="data/emblems.js?v=0.8.13"></script>
+<script src="data/emblems_br.js?v=0.8.13"></script>
+<script src="data/sounds.js?v=0.8.13"></script>
+<script src="sim.js?v=0.8.13"></script>
+<script src="audio.js?v=0.8.13"></script>
+<script src="recolor.js?v=0.8.13"></script>
+<script src="net.js?v=0.8.13"></script>
+<script src="app.js?v=0.8.13"></script>
 </body>
 </html>

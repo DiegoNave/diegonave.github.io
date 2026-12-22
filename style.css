@@ -147,6 +147,7 @@ button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
   align-content:start;font-size:13px;overflow-wrap:anywhere;
   scrollbar-width:thin;scrollbar-color:#8f1218 rgba(0,0,0,.08)}
 #globalChatLog .gchatLine b{color:#8f1218}
+#globalChatLog .gchatJoin{color:#55585f;font-style:italic}
 .gchatNotice{margin:0;font-size:12px;font-weight:700;color:#8f1218}
 .gchatNotice[hidden]{display:none}
 .gchatRow{display:flex;gap:6px}
@@ -379,12 +380,12 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cur
   display:grid;gap:2px;align-content:start}
 #chatLog b{color:#ffb25e}
 /* quadro de emotes na área preta do HUD, ao lado de FRAGS/#UNITS
-   (Diego 22 dez 2026 19:18-19:21): grade clicável de balões com os
-   personagens do jogo; nome+emote aparece no #emojiToast, onde
-   ficavam as notificações (direita da tela) */
+   (Diego 22 dez 2026 19:18-19:21; arte HD 480x384 19:39): grade
+   clicável de balões com os personagens do jogo; nome+emote
+   aparece no #emojiToast, onde ficavam as notificações */
 #emojiBoard{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;flex:1;min-height:0;align-content:center}
 #emojiBoard button{background:transparent;border:0;border-radius:4px;cursor:pointer;padding:1px}
-#emojiBoard button img{display:block;width:100%;height:auto;image-rendering:pixelated}
+#emojiBoard button img{display:block;width:100%;height:auto}
 #emojiBoard button:hover{background:rgba(255,178,94,.22)}
 #emojiBoard button:active{transform:scale(1.18)}
 #chatLog{flex:none;max-height:44px}
@@ -393,7 +394,22 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cur
 #emojiToast[hidden]{display:none}
 #emojiToast .emojiLine{background:rgba(10,12,16,.82);border:1px solid #465364;border-radius:6px;
   color:#fff;font-weight:800;font-size:17px;padding:6px 12px}
-#emojiToast .emojiLine .emojiBig{width:120px;height:96px;vertical-align:-30px;margin-left:6px;image-rendering:pixelated}
+#emojiToast .emojiLine .emojiBig{width:120px;height:96px;vertical-align:-30px;margin-left:6px}
+/* prévia maior do emote (Diego 19:40): hover no PC, segurar no
+   toque vertical; toque/clique uma vez manda direto */
+#emotePreview{position:fixed;right:176px;bottom:196px;z-index:40;pointer-events:none;
+  background:rgba(10,12,16,.92);border:1px solid #ffb25e;border-radius:10px;
+  padding:8px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+#emotePreview[hidden]{display:none}
+#emotePreview img{display:block;width:240px;height:192px}
+#emotePreview span{display:block;color:#fff;font-weight:800;font-size:14px;margin-top:4px}
+#emoteCooldown{position:fixed;right:176px;bottom:196px;z-index:41;pointer-events:none;
+  background:rgba(10,12,16,.9);border:1px solid #465364;border-radius:8px;
+  color:#ffd9a8;font-weight:700;font-size:13px;padding:6px 10px}
+#emoteCooldown[hidden]{display:none}
+body[data-layout="vertical"] #emotePreview{right:12px;bottom:230px}
+body[data-layout="vertical"] #emotePreview img{width:min(240px,68vw);height:auto}
+body[data-layout="vertical"] #emoteCooldown{right:12px;bottom:230px}
 #chatInput{width:100%;margin-top:5px;background:#000;color:#fff;border-color:#8b98a8}
 .hudCounters{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start}
 .ledBox{background:#000;border:2px solid #465364;text-align:center;padding:2px}
@@ -1147,10 +1163,11 @@ body[data-layout="vertical"] #touchBar button[aria-pressed="true"]{
 /* 0.8.12 refeita (Diego 22 dez 19:00): contador de usuários
    (👥 N) ao lado do selo de versão, junto ao título. */
 .titleBadges{position:absolute;left:calc(100% + 8px);bottom:6%;display:flex;gap:6px;align-items:center}
+.titleMusic{padding:2px 8px;background:#111;color:#fff;border:2px solid #fff;border-radius:999px;font-size:13px;line-height:1.25;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.55)}
 .titleVersion,.titleOnline{padding:2px 8px;background:#111;color:#fff;border:2px solid #fff;border-radius:999px;font-size:13px;font-weight:900;letter-spacing:.04em;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.55);white-space:nowrap}
-@media (max-width:920px){.titleBadges{left:auto;right:2px;bottom:-4px}.titleVersion,.titleOnline{font-size:11px;padding:1px 6px}}
+@media (max-width:920px){.titleBadges{left:auto;right:2px;bottom:-4px}.titleVersion,.titleOnline,.titleMusic{font-size:11px;padding:1px 6px}}
 body[data-layout="vertical"] .titleBadges{left:auto;right:2px;bottom:-4px}
-body[data-layout="vertical"] .titleVersion,body[data-layout="vertical"] .titleOnline{font-size:11px;padding:1px 6px}
+body[data-layout="vertical"] .titleVersion,body[data-layout="vertical"] .titleOnline,body[data-layout="vertical"] .titleMusic{font-size:11px;padding:1px 6px}
 
 /* 1.0.8 prints Diego (celular vertical): entrar na sala sempre com
    feedback visível e Briga MP sem sobreposição. Causas: cartão da

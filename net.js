@@ -349,14 +349,16 @@
     "returnLobby", "leaveGame", "debugLines"]);
   /* Quadro de emotes do HUD (Diego 22 dez 2026 19:18-19:21):
      artwork no estilo do jogo, personagens do jogo em balão de fala
-     (data/hud/emote-<id>.png gerado no build dos retratos ifup* +
-     selos originais). Sincroniza pelo id do emote; lista fechada:
-     o anfitrião só retransmite emote daqui. */
+     (data/hud/emote-<id>.png HD 480x384, arte própria do build).
+     Sincroniza pelo id do emote; lista fechada: o anfitrião só
+     retransmite emote daqui. Limite (Diego 19:41): 1 emote a cada
+     3 s por jogador, validado aqui por remetente. */
   const EMOTES = ["lider-canto", "hool-risada", "supporter-choro",
     "hool-soco", "hool-tijolo", "bulch-furia", "rat-medo",
     "raver-danca", "supporter-bebado", "police-preso", "riot-para",
     "biker-moto", "biker-atropela", "chick-coracao", "suit-dinheiro",
     "lider-taca", "rat-arromba", "hool-molotov"];
+  const EMOTE_COOLDOWN_MS = 3000;
   function parseMsg(raw) {
     if (typeof raw !== "string" || raw.length > 262144) return null;
     let m;
@@ -389,6 +391,8 @@
         for (const [mapId, lines] of Object.entries(opts.debugLinesByMap))
           this.debugLinesByMap[String(mapId).slice(0, 32)] =
             SIM.validateDebugLines(lines);
+      this._now = opts.now || (() => Date.now());
+      this._emoteAt = new Map(); // playerId -> último emote (cooldown 3 s)
       this.seq = 1;
       const hp = this._addPlayer("host", opts.host || {}, true, false);
       hp.ready = true;
@@ -678,7 +682,11 @@
           this.onEvent(m);
         }
       } else if (msg.t === "emoji") {
-        if (EMOTES.includes(msg.emote)) {
+        const now = this._now();
+        if (EMOTES.includes(msg.emote) &&
+            now - (this._emoteAt.get(p.id) || -EMOTE_COOLDOWN_MS) >=
+              EMOTE_COOLDOWN_MS) {
+          this._emoteAt.set(p.id, now);
           const m = { t: "emoji", from: p.id, name: p.name, shirt: p.shirt,
             emblem: p.emblem, emote: msg.emote };
           this.broadcast(m);
@@ -2371,12 +2379,27 @@
   const ONLINE_WILDCARD = "hooligansrts/v1/online/+";
   const onlineTopic = tabId => "hooligansrts/v1/online/" + tabId;
   const ONLINE_HEARTBEAT_MS = 10000, ONLINE_EXPIRE_MS = 35000;
+  /* Aviso de entrada no chat geral (Diego, 22 dez 19:34): uma vez
+     por aparelho — presença retained na assinatura e os primeiros
+     segundos são linha de base (quem já estava não é novidade),
+     heartbeat/2ª aba/reconexão curta não repetem, e uma rajada de
+     entradas não inunda o chat (teto por janela). */
+  const ONLINE_JOIN_COOLDOWN_MS = 60000;
+  const ONLINE_JOIN_BASELINE_MS = 4000;
+  const ONLINE_JOIN_MAX = 6, ONLINE_JOIN_WINDOW_MS = 10000;
   class OnlineCounter {
     constructor(opts) {
       opts = opts || {};
       this.signaling = defaultSignaling(opts);
       this.onCount = opts.onCount || (() => {});
       this.onStatus = opts.onStatus || (() => {});
+      this.onJoin = opts.onJoin || (() => {});
+      this.info = typeof opts.info === "function" ? opts.info : null;
+      this.joinBaselineMs = opts.joinBaselineMs !== undefined
+        ? opts.joinBaselineMs : ONLINE_JOIN_BASELINE_MS;
+      this._startedAt = null;
+      this._knownDevices = new Map(); // aparelho -> última vez visto
+      this._joinNoticeAt = [];        // teto anti-rajada do aviso
       this.tabId = typeof opts.tabId === "string" &&
         /^[a-z0-9]{6,32}$/.test(opts.tabId) ? opts.tabId : randomId();
       this.deviceId = typeof opts.deviceId === "string" &&
@@ -2387,8 +2410,8 @@
       this.entries = new Map(); // tabId -> {deviceId, ts, seenAt, tsChangedAt}
       this.started = false; this._heartbeat = null; this._prune = null;
       this._lastCount = null;
-      this.signaling.onMessage = (topic, payload) =>
-        this._onMessage(topic, payload);
+      this.signaling.onMessage = (topic, payload, retain) =>
+        this._onMessage(topic, payload, retain);
       const prevBroker = this.signaling.onBrokerConnected;
       this.signaling.onBrokerConnected = url => {
         if (this.started) {
@@ -2420,20 +2443,36 @@
     }
     publish() {
       const now = this._now();
+      let name = "Jogador", team = "";
+      try {
+        const i = this.info ? this.info() : null;
+        if (i) { name = cleanName(i.name, "Jogador");
+                 team = cleanName(i.team, ""); }
+      } catch (e) {}
       this.entries.set(this.tabId, { deviceId: this.deviceId,
-        ts: now, seenAt: now, tsChangedAt: now });
+        name, team, ts: now, seenAt: now, tsChangedAt: now });
+      if (this.deviceId) this._knownDevices.set(this.deviceId, now);
       this.signaling.publish(onlineTopic(this.tabId),
         { t: "online", id: this.tabId,
-          deviceId: this.deviceId || undefined, ts: now }, true);
+          deviceId: this.deviceId || undefined, name, team,
+          ts: now }, true);
       this._emit();
     }
-    _onMessage(topic, payload) {
+    _onMessage(topic, payload, retain) {
       const m = /^hooligansrts\/v1\/online\/([a-z0-9]{6,32})$/
         .exec(topic || "");
       if (!m) return;
       const tabId = m[1];
       if (!payload) { // presença limpa: aba fechou
-        if (this.entries.delete(tabId)) this._emit();
+        const gone = this.entries.get(tabId);
+        if (this.entries.delete(tabId)) {
+          // saiu agora: voltar já já é reconexão curta, sem aviso
+          const key = (gone && gone.deviceId) || tabId;
+          const stillHere = [...this.entries.values()]
+            .some(e => (e.deviceId || "") === key);
+          if (!stillHere) this._knownDevices.set(key, this._now());
+          this._emit();
+        }
         return;
       }
       const msg = parseSignalJson(payload);
@@ -2447,13 +2486,41 @@
         /^[a-z0-9]{6,32}$/.test(msg.deviceId) ? msg.deviceId : null;
       const prev = this.entries.get(tabId);
       if (prev && msg.ts < prev.ts) return; // recado velho (outro broker)
-      this.entries.set(tabId, { deviceId, ts: msg.ts, seenAt: now,
+      const name = cleanName(msg.name, "Jogador");
+      const team = cleanName(msg.team, "");
+      const key = deviceId || tabId;
+      const alreadyHere = [...this.entries.entries()].some(([id, e]) =>
+        ((e.deviceId || id) === key) &&
+        now - e.seenAt <= this.expireMs &&
+        now - (e.tsChangedAt || e.seenAt) <= this.expireMs);
+      const lastKnown = this._knownDevices.get(key);
+      const recentlyKnown = lastKnown !== undefined &&
+        now - lastKnown < ONLINE_JOIN_COOLDOWN_MS;
+      const isOwn = tabId === this.tabId ||
+        !!(deviceId && deviceId === this.deviceId);
+      const baseline = !!retain || this._startedAt === null ||
+        now - this._startedAt < this.joinBaselineMs;
+      this.entries.set(tabId, { deviceId, name, team, ts: msg.ts,
+        seenAt: now,
         tsChangedAt: prev && prev.ts === msg.ts ? prev.tsChangedAt : now });
+      this._knownDevices.set(key, now);
+      for (const [k, t] of this._knownDevices)
+        if (now - t >= ONLINE_JOIN_COOLDOWN_MS &&
+            ![...this.entries.entries()]
+              .some(([id, e]) => (e.deviceId || id) === k))
+          this._knownDevices.delete(k);
       this._emit();
+      if (alreadyHere || recentlyKnown || isOwn || baseline) return;
+      this._joinNoticeAt = this._joinNoticeAt
+        .filter(t => now - t < ONLINE_JOIN_WINDOW_MS);
+      if (this._joinNoticeAt.length >= ONLINE_JOIN_MAX) return;
+      this._joinNoticeAt.push(now);
+      this.onJoin({ name, team, deviceId, tabId });
     }
     start() {
       if (this.started) return this.count();
       this.started = true;
+      this._startedAt = this._now();
       this.signaling.subscribe(ONLINE_WILDCARD);
       this.publish(); // 👥 1 já, mesmo antes do broker responder
       // broker fora não mata o contador: filhos retentam em
@@ -2600,7 +2667,7 @@
 
   const api = {
     encodeSignal, decodeSignal, parseMsg, cleanName, cleanShirt, cleanEmblem,
-    EMBLEM_COUNT, EMBLEM_RANDOM, EMOTES,
+    EMBLEM_COUNT, EMBLEM_RANDOM, EMOTES, EMOTE_COOLDOWN_MS,
     MQTT_BROKERS, normalizeRoomCode, generateRoomCode, roomTopics,
     mqttConnectPacket, mqttSubscribePacket, mqttPublishPacket, mqttDecode,
     MqttSignaling, MultiBrokerSignaling, RoomHost, RoomClient, RoomBrowser,
@@ -2608,6 +2675,8 @@
     GlobalChat, GLOBAL_CHAT_TOPIC, GLOBAL_CHAT_MAX_TEXT,
     GLOBAL_CHAT_RATE, GLOBAL_CHAT_WINDOW_MS,
     ONLINE_HEARTBEAT_MS, ONLINE_EXPIRE_MS,
+    ONLINE_JOIN_COOLDOWN_MS, ONLINE_JOIN_BASELINE_MS,
+    ONLINE_JOIN_MAX, ONLINE_JOIN_WINDOW_MS,
     ROOM_PRESENCE_WILDCARD, freshPresence, sanitizeRoomInfo,
     STUN_SERVERS, TURN_SERVERS, TURN_URLS, TURN_HOST, hmacSha1Base64, turnCredential,
     normalizeNetMode, iceServersForMode, iceServersFallback, cleanVersion,

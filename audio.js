@@ -279,6 +279,7 @@
       this._raveUnits = null;
       this._raveCam = null;
       this.menuMusicWanted = false; // menu/lobby quer música (0.8.1)
+      this.musicEnabled = true;     // preferência do jogador (0.8.13)
       this.menuMusicNode = null;    // nó em loop do audioloop, ou null
       this.lastByCat = {};
       this.lastById = {};
@@ -287,12 +288,15 @@
       try {
         this.muted = !!this.storage &&
           this.storage.getItem("hooligans_mp_sfx_muted") === "1";
+        this.musicEnabled = !this.storage ||
+          this.storage.getItem("hooligans_mp_music_enabled") !== "0";
         const savedVolume = this.storage &&
           this.storage.getItem("hooligans_mp_sfx_volume");
         if (savedVolume !== null && savedVolume !== undefined &&
             Number.isFinite(Number(savedVolume)))
           this.volume = Math.max(0, Math.min(1, Number(savedVolume)));
-      } catch (e) { this.muted = false; this.volume = 0.9; }
+      } catch (e) { this.muted = false; this.volume = 0.9;
+                    this.musicEnabled = true; }
     }
     has(id) { return Object.prototype.hasOwnProperty.call(this.sounds, id); }
     available(ids) { return (ids || []).filter(id => this.has(id) && !BANNED.includes(id)); }
@@ -581,6 +585,19 @@
        volume das Opções valem como nos SFX. Pedir antes do 1º gesto
        só registra a vontade: começa no unlock/decode, sem erro; pedir
        de novo já tocando não duplica nem reinicia. */
+    /* Liga/desliga SÓ a música do menu (Diego, 22 dez 19:35):
+       SFX, canto e rave intactos; preferência persistida. */
+    setMusicEnabled(on) {
+      this.musicEnabled = !!on;
+      try {
+        if (this.storage) this.storage.setItem(
+          "hooligans_mp_music_enabled", this.musicEnabled ? "1" : "0");
+      } catch (e) { /* preferência é opcional */ }
+      if (this.musicEnabled) this._startMenuMusic();
+      else this._stopMenuMusic();
+      return this.musicEnabled;
+    }
+    toggleMusicEnabled() { return this.setMusicEnabled(!this.musicEnabled); }
     setMenuMusic(on) {
       this.menuMusicWanted = !!on;
       if (this.menuMusicWanted) this._startMenuMusic();
@@ -588,7 +605,8 @@
       return this.menuMusicState();
     }
     _startMenuMusic() {
-      if (!this.menuMusicWanted || this.menuMusicNode) return false;
+      if (!this.menuMusicWanted || !this.musicEnabled ||
+          this.menuMusicNode) return false;
       if (!this.ctx || !this.master || !this.buffers[MENU_MUSIC_ID])
         return false; // sem gesto/decode ainda: unlock() chama de novo
       try {
@@ -616,7 +634,8 @@
     }
     menuMusicState() {
       const node = this.menuMusicNode;
-      return { wanted: this.menuMusicWanted, playing: !!node,
+      return { wanted: this.menuMusicWanted,
+               enabled: this.musicEnabled, playing: !!node,
                id: node ? node.id : null,
                loop: node ? !!node.src.loop : false,
                vol: node ? node.vol : 0 };

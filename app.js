@@ -90,7 +90,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.8.12b";
+const GAME_VERSION = "0.8.13";
 /* ---------------- idioma (Diego, 21 dez 2026 22:05-22:06) ----------------
    Seletor em Opções: português-BR e inglês original completos nos
    menus, briefings e avisos. Estrutura pronta para somar espanhol e
@@ -127,12 +127,19 @@ const I18N = {
     "Dinheiro inicial": "Starting money", "Jogadores (slots)": "Players (slots)",
     "Limite de score": "Score limit", "Limite de tempo": "Time limit",
     "Sem limite": "No limit", "Polícia neutra": "Neutral police",
-    "Nome do jogador": "Player name", "Nome do time": "Team name",
+    "Nome do jogador": "Player name", "Nome da equipe": "Team name",
+    "torcedor membro da": "a supporter/member of",
+    "entrou": "joined",
     "Jogador · camisa": "Player · shirt", "Torcida · emblema": "Firm · emblem",
     "Camisa da torcida (24 originais)": "Firm shirt (24 originals)",
     "Escudo/emblema da torcida (22 originais + 61 brasileiros)":
       "Firm crest/emblem (22 originals + 61 Brazilian)",
     "Volume dos SFX": "SFX volume",
+    "Música do menu ligada": "Menu music on",
+    "Música do menu ligada — clique para desligar só a música":
+      "Menu music on — click to turn off music only",
+    "Música do menu desligada — clique para ligar só a música":
+      "Menu music off — click to turn on music only",
     "Mostrar overlay de colisão ao entrar na partida (tecla C alterna)":
       "Show collision overlay when entering the match (C toggles)",
     "Abrir o depurador ao entrar na partida":
@@ -147,6 +154,8 @@ const I18N = {
       "Global chat: everyone online, live, no history.",
     "Calma: no máximo 3 mensagens por segundo.":
       "Easy: at most 3 messages per second.",
+    "Espera um pouquinho: 1 emote a cada 3 segundos.":
+      "Hold on: 1 emote every 3 seconds.",
     "Sem conexão com o chat agora — tenta de novo já já.":
       "No chat connection right now — try again in a moment.",
     "Procurando salas abertas…": "Looking for open rooms…",
@@ -179,7 +188,7 @@ const I18N = {
     "Missão anterior": "Previous mission", "Próxima missão": "Next mission",
     "Funções do menu": "Menu functions", "Rede:": "Network:",
     "Rede da partida": "Match network", "Modo multiplayer": "Multiplayer mode",
-    "versão 0.8.12b": "version 0.8.12b",
+    "versão 0.8.13": "version 0.8.13",
     "Variante separada do single-player · mapas multiplayer originais ·":
       "Separate from the single-player · original multiplayer maps ·",
     "Last Man Standing · cada jogador com seu grupo e a cor da torcida na camisa.":
@@ -1233,7 +1242,8 @@ const i18nOriginalAttr = new WeakMap();
 /* chat e nomes de jogador/time/emblema não traduzem (nome próprio);
    as etiquetas da lista de jogadores traduzem — por isso playerList/
    clientPlayers saíram do skip e só nome/emblema levam data-i18n-skip. */
-const I18N_SKIP_IDS = new Set(["chatLog", "emojiBoard", "emojiToast", "globalChatLog",
+const I18N_SKIP_IDS = new Set(["chatLog", "emojiBoard", "emojiToast", "emotePreview",
+  "emoteCooldown", "globalChatLog",
   "profilePlayerPreview", "profileTeamPreview", "inName", "inTeam",
   "offerCode", "answerCode", "joinOffer", "joinAnswer", "debugJson",
   "emblemName", "emblemCatName"]);
@@ -1332,6 +1342,7 @@ function applyLanguage(lang, opts) {
   try { if (typeof renderStory === "function") renderStory(); } catch (e) {}
   try { if (typeof renderOptions === "function") renderOptions(); } catch (e) {}
   try { if (typeof renderSfxButtons === "function") renderSfxButtons(); } catch (e) {}
+  try { if (typeof renderMusicButtons === "function") renderMusicButtons(); } catch (e) {}
   try { if (typeof buildMapGrid === "function") buildMapGrid(); } catch (e) {}
   try { if (typeof buildShirtGrid === "function") buildShirtGrid(); } catch (e) {}
   try { if (typeof buildEmblemGrid === "function") buildEmblemGrid(); } catch (e) {}
@@ -1458,9 +1469,33 @@ function renderSfxButtons() {
       : sfx.muted ? "🔇 SFX desligado" : "🔊 SFX ligado";
   });
 }
+/* Botãozinho de música ao lado da versão + Opções, sincronizados
+   (Diego, 22 dez 19:35): liga/desliga só a música do menu. */
+function renderMusicButtons() {
+  const on = !!sfx.musicEnabled;
+  document.querySelectorAll(".musicToggle").forEach(b => {
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = on ? "🎵" : "🔇";
+    b.title = trText(on
+      ? "Música do menu ligada — clique para desligar só a música"
+      : "Música do menu desligada — clique para ligar só a música");
+    b.setAttribute("aria-label", b.title);
+  });
+  const opt = $("optMusic");
+  if (opt) opt.checked = on;
+}
+function setMusicEnabled(on) {
+  unlockAudio();
+  sfx.setMusicEnabled(on);
+  renderMusicButtons();
+}
 function unlockAudio() { sfx.unlock(); }
 window.addEventListener("pointerdown", unlockAudio);
 window.addEventListener("keydown", unlockAudio);
+document.querySelectorAll(".musicToggle").forEach(b => b.onclick = () => {
+  setMusicEnabled(!sfx.musicEnabled);
+  if (!sfx.muted) sfx.uiClick(); // SFX continua: clique audível
+});
 document.querySelectorAll(".sfxToggle").forEach(b => b.onclick = () => {
   unlockAudio();
   sfx.toggleMuted();
@@ -1997,6 +2032,7 @@ applyLayout();
    sem música de fundo) e toggles reais de entrada na partida. */
 function renderOptions() {
   renderSfxButtons();
+  renderMusicButtons();
   const pct = Math.round(sfx.volume * 100);
   $("optVolume").value = String(pct);
   $("optVolumeValue").textContent = pct + "%";
@@ -2012,6 +2048,13 @@ function renderOptions() {
     syncSelectLabel("optLanguage");
   }
 }
+if ($("optMusic")) $("optMusic").addEventListener("change", () => {
+  setMusicEnabled(!!$("optMusic").checked);
+  $("optionsStatus").textContent = sfx.musicEnabled
+    ? "Música do menu ligada (salvo). SFX intactos."
+    : "Música do menu desligada (salvo). SFX intactos.";
+  if (!sfx.muted) sfx.uiClick();
+});
 $("optVolume").addEventListener("input", () => {
   unlockAudio();
   sfx.setVolume(Number($("optVolume").value) / 100);
@@ -2232,8 +2275,8 @@ function chatLine(name, shirt, text, emblem) {
 /* Quadro de emotes (Diego 22 dez 2026 19:18-19:21): a área preta
    do HUD ao lado de FRAGS/#UNITS vira grade de emotes em balão de
    fala, artwork no estilo do jogo com os personagens do jogo
-   (data/hud/emote-<id>.png, gerado no build dos retratos ifup* +
-   selos originais; a referência dele era só o formato em balões).
+   (data/hud/emote-<id>.png HD 480x384, arte própria do build;
+   a referência dele era só o formato em balões).
    Apertar manda o emote para a tela com o nome do jogador, onde
    ficavam as notificações (direita); no MP sincroniza pelo id
    (anfitrião valida na lista fechada e retransmite), no
@@ -2282,11 +2325,43 @@ function showEmojiToast(name, emote) {
     if (!emojiLines.length) box.hidden = true;
   }, 3500);
 }
+let lastEmoteSentAt = -Infinity, emoteCooldownTimer = 0;
+function emoteCooldownNotice() {
+  const box = $("emoteCooldown");
+  if (!box) return;
+  box.textContent = trText("Espera um pouquinho: 1 emote a cada 3 segundos.");
+  box.hidden = false;
+  clearTimeout(emoteCooldownTimer);
+  emoteCooldownTimer = setTimeout(() => { box.hidden = true; }, 1600);
+}
 function sendEmoji(emote) {
+  // limite (Diego 19:41): 1 emote a cada 3 s por jogador; o
+  // anfitrião valida o mesmo por remetente no MP (net.js)
+  const now = Date.now();
+  const wait = (NET.EMOTE_COOLDOWN_MS || 3000) - (now - lastEmoteSentAt);
+  if (wait > 0) { emoteCooldownNotice(); return; }
+  lastEmoteSentAt = now;
   sfx.chat();
   if (host && mode !== "client") host.hostEmoji(emote);
   else if (client) client.emoji(emote);
   else showEmojiToast(profile().name, emote);
+}
+/* Prévia maior do emote (Diego 19:40): passar o mouse (ou focar)
+   mostra o balão grande com o nome, como o hover do valor da loja;
+   no vertical do smartphone, apertar/segurar mostra a prévia e
+   NÃO envia — toque/clique uma vez manda direto. */
+function showEmotePreview(emote) {
+  const box = $("emotePreview"), img = $("emotePreviewImg"),
+        label = $("emotePreviewLabel");
+  if (!box || !img || !label) return;
+  img.src = "data/hud/emote-" + emote + ".png";
+  img.alt = EMOTE_LABELS[emote] || emote;
+  label.textContent = EMOTE_LABELS[emote] || emote;
+  box.hidden = false;
+}
+function hideEmotePreview() {
+  const box = $("emotePreview");
+  if (box) box.hidden = true;
 }
 (function buildEmojiBoard() {
   const board = $("emojiBoard");
@@ -2301,7 +2376,33 @@ function sendEmoji(emote) {
     b.appendChild(img);
     b.title = EMOTE_LABELS[emote] || emote;
     b.setAttribute("aria-label", EMOTE_LABELS[emote] || emote);
-    b.onclick = () => sendEmoji(emote);
+    let holdTimer = 0, holdShown = false;
+    b.addEventListener("mouseenter", () => showEmotePreview(emote));
+    b.addEventListener("mouseleave", hideEmotePreview);
+    b.addEventListener("focus", () => showEmotePreview(emote));
+    b.addEventListener("blur", hideEmotePreview);
+    b.addEventListener("pointerdown", ev => {
+      if (ev.pointerType === "mouse") return; // mouse: hover já mostra
+      holdShown = false;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        holdShown = true;
+        showEmotePreview(emote);
+      }, 350);
+    });
+    const endHold = () => {
+      clearTimeout(holdTimer);
+      if (holdShown) hideEmotePreview();
+    };
+    b.addEventListener("pointerup", endHold);
+    b.addEventListener("pointercancel", endHold);
+    b.addEventListener("pointerleave", () => clearTimeout(holdTimer));
+    b.addEventListener("contextmenu", ev => ev.preventDefault());
+    b.onclick = () => {
+      if (holdShown) { holdShown = false; return; } // segurar só prévia
+      hideEmotePreview();
+      sendEmoji(emote);
+    };
     board.appendChild(b);
   }
 })();
@@ -2709,7 +2810,10 @@ function startOnlineCounter() {
   if (onlineCounter || !NET.OnlineCounter) return;
   try {
     onlineCounter = new NET.OnlineCounter({
-      deviceId: deviceId(), onCount: renderOnlineCount });
+      deviceId: deviceId(), onCount: renderOnlineCount,
+      info: () => { const p = profile();
+                    return { name: p.name, team: p.team }; },
+      onJoin: m => appendGlobalChatJoin(m.name, m.team) });
     renderOnlineCount(onlineCounter.start());
   } catch (e) { onlineCounter = null; renderOnlineCount(1); }
 }
@@ -2757,6 +2861,22 @@ function appendGlobalChat(name, team, text) {
   const who = document.createElement("b");
   who.textContent = team ? name + " · " + team : name;
   div.append(who, document.createTextNode(": " + text));
+  log.appendChild(div);
+  while (log.children.length > GLOBAL_CHAT_MAX_LINES)
+    log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+/* Aviso de entrada (Diego, 22 dez 19:34): linha discreta no chat
+   geral — nome, torcedor membro da equipe, entrou. Uma vez por
+   aparelho (net.js cuida de heartbeat/reconexão/rajada). */
+function appendGlobalChatJoin(name, team) {
+  const log = $("globalChatLog");
+  if (!log) return;
+  const div = document.createElement("div");
+  div.className = "gchatLine gchatJoin";
+  div.textContent = "👋 " + name + (team
+    ? ", " + trText("torcedor membro da") + " " + team + ", "
+    : " ") + trText("entrou");
   log.appendChild(div);
   while (log.children.length > GLOBAL_CHAT_MAX_LINES)
     log.firstChild.remove();
