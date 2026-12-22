@@ -72,7 +72,13 @@ document.addEventListener("error", function (e) {
            histórico, pelo mesmo canal MQTT da presença. -->
       <section id="globalChat" aria-label="Chat geral">
         <h2>Chat geral</h2>
-        <div id="globalChatLog" aria-live="polite"></div>
+        <div class="gchatMain">
+          <div id="globalChatLog" aria-live="polite"></div>
+          <aside class="gchatPlayers" aria-label="Jogadores online">
+            <h3>Online</h3>
+            <ul id="globalChatPlayers" aria-label="Jogadores online"></ul>
+          </aside>
+        </div>
         <p id="globalChatNotice" class="gchatNotice" role="status" hidden></p>
         <div class="gchatRow">
           <input id="globalChatInput" maxlength="140"

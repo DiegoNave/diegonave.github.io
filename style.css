@@ -143,11 +143,28 @@ button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
   padding:10px 12px;color:#1b1b1e}
 #globalChat h2{margin:0;font-size:15px;letter-spacing:.06em;
   text-transform:uppercase;border-bottom:3px solid #b5121b;padding-bottom:4px}
-#globalChatLog{flex:1;min-height:0;overflow-y:auto;display:grid;gap:3px;
+/* mensagens à esquerda e nomes online à direita (Diego, 22 dez
+   20:43, print): a lista rola sozinha quando há muita gente, sem
+   empurrar o campo de mensagem nem os botões do menu */
+.gchatMain{flex:1;min-height:0;display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(76px,104px);gap:8px}
+#globalChatLog{min-height:0;overflow-y:auto;display:grid;gap:3px;
   align-content:start;font-size:13px;overflow-wrap:anywhere;
   scrollbar-width:thin;scrollbar-color:#8f1218 rgba(0,0,0,.08)}
 #globalChatLog .gchatLine b{color:#8f1218}
 #globalChatLog .gchatJoin{color:#55585f;font-style:italic}
+.gchatPlayers{min-height:0;display:flex;flex-direction:column;
+  border-left:3px solid #b5121b;padding-left:8px}
+.gchatPlayers h3{margin:0 0 4px;font-size:11px;letter-spacing:.06em;
+  text-transform:uppercase;color:#8f1218}
+#globalChatPlayers{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;
+  list-style:none;margin:0;padding:0;display:grid;gap:2px;
+  align-content:start;font-size:12.5px;
+  scrollbar-width:thin;scrollbar-color:#8f1218 rgba(0,0,0,.08)}
+#globalChatPlayers li{white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;line-height:1.35}
+#globalChatPlayers li.gchatPlayerSelf{font-weight:800;color:#8f1218}
 .gchatNotice{margin:0;font-size:12px;font-weight:700;color:#8f1218}
 .gchatNotice[hidden]{display:none}
 .gchatRow{display:flex;gap:6px}
@@ -635,6 +652,10 @@ body[data-layout="vertical"] #globalChat{flex:none;height:19dvh;min-height:104px
   padding:7px 9px;gap:4px}
 body[data-layout="vertical"] #globalChat h2{font-size:12.5px;padding-bottom:2px}
 body[data-layout="vertical"] #globalChatLog{font-size:12px}
+body[data-layout="vertical"] .gchatMain{
+  grid-template-columns:minmax(0,1fr) minmax(68px,92px);gap:6px}
+body[data-layout="vertical"] .gchatPlayers{padding-left:6px}
+body[data-layout="vertical"] #globalChatPlayers{font-size:11.5px}
 body[data-layout="vertical"] .gchatHint{display:none}
 body[data-layout="vertical"] .gchatRow input{padding:6px;font-size:12.5px}
 body[data-layout="vertical"] .gchatRow button{padding:6px 10px}

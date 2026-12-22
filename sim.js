@@ -490,11 +490,14 @@
     (u.insideService !== null && u.insideService !== undefined) ||
     (u.insideCar !== null && u.insideCar !== undefined) ||
     (u.insideVan !== null && u.insideVan !== undefined);
-  /* Veículos/container (Diego, 18 dez 2026): HLTCar original vira
-     transporte pilotável tipo barco do Age of Empires — entrar com
-     unidades, dirigir, desembarcar. Capacidade 5, velocidade e vida
-     são palpites declarados. Container Move840 é HLTPushableThing:
-     só o bulch empurra (memória de Diego + classe Pushable). */
+  /* Veículos/container: o Manta já foi transporte pilotável, mas
+     Diego desativou a mecânica do automóvel por enquanto (22 dez
+     2026 20:44): carro vira cenário como os outros, sem entrar,
+     dirigir ou atropelar; visual, colisão do mapa e dano/quebra
+     continuam. A trava única abaixo religa tudo depois, se ele
+     pedir. Container Move840 é HLTPushableThing: só o bulch
+     empurra (memória de Diego + classe Pushable). */
+  const CAR_DRIVING_ENABLED = false;
   const CAR_CAPACITY = 5, CAR_SPEED = 150, CAR_HP = 300, PUSH_SPEED = 26 * 1.15; // push +15% junto (Diego 22 dez)
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -2247,6 +2250,10 @@
         .forEach((u, k) => { leaveTurret(st, u); u.order = { t: "attackCar", car: car.idx, slot: k, run: !!cmd.run }; u.path = []; u.repath = 0; });
       return { ok: true };
     }
+    if (!CAR_DRIVING_ENABLED &&
+        (cmd.t === "enterCar" || cmd.t === "driveCar"))
+      return { ok: false,
+        error: "carro é só cenário por enquanto — não dá para entrar/dirigir" };
     if (cmd.t === "driveCar") {
       const car = st.cars[cmd.car];
       if (!car || car.hp <= 0) return { ok: false, error: "carro inválido/quebrado" };
@@ -3780,6 +3787,7 @@
       return;
     }
     if (u.order && u.order.t === "enterCar") {
+      if (!CAR_DRIVING_ENABLED) { u.order = null; u.state = "idle"; return; }
       const car = st.cars[u.order.car];
       if (!car || car.hp <= 0) { u.order = null; u.state = "idle"; return; }
       if (dist2(u.x, u.y, car.x, car.y) <= 46) {
@@ -5529,8 +5537,10 @@
       }
       // sem captura por área: conversão só entrando (Diego)
     }
-    // carros pilotados seguem o caminho; passageiros vão junto
+    // carros pilotados seguem o caminho; passageiros vão junto.
+    // Desativado por enquanto (Diego 20:44): Manta é cenário parado.
     for (const car of st.cars) {
+      if (!CAR_DRIVING_ENABLED) { car.dest = null; car.path = []; continue; }
       if (!car.dest || car.hp <= 0) continue;
       if (!car.path.length)
         car.path = st.nav.findPath(car.x, car.y, car.dest[0], car.dest[1]);
@@ -5755,7 +5765,7 @@
     turretPickupCool, turretThrowCool, brickThrowCool, attackerFactor, hurtAmounts, restoreUnit,
     BRICK_SHOP_DMG, BRICK_PILE_NEAR, BRICK_CAPACITY, BRICK_COLLECT_RADIUS,
     BUILDING_STATS, PILL_COST, DOPE_DOSE, DOPE_DECAY, DOPE_OVERDOSE, dopeFactor, addDope,
-    RESTORE_COST, RESTORE_STAM, FLIRT_S, FLIRT_RANGE, FLIRT_MAX_TARGETS, flirtMaxTargets, CAR_CAPACITY, CAR_SPEED, CAR_HP, PUSH_SPEED,
+    RESTORE_COST, RESTORE_STAM, FLIRT_S, FLIRT_RANGE, FLIRT_MAX_TARGETS, flirtMaxTargets, CAR_DRIVING_ENABLED, CAR_CAPACITY, CAR_SPEED, CAR_HP, PUSH_SPEED,
     WEAPONS, AMMO_PER_BULLET, ammoReloadCost, WEAPON_RANGE, GUN_COOL, EXP_COOL, EXP_RADIUS_PX,
     OWNER_SHOT_DMG, OWNER_COOL, WEAPON_SHOP_HP, WEAPON_SHOP_LOOT, SHOP_HP, SHOP_ARMOR, WEAPON_SHOP_ARMOR, SHOP_HIT,
     PROTECT_RADIUS, PROTECT_REACT_S, CHANT_RADIUS, CHANT_LOYALTY_RATE, LOYALTY_START,

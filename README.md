@@ -9,6 +9,25 @@ número/regra já decifrado; regras de Diego intactas (chick só no
 bordel, polícia/riot não compráveis e NPC não selecionável,
 movimento a 0,5×, tela limpa, etc.).
 
+## 0.8.13 refeita (22 dez 2026 20:43–20:44, jogadores online + carro cenário)
+- Lista de nomes online à direita das mensagens do chat geral
+  (Diego, print), com scroll próprio para ver os outros quando
+  forem muitos. Mesma presença MQTT do contador 👥: um nome por
+  aparelho (duas abas do mesmo navegador não duplicam), quem está
+  vendo aparece primeiro com "(você)", entrada/saída/troca de
+  nome atualizam ao vivo e presença expirada (35 s sem heartbeat)
+  some da lista. Equipe no title do nome; horizontal e vertical
+  respeitando a diagramação; PT/EN ("Jogadores online"/"Players
+  online", "(você)"/"(you)"), nome próprio sem tradução.
+- Automóvel desativado por enquanto (Diego 20:44): o Manta bronze
+  vira cenário como os outros carros — sem selecionar para
+  dirigir, entrar, radial entrar/sair, botão/tecla de sair,
+  dirigir ou atropelar. Visual (inclusive sprite quebrado),
+  colisão do mapa e dano/quebra do carro continuam. Trava única
+  `CAR_DRIVING_ENABLED=false` no sim.js (interface lê a mesma),
+  comandos enterCar/driveCar recusados na simulação; religar
+  depois é trocar a trava, se ele pedir.
+
 ## 0.8.13 refeita (22 dez 2026 19:39–19:41, emotes HD + prévia + limite)
 - Emotes em HD (Diego): os 18 desenhos refeitos como arte própria
   desenhada no build (build/emotes_hd.py), personagens do jogo em

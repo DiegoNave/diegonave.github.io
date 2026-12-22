@@ -91,6 +91,11 @@ let ready = false;
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
 const GAME_VERSION = "0.8.13";
+/* Automóvel desativado por enquanto (Diego, 22 dez 2026 20:44):
+   Manta vira cenário como os outros carros — sem selecionar para
+   dirigir, entrar, radial entrar/sair, botão/tecla de sair ou
+   atropelar. Visual e colisão continuam; a trava mora no sim.js. */
+const CAR_DRIVING_ENABLED = !!(SIM && SIM.CAR_DRIVING_ENABLED);
 /* ---------------- idioma (Diego, 21 dez 2026 22:05-22:06) ----------------
    Seletor em Opções: português-BR e inglês original completos nos
    menus, briefings e avisos. Estrutura pronta para somar espanhol e
@@ -148,6 +153,8 @@ const I18N = {
     "Usuários com a página aberta agora (aproximado)":
       "Users with the page open right now (approximate)",
     "Chat geral": "Global chat",
+    "Jogadores online": "Players online",
+    "você": "you",
     "Mensagem para todo mundo…": "Message everyone…",
     "Enviar": "Send",
     "Chat geral: todo mundo online, ao vivo, sem histórico.":
@@ -1038,6 +1045,8 @@ const I18N = {
     "já está com saúde cheia": "already at full health",
     "dinheiro insuficiente: restaurar custa €": "not enough money: restore costs €",
     "carro inválido/quebrado": "invalid/broken car",
+    "carro é só cenário por enquanto — não dá para entrar/dirigir":
+      "the car is scenery only for now — you can't get in or drive it",
     "coloque suas unidades dentro do carro primeiro (direito no carro)":
       "put your units inside the car first (right-click the car)",
     "supporter não é controlado diretamente — ele segue o líder":
@@ -1243,7 +1252,7 @@ const i18nOriginalAttr = new WeakMap();
    as etiquetas da lista de jogadores traduzem — por isso playerList/
    clientPlayers saíram do skip e só nome/emblema levam data-i18n-skip. */
 const I18N_SKIP_IDS = new Set(["chatLog", "emojiBoard", "emojiToast", "emotePreview",
-  "emoteCooldown", "globalChatLog",
+  "emoteCooldown", "globalChatLog", "globalChatPlayers",
   "profilePlayerPreview", "profileTeamPreview", "inName", "inTeam",
   "offerCode", "answerCode", "joinOffer", "joinAnswer", "debugJson",
   "emblemName", "emblemCatName"]);
@@ -1350,6 +1359,8 @@ function applyLanguage(lang, opts) {
   try { if (typeof updateProfilePreview === "function") updateProfilePreview(); } catch (e) {}
   try { if (typeof renderHostLobby === "function") renderHostLobby(); } catch (e) {}
   try { if (typeof renderClientLobby === "function") renderClientLobby(); } catch (e) {}
+  try { if (typeof renderOnlinePlayers === "function")
+    renderOnlinePlayers(); } catch (e) {}
   if (typeof document !== "undefined") translateDom(document.body);
   startI18nObserver();
   return currentLang;
@@ -1680,6 +1691,9 @@ function buildEmblemGrid() {
 function syncProfile() {
   if (host) { host.setHostProfile(profile()); renderHostLobby(); }
   if (client && client.yourId) client.setProfile(profile());
+  // nome/equipe novo aparece já na lista online do chat geral,
+  // sem esperar o próximo heartbeat da presença
+  if (onlineCounter) onlineCounter.publish();
 }
 $("inName").addEventListener("change", syncProfile);
 $("inTeam").addEventListener("change", syncProfile);
@@ -2806,16 +2820,46 @@ function renderOnlineCount(n) {
   el.textContent = "👥 " + Math.max(1, n | 0);
   el.title = trText("Usuários com a página aberta agora (aproximado)");
 }
+/* Lista de nomes online à direita do chat geral (Diego, 22 dez
+   20:43, print): mesma presença do contador, um nome por aparelho,
+   com scroll próprio quando há muita gente. Nome/equipe são nome
+   próprio — montados com textContent, fora da tradução; só o
+   "(você)" e o rótulo traduzem. */
+let lastOnlinePlayers = null;
+function renderOnlinePlayers(players) {
+  if (Array.isArray(players)) lastOnlinePlayers = players;
+  const list = $("globalChatPlayers");
+  if (!list) return;
+  let rows = lastOnlinePlayers;
+  if (!rows || !rows.length) {
+    const p = profile();
+    rows = [{ name: p.name, team: p.team, isSelf: true }];
+  }
+  list.innerHTML = "";
+  for (const player of rows) {
+    const li = document.createElement("li");
+    if (player.isSelf) li.className = "gchatPlayerSelf";
+    li.textContent = player.name + (player.isSelf
+      ? " (" + trText("você") + ")" : "");
+    li.title = player.team
+      ? player.name + " · " + player.team : player.name;
+    list.appendChild(li);
+  }
+}
 function startOnlineCounter() {
   if (onlineCounter || !NET.OnlineCounter) return;
   try {
     onlineCounter = new NET.OnlineCounter({
       deviceId: deviceId(), onCount: renderOnlineCount,
+      onPlayers: renderOnlinePlayers,
       info: () => { const p = profile();
                     return { name: p.name, team: p.team }; },
       onJoin: m => appendGlobalChatJoin(m.name, m.team) });
     renderOnlineCount(onlineCounter.start());
-  } catch (e) { onlineCounter = null; renderOnlineCount(1); }
+    renderOnlinePlayers(onlineCounter.players());
+  } catch (e) {
+    onlineCounter = null; renderOnlineCount(1); renderOnlinePlayers();
+  }
 }
 if (typeof window !== "undefined" && window.addEventListener) {
   // fechar/recarregar limpa a presença na hora (sem fantasma);
@@ -5643,8 +5687,9 @@ function draw() {
             const cdir = ((d[2] | 0) % 8 + 8) % 8;
             layers = [(d[4] <= 0 && p.DT ? p.DT : p.D)[cdir]];
           }
-          if (p.t === "car") dynLabel = "🚗" + (d[5] ? " ×" + d[5] : "") +
-            (game.selCar === idx ? " · direito dirige · E sai" : "");
+          if (p.t === "car" && CAR_DRIVING_ENABLED)
+            dynLabel = "🚗" + (d[5] ? " ×" + d[5] : "") +
+              (game.selCar === idx ? " · direito dirige · E sai" : "");
           /* 0.8.7 (Diego): sem rótulo "bulch empurra" sobre o container */
           // 0.8.9 (Diego): van sem rótulo de presos/vida (tela
           // limpa); só "destrua a van / para libertar unidade"
@@ -6427,6 +6472,7 @@ function openChantRadial(unitIds, sx, sy) {
    os botoezinhos originais de entrar (entr.bmp) e sair
    (exit.bmp, carro com seta para baixo), como no original. */
 function carAtPoint(wx, wy) {
+  if (!CAR_DRIVING_ENABLED) return null; // cenário: sem alvo de carro
   const list = game.snap && game.snap.cars;
   if (!list) return null;
   let best = null, bd = 70;
@@ -6437,6 +6483,7 @@ function carAtPoint(wx, wy) {
   return best;
 }
 function openCarRadial(carIdx, unitIds, sx, sy) {
+  if (!CAR_DRIVING_ENABLED) { closeShopRadial(); return null; }
   const menu = $("radialMenu");
   const mine = viewUnits().filter(u => u.owner === myId && !u.dead);
   let ids = unitIds.filter(id => mine.some(u => u.id === id));
@@ -6510,6 +6557,7 @@ function chooseRadial(action) {
     return true;
   }
   if (game.radial.kind === "car") {
+    if (!CAR_DRIVING_ENABLED) { closeShopRadial(); return false; }
     if (action !== "enterCar" && action !== "exitCar") return false;
     if (action === "enterCar" && !game.radial.canEnter) return false;
     if (action === "exitCar" && !game.radial.canExit) return false;
@@ -6624,7 +6672,8 @@ function orderAt(p, run, immediate) {
     });
     return best;
   };
-  const carAt = dynAt("car"), pushAt = dynAt("push");
+  const carAt = CAR_DRIVING_ENABLED ? dynAt("car") : null;
+  const pushAt = dynAt("push");
   if (game.pushPending !== null && game.pushPending !== undefined) {
     sendCommand({ t: "push", units: sel, push: game.pushPending, x: wx, y: wy });
     game.pushPending = null;
@@ -6660,7 +6709,8 @@ function orderAt(p, run, immediate) {
     feed("🚗 Entrando no carro (cabem 5). Esquerdo no carro seleciona; direito no chão dirige; E desembarca.");
     return;
   }
-  if (game.selCar !== null && game.selCar !== undefined && !sel.length) {
+  if (CAR_DRIVING_ENABLED && game.selCar !== null &&
+      game.selCar !== undefined && !sel.length) {
     sendCommand({ t: "driveCar", car: game.selCar, x: wx, y: wy });
     return;
   }
@@ -6789,8 +6839,10 @@ cv.addEventListener("mouseup", e => {
           sendCommand({ t: "move", units: pending.units,
                         x: pending.x, y: pending.y, run: false });
         else if (pending.car !== undefined) {
-          sendCommand({ t: "enterCar", units: pending.units, car: pending.car });
-          game.selCar = pending.car;
+          if (CAR_DRIVING_ENABLED) {
+            sendCommand({ t: "enterCar", units: pending.units, car: pending.car });
+            game.selCar = pending.car;
+          }
         }
         else if (pending.pub !== undefined) {
           const snapPub = game.snap && game.snap.pubs
@@ -6849,7 +6901,8 @@ cv.addEventListener("mouseup", e => {
       game.sel.add(mine.id);
       game.selPub = game.selShop = game.selWeapon = null;
     } else {
-      const carList = game.snap && game.snap.cars ? game.snap.cars : [];
+      const carList = CAR_DRIVING_ENABLED && game.snap && game.snap.cars
+        ? game.snap.cars : [];
       let carSel = null, carBd = 70;
       carList.forEach((d, i) => {
         const dd = Math.hypot(d[0] - wx, (d[1] - wy) * 2);
@@ -7004,6 +7057,7 @@ if ($("btnTouchRave")) $("btnTouchRave").onclick = () => {
   sfx.uiClick();
 };
 if ($("btnTouchExitCar")) $("btnTouchExitCar").onclick = () => {
+  if (!CAR_DRIVING_ENABLED) return;
   const inside = viewUnits().filter(u => game.sel.has(u.id) &&
     u.insideCar !== null && u.insideCar !== undefined);
   if (inside.length) sendCommand({ t: "exitCar", units: inside.map(u => u.id) });
@@ -7158,7 +7212,7 @@ function updateSelInfo(units) {
   // sair no celular (so tecla E no PC) — botao touch Sair do
   // carro aparece com unidade selecionada dentro do carro
   const exitCarBtn = $("btnTouchExitCar");
-  if (exitCarBtn) exitCarBtn.hidden =
+  if (exitCarBtn) exitCarBtn.hidden = !CAR_DRIVING_ENABLED ||
     !sel.some(u => u.insideCar !== null && u.insideCar !== undefined);
   const inside = sel.filter(u => u.insideShop !== null || u.insideLootWeapon !== null).length;
   const insideW = sel.filter(u => u.insideWeapon !== null).length;
@@ -7191,7 +7245,8 @@ window.addEventListener("keydown", e => {
   // ordem/câmera ficam seguradas para nada acontecer por acidente atrás
   if (game.on && ((game.pubPopup !== null && game.pubPopup !== undefined) ||
       (game.weaponPopup !== null && game.weaponPopup !== undefined))) {
-    if ((e.key === "e" || e.key === "E") && game.on && game.sel.size) {
+    if (CAR_DRIVING_ENABLED &&
+        (e.key === "e" || e.key === "E") && game.on && game.sel.size) {
     sendCommand({ t: "exitCar", units: [...game.sel] });
     return;
   }

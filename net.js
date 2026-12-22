@@ -2392,6 +2392,7 @@
       opts = opts || {};
       this.signaling = defaultSignaling(opts);
       this.onCount = opts.onCount || (() => {});
+      this.onPlayers = opts.onPlayers || (() => {});
       this.onStatus = opts.onStatus || (() => {});
       this.onJoin = opts.onJoin || (() => {});
       this.info = typeof opts.info === "function" ? opts.info : null;
@@ -2409,7 +2410,7 @@
       this._now = opts.now || (() => Date.now());
       this.entries = new Map(); // tabId -> {deviceId, ts, seenAt, tsChangedAt}
       this.started = false; this._heartbeat = null; this._prune = null;
-      this._lastCount = null;
+      this._lastCount = null; this._lastPlayersSig = null;
       this.signaling.onMessage = (topic, payload, retain) =>
         this._onMessage(topic, payload, retain);
       const prevBroker = this.signaling.onBrokerConnected;
@@ -2426,20 +2427,50 @@
         if (prevReconnect) prevReconnect();
       };
     }
-    count() {
-      const now = this._now(), seen = new Set();
+    /* Lista de jogadores online (Diego, 22 dez 20:43): mesma
+       presença do contador 👥, um nome por aparelho — duas abas do
+       mesmo navegador viram uma linha só (vale a presença mais
+       recente), quem expira pelo heartbeat some, e quem está vendo
+       aparece sempre, primeiro da lista. */
+    players() {
+      const now = this._now(), byDevice = new Map();
       for (const [tabId, e] of this.entries) {
-        if (now - e.seenAt > this.expireMs ||
-            now - (e.tsChangedAt || e.seenAt) > this.expireMs) continue;
-        seen.add(e.deviceId || tabId);
+        const fresh = now - e.seenAt <= this.expireMs &&
+          now - (e.tsChangedAt || e.seenAt) <= this.expireMs;
+        const isSelf = tabId === this.tabId ||
+          !!(e.deviceId && e.deviceId === this.deviceId);
+        if (!fresh && !isSelf) continue;
+        const key = e.deviceId || tabId;
+        const prev = byDevice.get(key);
+        if (!prev || (e.ts || 0) > (prev.ts || 0) ||
+            ((e.ts || 0) === (prev.ts || 0) && e.seenAt > prev.seenAt))
+          byDevice.set(key, { name: e.name || "Jogador",
+            team: e.team || "", isSelf, ts: e.ts, seenAt: e.seenAt });
+        else if (isSelf) prev.isSelf = true;
       }
-      return Math.max(1, seen.size); // quem está vendo conta sempre
+      return [...byDevice.values()]
+        .map(({ name, team, isSelf }) => ({ name, team, isSelf }))
+        .sort((a, b) => (b.isSelf - a.isSelf) ||
+          a.name.localeCompare(b.name) ||
+          a.team.localeCompare(b.team));
+    }
+    count() {
+      // quem está vendo conta sempre, mesmo antes do 1º publish
+      return Math.max(1, this.players().length);
     }
     _emit() {
-      const n = this.count();
-      if (n === this._lastCount) return;
-      this._lastCount = n;
-      this.onCount(n);
+      const players = this.players();
+      const n = Math.max(1, players.length);
+      if (n !== this._lastCount) {
+        this._lastCount = n;
+        this.onCount(n);
+      }
+      // heartbeat igual não redesenha; nome/equipe novo, sim
+      const sig = JSON.stringify(players);
+      if (sig !== this._lastPlayersSig) {
+        this._lastPlayersSig = sig;
+        this.onPlayers(players);
+      }
     }
     publish() {
       const now = this._now();
