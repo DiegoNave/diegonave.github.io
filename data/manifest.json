@@ -1,0 +1,1878 @@
+{
+ "generated_from": "../game (cópia original do Diego)",
+ "maps": [
+  {
+   "id": "mp1",
+   "title": "MultiMayhem",
+   "map_px": [
+    3000,
+    1440
+   ],
+   "grid": [
+    150,
+    144
+   ],
+   "walk_cells": 15398,
+   "walk_components": [
+    15382,
+    12,
+    3,
+    1
+   ],
+   "objects": 703,
+   "baked": 316,
+   "runtime": 379,
+   "pubs": 4,
+   "shops": 39,
+   "pubs_accessible": 4,
+   "shops_accessible": 29,
+   "weapons": 4,
+   "cars": 8,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 4,
+   "buildings": 50,
+   "buildings_accessible": 26,
+   "footprint_cells": 1185,
+   "footprint_blocked": 389,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 501,
+    "base_walkable": 0,
+    "water_cells": 1117,
+    "water_walkable": 0,
+    "bridge_cells": 1718
+   },
+   "bricks": 9,
+   "bricks_playable": 9,
+   "spawns": [
+    [
+     285,
+     281
+    ],
+    [
+     2414,
+     1224
+    ],
+    [
+     738,
+     1111
+    ],
+    [
+     2339,
+     148
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    1522,
+    663
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1310,
+   "story_units": null,
+   "objective": null
+  },
+  {
+   "id": "mp2",
+   "title": "Small Brawl",
+   "map_px": [
+    2320,
+    1080
+   ],
+   "grid": [
+    116,
+    108
+   ],
+   "walk_cells": 10248,
+   "walk_components": [
+    10248
+   ],
+   "objects": 328,
+   "baked": 162,
+   "runtime": 150,
+   "pubs": 4,
+   "shops": 10,
+   "pubs_accessible": 4,
+   "shops_accessible": 9,
+   "weapons": 1,
+   "cars": 0,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 1,
+   "buildings": 30,
+   "buildings_accessible": 13,
+   "footprint_cells": 582,
+   "footprint_blocked": 136,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 124,
+    "base_walkable": 0,
+    "water_cells": 0,
+    "water_walkable": 0,
+    "bridge_cells": 0
+   },
+   "bricks": 0,
+   "bricks_playable": 0,
+   "spawns": [
+    [
+     216,
+     488
+    ],
+    [
+     2214,
+     368
+    ],
+    [
+     740,
+     88
+    ],
+    [
+     980,
+     987
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    950,
+    563
+   ],
+   "excluded_playable": [],
+   "bg_kb": 817,
+   "story_units": null,
+   "objective": null
+  },
+  {
+   "id": "mp3",
+   "title": "River Crossings",
+   "map_px": [
+    3200,
+    1960
+   ],
+   "grid": [
+    160,
+    196
+   ],
+   "walk_cells": 21227,
+   "walk_components": [
+    21219,
+    4,
+    2,
+    1,
+    1
+   ],
+   "objects": 820,
+   "baked": 420,
+   "runtime": 375,
+   "pubs": 8,
+   "shops": 64,
+   "pubs_accessible": 8,
+   "shops_accessible": 59,
+   "weapons": 5,
+   "cars": 0,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 5,
+   "buildings": 43,
+   "buildings_accessible": 30,
+   "footprint_cells": 1781,
+   "footprint_blocked": 450,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 497,
+    "base_walkable": 0,
+    "water_cells": 2154,
+    "water_walkable": 0,
+    "bridge_cells": 1905
+   },
+   "bricks": 13,
+   "bricks_playable": 13,
+   "spawns": [
+    [
+     2379,
+     129
+    ],
+    [
+     689,
+     1192
+    ],
+    [
+     600,
+     313
+    ],
+    [
+     2543,
+     196
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    1581,
+    900
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1934,
+   "story_units": null,
+   "objective": null
+  },
+  {
+   "id": "mp4",
+   "title": "Violent Forces",
+   "map_px": [
+    2560,
+    1800
+   ],
+   "grid": [
+    128,
+    180
+   ],
+   "walk_cells": 17113,
+   "walk_components": [
+    17104,
+    3,
+    3,
+    2,
+    1
+   ],
+   "objects": 867,
+   "baked": 292,
+   "runtime": 395,
+   "pubs": 4,
+   "shops": 33,
+   "pubs_accessible": 4,
+   "shops_accessible": 32,
+   "weapons": 5,
+   "cars": 4,
+   "vehicles_scenario": 4,
+   "weapons_accessible": 5,
+   "buildings": 42,
+   "buildings_accessible": 35,
+   "footprint_cells": 1296,
+   "footprint_blocked": 280,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 432,
+    "base_walkable": 0,
+    "water_cells": 465,
+    "water_walkable": 0,
+    "bridge_cells": 1676
+   },
+   "bricks": 16,
+   "bricks_playable": 14,
+   "spawns": [
+    [
+     314,
+     281
+    ],
+    [
+     654,
+     1658
+    ],
+    [
+     2064,
+     1417
+    ],
+    [
+     2251,
+     284
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    1346,
+    969
+   ],
+   "excluded_playable": [
+    {
+     "cls": "HLThing",
+     "res": "MiscM561-construction-addon1",
+     "gx": 163,
+     "gy": 36,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "ShopS208_fast_football_food1",
+     "gx": 154,
+     "gy": 38,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLThing",
+     "res": "MiscM561-construction-addon1",
+     "gx": 167,
+     "gy": 40,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "ShopS201_winkelcentrum_book10",
+     "gx": 139,
+     "gy": 111,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "ShopS204_kleding10",
+     "gx": 143,
+     "gy": 115,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "ShopS202_winkelcentrum_food12",
+     "gx": 147,
+     "gy": 119,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTPub",
+     "res": "PubP314-pub-britain10",
+     "gx": 151,
+     "gy": 123,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "HomeH052_incompleet131",
+     "gx": 155,
+     "gy": 127,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "HomeH051_oud_groene_deur midden732",
+     "gx": 163,
+     "gy": 127,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTPub",
+     "res": "PubP311_motorkroeg73",
+     "gx": 171,
+     "gy": 135,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "HomeH050_motorcafe_huis16",
+     "gx": 128,
+     "gy": 140,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "HomeH051_oud_groene_deur midden16",
+     "gx": 132,
+     "gy": 144,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "ShopS206-pottebakker-12",
+     "gx": 136,
+     "gy": 148,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLTBuilding",
+     "res": "HomeH053_oud_plaster119",
+     "gx": 140,
+     "gy": 152,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLThing",
+     "res": "MiscM527-office-building273",
+     "gx": 180,
+     "gy": 158,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLThing",
+     "res": "MiscM526-office-building370",
+     "gx": 176,
+     "gy": 162,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLThing",
+     "res": "MiscM526-office-building370",
+     "gx": 172,
+     "gy": 166,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLThing",
+     "res": "MiscM526-office-building31",
+     "gx": 160,
+     "gy": 170,
+     "motivo": "bbox totalmente fora do mapa"
+    },
+    {
+     "cls": "HLThing",
+     "res": "MiscM526-office-building378",
+     "gx": 168,
+     "gy": 170,
+     "motivo": "bbox totalmente fora do mapa"
+    }
+   ],
+   "bg_kb": 1292,
+   "story_units": null,
+   "objective": null
+  },
+  {
+   "id": "mp5",
+   "title": "Island Hopping",
+   "map_px": [
+    3200,
+    1600
+   ],
+   "grid": [
+    160,
+    160
+   ],
+   "walk_cells": 14159,
+   "walk_components": [
+    14153,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "objects": 579,
+   "baked": 294,
+   "runtime": 277,
+   "pubs": 6,
+   "shops": 100,
+   "pubs_accessible": 6,
+   "shops_accessible": 100,
+   "weapons": 4,
+   "cars": 0,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 4,
+   "buildings": 6,
+   "buildings_accessible": 6,
+   "footprint_cells": 1710,
+   "footprint_blocked": 376,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 562,
+    "base_walkable": 0,
+    "water_cells": 4817,
+    "water_walkable": 0,
+    "bridge_cells": 1362
+   },
+   "bricks": 12,
+   "bricks_playable": 12,
+   "spawns": [
+    [
+     692,
+     122
+    ],
+    [
+     2973,
+     1490
+    ],
+    [
+     2710,
+     129
+    ],
+    [
+     545,
+     1495
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    1605,
+    912
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1410,
+   "story_units": null,
+   "objective": null
+  },
+  {
+   "id": "mp6",
+   "title": "Mixing up",
+   "map_px": [
+    3200,
+    1600
+   ],
+   "grid": [
+    160,
+    160
+   ],
+   "walk_cells": 18892,
+   "walk_components": [
+    18892
+   ],
+   "objects": 386,
+   "baked": 61,
+   "runtime": 305,
+   "pubs": 8,
+   "shops": 48,
+   "pubs_accessible": 7,
+   "shops_accessible": 48,
+   "weapons": 4,
+   "cars": 0,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 4,
+   "buildings": 74,
+   "buildings_accessible": 73,
+   "footprint_cells": 2072,
+   "footprint_blocked": 647,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 633,
+    "base_walkable": 0,
+    "water_cells": 0,
+    "water_walkable": 0,
+    "bridge_cells": 694
+   },
+   "bricks": 4,
+   "bricks_playable": 4,
+   "spawns": [
+    [
+     384,
+     1530
+    ],
+    [
+     2781,
+     49
+    ],
+    [
+     374,
+     54
+    ],
+    [
+     2846,
+     1562
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    1577,
+    787
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1329,
+   "story_units": null,
+   "objective": null
+  },
+  {
+   "id": "mp7",
+   "title": "OperationMarket",
+   "map_px": [
+    2320,
+    1160
+   ],
+   "grid": [
+    116,
+    116
+   ],
+   "walk_cells": 9213,
+   "walk_components": [
+    9211,
+    1,
+    1
+   ],
+   "objects": 220,
+   "baked": 31,
+   "runtime": 179,
+   "pubs": 4,
+   "shops": 53,
+   "pubs_accessible": 4,
+   "shops_accessible": 51,
+   "weapons": 4,
+   "cars": 0,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 3,
+   "buildings": 45,
+   "buildings_accessible": 31,
+   "footprint_cells": 1807,
+   "footprint_blocked": 884,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 430,
+    "base_walkable": 0,
+    "water_cells": 128,
+    "water_walkable": 0,
+    "bridge_cells": 540
+   },
+   "bricks": 4,
+   "bricks_playable": 4,
+   "spawns": [
+    [
+     420,
+     190
+    ],
+    [
+     255,
+     1071
+    ],
+    [
+     1897,
+     291
+    ],
+    [
+     1931,
+     1057
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    1216,
+    630
+   ],
+   "excluded_playable": [],
+   "bg_kb": 727,
+   "story_units": null,
+   "objective": null
+  }
+ ],
+ "story": [
+  {
+   "id": "st1",
+   "title": "Going Dutch",
+   "map_px": [
+    2560,
+    1280
+   ],
+   "grid": [
+    128,
+    128
+   ],
+   "walk_cells": 9528,
+   "walk_components": [
+    9524,
+    3,
+    1
+   ],
+   "objects": 444,
+   "baked": 157,
+   "runtime": 201,
+   "pubs": 3,
+   "shops": 27,
+   "pubs_accessible": 3,
+   "shops_accessible": 24,
+   "weapons": 0,
+   "cars": 0,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 0,
+   "buildings": 1,
+   "buildings_accessible": 0,
+   "footprint_cells": 2331,
+   "footprint_blocked": 706,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 1725,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 228,
+    "base_walkable": 0,
+    "water_cells": 859,
+    "water_walkable": 0,
+    "bridge_cells": 1200
+   },
+   "bricks": 13,
+   "bricks_playable": 13,
+   "spawns": [
+    [
+     2084,
+     1069
+    ],
+    [
+     550,
+     365
+    ],
+    [
+     2084,
+     1069
+    ],
+    [
+     550,
+     365
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    true,
+    false,
+    true
+   ],
+   "police": [
+    1915,
+    471
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1004,
+   "story_units": 90,
+   "objective": "busarea"
+  },
+  {
+   "id": "st2",
+   "title": "France",
+   "map_px": [
+    2320,
+    1080
+   ],
+   "grid": [
+    116,
+    108
+   ],
+   "walk_cells": 9598,
+   "walk_components": [
+    9594,
+    2,
+    1,
+    1
+   ],
+   "objects": 451,
+   "baked": 162,
+   "runtime": 206,
+   "pubs": 3,
+   "shops": 13,
+   "pubs_accessible": 2,
+   "shops_accessible": 13,
+   "weapons": 1,
+   "cars": 0,
+   "vehicles_scenario": 31,
+   "weapons_accessible": 1,
+   "buildings": 37,
+   "buildings_accessible": 22,
+   "footprint_cells": 701,
+   "footprint_blocked": 238,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 444,
+    "base_walkable": 0,
+    "water_cells": 0,
+    "water_walkable": 0,
+    "bridge_cells": 273
+   },
+   "bricks": 2,
+   "bricks_playable": 2,
+   "spawns": [
+    [
+     1861,
+     906
+    ],
+    [
+     960,
+     587
+    ],
+    [
+     1861,
+     906
+    ],
+    [
+     960,
+     587
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    452,
+    184
+   ],
+   "excluded_playable": [],
+   "bg_kb": 687,
+   "story_units": 80,
+   "objective": "area"
+  },
+  {
+   "id": "st3",
+   "title": "contained in england",
+   "map_px": [
+    3000,
+    1480
+   ],
+   "grid": [
+    150,
+    148
+   ],
+   "walk_cells": 10614,
+   "walk_components": [
+    10518,
+    82,
+    6,
+    3,
+    2,
+    1,
+    1,
+    1
+   ],
+   "objects": 547,
+   "baked": 164,
+   "runtime": 315,
+   "pubs": 2,
+   "shops": 11,
+   "pubs_accessible": 2,
+   "shops_accessible": 11,
+   "weapons": 0,
+   "cars": 2,
+   "vehicles_scenario": 3,
+   "weapons_accessible": 0,
+   "buildings": 9,
+   "buildings_accessible": 6,
+   "footprint_cells": 3527,
+   "footprint_blocked": 1954,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 274,
+    "base_walkable": 0,
+    "water_cells": 2720,
+    "water_walkable": 0,
+    "bridge_cells": 1614
+   },
+   "bricks": 9,
+   "bricks_playable": 9,
+   "spawns": [
+    [
+     2631,
+     368
+    ],
+    [
+     430,
+     355
+    ],
+    [
+     2631,
+     368
+    ],
+    [
+     430,
+     355
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    true,
+    false,
+    true
+   ],
+   "police": [
+    870,
+    925
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1235,
+   "story_units": 88,
+   "objective": "area"
+  },
+  {
+   "id": "st4",
+   "title": "Urban Violence",
+   "map_px": [
+    2960,
+    1400
+   ],
+   "grid": [
+    148,
+    140
+   ],
+   "walk_cells": 13959,
+   "walk_components": [
+    13906,
+    49,
+    1,
+    1,
+    1,
+    1
+   ],
+   "objects": 778,
+   "baked": 176,
+   "runtime": 415,
+   "pubs": 5,
+   "shops": 31,
+   "pubs_accessible": 5,
+   "shops_accessible": 29,
+   "weapons": 1,
+   "cars": 1,
+   "vehicles_scenario": 1,
+   "weapons_accessible": 1,
+   "buildings": 92,
+   "buildings_accessible": 61,
+   "footprint_cells": 1975,
+   "footprint_blocked": 497,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 530,
+    "base_walkable": 0,
+    "water_cells": 0,
+    "water_walkable": 0,
+    "bridge_cells": 885
+   },
+   "bricks": 5,
+   "bricks_playable": 5,
+   "spawns": [
+    [
+     327,
+     749
+    ],
+    [
+     2609,
+     192
+    ],
+    [
+     327,
+     749
+    ],
+    [
+     2609,
+     192
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    2663,
+    1099
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1080,
+   "story_units": 105,
+   "objective": "trash"
+  },
+  {
+   "id": "st5",
+   "title": "High Land",
+   "map_px": [
+    2320,
+    1160
+   ],
+   "grid": [
+    116,
+    116
+   ],
+   "walk_cells": 9954,
+   "walk_components": [
+    9954
+   ],
+   "objects": 768,
+   "baked": 601,
+   "runtime": 121,
+   "pubs": 0,
+   "shops": 22,
+   "pubs_accessible": 0,
+   "shops_accessible": 17,
+   "weapons": 0,
+   "cars": 0,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 0,
+   "buildings": 1,
+   "buildings_accessible": 1,
+   "footprint_cells": 607,
+   "footprint_blocked": 74,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 136,
+    "base_walkable": 0,
+    "water_cells": 1424,
+    "water_walkable": 0,
+    "bridge_cells": 0
+   },
+   "bricks": 0,
+   "bricks_playable": 0,
+   "spawns": [
+    [
+     372,
+     229
+    ],
+    [
+     1884,
+     544
+    ],
+    [
+     372,
+     229
+    ],
+    [
+     1884,
+     544
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    271,
+    1000
+   ],
+   "excluded_playable": [],
+   "bg_kb": 948,
+   "story_units": 45,
+   "objective": "trash"
+  },
+  {
+   "id": "st6",
+   "title": "massive kill",
+   "map_px": [
+    4000,
+    1960
+   ],
+   "grid": [
+    200,
+    196
+   ],
+   "walk_cells": 24669,
+   "walk_components": [
+    24649,
+    8,
+    4,
+    2,
+    2,
+    2,
+    1,
+    1
+   ],
+   "objects": 901,
+   "baked": 430,
+   "runtime": 395,
+   "pubs": 5,
+   "shops": 35,
+   "pubs_accessible": 5,
+   "shops_accessible": 34,
+   "weapons": 1,
+   "cars": 2,
+   "vehicles_scenario": 8,
+   "weapons_accessible": 1,
+   "buildings": 50,
+   "buildings_accessible": 39,
+   "footprint_cells": 1327,
+   "footprint_blocked": 514,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 477,
+    "base_walkable": 0,
+    "water_cells": 6937,
+    "water_walkable": 0,
+    "bridge_cells": 1485
+   },
+   "bricks": 8,
+   "bricks_playable": 8,
+   "spawns": [
+    [
+     3382,
+     1773
+    ],
+    [
+     403,
+     108
+    ],
+    [
+     3382,
+     1773
+    ],
+    [
+     403,
+     108
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    1330,
+    755
+   ],
+   "excluded_playable": [],
+   "bg_kb": 2269,
+   "story_units": 75,
+   "objective": "trash"
+  },
+  {
+   "id": "st7",
+   "title": "Italian Blowups",
+   "map_px": [
+    4000,
+    1960
+   ],
+   "grid": [
+    200,
+    196
+   ],
+   "walk_cells": 29555,
+   "walk_components": [
+    29522,
+    9,
+    9,
+    6,
+    4,
+    2,
+    1,
+    1,
+    1
+   ],
+   "objects": 1031,
+   "baked": 395,
+   "runtime": 499,
+   "pubs": 3,
+   "shops": 53,
+   "pubs_accessible": 3,
+   "shops_accessible": 48,
+   "weapons": 1,
+   "cars": 0,
+   "vehicles_scenario": 4,
+   "weapons_accessible": 1,
+   "buildings": 133,
+   "buildings_accessible": 75,
+   "footprint_cells": 2768,
+   "footprint_blocked": 989,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 497,
+    "base_walkable": 0,
+    "water_cells": 765,
+    "water_walkable": 0,
+    "bridge_cells": 101
+   },
+   "bricks": 3,
+   "bricks_playable": 3,
+   "spawns": [
+    [
+     265,
+     1906
+    ],
+    [
+     2608,
+     1411
+    ],
+    [
+     265,
+     1906
+    ],
+    [
+     2608,
+     1411
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    2910,
+    235
+   ],
+   "excluded_playable": [],
+   "bg_kb": 2228,
+   "story_units": 101,
+   "objective": "area"
+  },
+  {
+   "id": "st8",
+   "title": "LA RUE DE GRANDE VITESSE",
+   "map_px": [
+    3000,
+    1440
+   ],
+   "grid": [
+    150,
+    144
+   ],
+   "walk_cells": 18624,
+   "walk_components": [
+    18620,
+    3,
+    1
+   ],
+   "objects": 676,
+   "baked": 265,
+   "runtime": 274,
+   "pubs": 0,
+   "shops": 8,
+   "pubs_accessible": 0,
+   "shops_accessible": 8,
+   "weapons": 1,
+   "cars": 1,
+   "vehicles_scenario": 72,
+   "weapons_accessible": 1,
+   "buildings": 1,
+   "buildings_accessible": 1,
+   "footprint_cells": 714,
+   "footprint_blocked": 343,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 759,
+    "base_walkable": 0,
+    "water_cells": 0,
+    "water_walkable": 0,
+    "bridge_cells": 0
+   },
+   "bricks": 0,
+   "bricks_playable": 0,
+   "spawns": [
+    [
+     2690,
+     785
+    ],
+    [
+     2776,
+     851
+    ],
+    [
+     2690,
+     785
+    ],
+    [
+     2776,
+     851
+    ]
+   ],
+   "spawn_adj": [
+    true,
+    false,
+    true,
+    false
+   ],
+   "police": [
+    1430,
+    866
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1440,
+   "story_units": 67,
+   "objective": "eliminate"
+  },
+  {
+   "id": "st9",
+   "title": "Costa del Party",
+   "map_px": [
+    2560,
+    1080
+   ],
+   "grid": [
+    128,
+    108
+   ],
+   "walk_cells": 10539,
+   "walk_components": [
+    10537,
+    1,
+    1
+   ],
+   "objects": 606,
+   "baked": 271,
+   "runtime": 241,
+   "pubs": 7,
+   "shops": 33,
+   "pubs_accessible": 6,
+   "shops_accessible": 31,
+   "weapons": 1,
+   "cars": 0,
+   "vehicles_scenario": 0,
+   "weapons_accessible": 1,
+   "buildings": 17,
+   "buildings_accessible": 16,
+   "footprint_cells": 851,
+   "footprint_blocked": 265,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 340,
+    "base_walkable": 0,
+    "water_cells": 0,
+    "water_walkable": 0,
+    "bridge_cells": 0
+   },
+   "bricks": 0,
+   "bricks_playable": 0,
+   "spawns": [
+    [
+     2091,
+     820
+    ],
+    [
+     1608,
+     78
+    ],
+    [
+     2091,
+     820
+    ],
+    [
+     1608,
+     78
+    ]
+   ],
+   "spawn_adj": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "police": [
+    220,
+    294
+   ],
+   "excluded_playable": [],
+   "bg_kb": 817,
+   "story_units": 71,
+   "objective": "pubs"
+  },
+  {
+   "id": "st10",
+   "title": "City's blowback",
+   "map_px": [
+    3600,
+    1800
+   ],
+   "grid": [
+    180,
+    180
+   ],
+   "walk_cells": 23461,
+   "walk_components": [
+    23449,
+    2,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "objects": 1029,
+   "baked": 261,
+   "runtime": 629,
+   "pubs": 8,
+   "shops": 38,
+   "pubs_accessible": 8,
+   "shops_accessible": 36,
+   "weapons": 2,
+   "cars": 1,
+   "vehicles_scenario": 1,
+   "weapons_accessible": 2,
+   "buildings": 71,
+   "buildings_accessible": 58,
+   "footprint_cells": 2234,
+   "footprint_blocked": 773,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 626,
+    "base_walkable": 0,
+    "water_cells": 510,
+    "water_walkable": 0,
+    "bridge_cells": 1396
+   },
+   "bricks": 12,
+   "bricks_playable": 12,
+   "spawns": [
+    [
+     490,
+     1475
+    ],
+    [
+     326,
+     1711
+    ],
+    [
+     490,
+     1475
+    ],
+    [
+     326,
+     1711
+    ]
+   ],
+   "spawn_adj": [
+    true,
+    false,
+    true,
+    false
+   ],
+   "police": [
+    2704,
+    564
+   ],
+   "excluded_playable": [],
+   "bg_kb": 1745,
+   "story_units": 137,
+   "objective": "trash"
+  },
+  {
+   "id": "st11",
+   "title": "",
+   "map_px": [
+    2120,
+    960
+   ],
+   "grid": [
+    106,
+    96
+   ],
+   "walk_cells": 7804,
+   "walk_components": [
+    4183,
+    3558,
+    62,
+    1
+   ],
+   "objects": 589,
+   "baked": 386,
+   "runtime": 130,
+   "pubs": 1,
+   "shops": 13,
+   "pubs_accessible": 1,
+   "shops_accessible": 7,
+   "weapons": 1,
+   "cars": 1,
+   "vehicles_scenario": 12,
+   "weapons_accessible": 1,
+   "buildings": 3,
+   "buildings_accessible": 1,
+   "footprint_cells": 212,
+   "footprint_blocked": 67,
+   "footprint_walkable": 0,
+   "tile_structure_cells": 0,
+   "tile_structure_walkable": 0,
+   "terrain": {
+    "base_cells": 722,
+    "base_walkable": 0,
+    "water_cells": 0,
+    "water_walkable": 0,
+    "bridge_cells": 17
+   },
+   "bricks": 1,
+   "bricks_playable": 1,
+   "spawns": [
+    [
+     550,
+     285
+    ],
+    [
+     1297,
+     667
+    ],
+    [
+     550,
+     285
+    ],
+    [
+     1297,
+     667
+    ]
+   ],
+   "spawn_adj": [
+    true,
+    false,
+    true,
+    false
+   ],
+   "police": [
+    1320,
+    544
+   ],
+   "excluded_playable": [],
+   "bg_kb": 759,
+   "story_units": 85,
+   "objective": "area"
+  }
+ ],
+ "atlas_frames": 5770,
+ "atlas_size": [
+  4096,
+  3952
+ ],
+ "shirts": 24,
+ "emblems": 22,
+ "menu": {
+  "files": {
+   "background": "data/menu/background.jpg",
+   "title": "data/menu/title.png",
+   "shield": "data/menu/shield.png",
+   "buttons": {
+    "torcida_normal": "data/menu/button-torcida-normal.png",
+    "torcida_active": "data/menu/button-torcida-active.png",
+    "historia_normal": "data/menu/button-historia-normal.png",
+    "historia_active": "data/menu/button-historia-active.png",
+    "briga_normal": "data/menu/button-briga-normal.png",
+    "briga_active": "data/menu/button-briga-active.png",
+    "opcoes_normal": "data/menu/button-opcoes-normal.png",
+    "opcoes_active": "data/menu/button-opcoes-active.png",
+    "sobre_normal": "data/menu/button-sobre-normal.png",
+    "sobre_active": "data/menu/button-sobre-active.png"
+   },
+   "panels": {
+    "torcida": "data/menu/panel-torcida.png",
+    "historia": "data/menu/panel-historia.png",
+    "briga": "data/menu/panel-briga.png",
+    "opcoes": "data/menu/panel-opcoes.png",
+    "sobre": "data/menu/panel-sobre.png"
+   },
+   "check": "data/menu/menu-check.png"
+  },
+  "sources": [
+   "mnback1024.bmp",
+   "mntmp.bmp",
+   "mnbtidc.bmp",
+   "mnbtseasonc.bmp",
+   "mnbtriotc.bmp",
+   "mnbtoptionc.bmp",
+   "mnbtexitc.bmp",
+   "MNBTID.a13",
+   "MNBTSEASON.a13",
+   "MNBTRIOT.a13",
+   "MNBTOPTION.a13",
+   "MNSEASON.a13",
+   "mnphead.a13",
+   "mnpriot.a13",
+   "mncredits.bmp"
+  ],
+  "labels": [
+   "Torcida",
+   "História",
+   "Briga MP",
+   "Opções",
+   "Sobre"
+  ]
+ },
+ "hud": {
+  "files": {
+   "portraits": {
+    "leader": "data/hud/portrait-leader.png",
+    "rat": "data/hud/portrait-rat.png",
+    "raver": "data/hud/portrait-raver.png",
+    "hool": "data/hud/portrait-hool.png",
+    "biker": "data/hud/portrait-biker.png",
+    "bulch": "data/hud/portrait-bulch.png",
+    "supporter": "data/hud/portrait-supporter.png",
+    "police": "data/hud/portrait-police.png",
+    "riot": "data/hud/portrait-riot.png",
+    "owner": "data/hud/portrait-owner.png",
+    "chick": "data/hud/portrait-chick.png",
+    "suit": "data/hud/portrait-suit.png",
+    "skin": "data/hud/portrait-skin.png"
+   },
+   "icons": {
+    "brick": "data/hud/icon-brick.png",
+    "brick-light": "data/hud/icon-brick-light.png",
+    "loot": "data/hud/icon-loot.png",
+    "loot-light": "data/hud/icon-loot-light.png",
+    "thrash": "data/hud/icon-thrash.png",
+    "thrash-light": "data/hud/icon-thrash-light.png"
+   },
+   "drunk": {
+    "2": "data/hud/drunk-2.png",
+    "3": "data/hud/drunk-3.png",
+    "4": "data/hud/drunk-4.png",
+    "5": "data/hud/drunk-5.png",
+    "6": "data/hud/drunk-6.png",
+    "7": "data/hud/drunk-7.png",
+    "8": "data/hud/drunk-8.png",
+    "9": "data/hud/drunk-9.png",
+    "10": "data/hud/drunk-10.png"
+   },
+   "chant": "data/hud/icon-chant.png",
+   "breakin": "data/hud/icon-breakin.png",
+   "cup": "data/hud/icon-cup.png",
+   "check": "data/hud/hud-check.png"
+  },
+  "sources": [
+   "att.bmp",
+   "attlght.bmp",
+   "brck.bmp",
+   "brcklght.bmp",
+   "drunkicn0002.bmp",
+   "drunkicn0003.bmp",
+   "drunkicn0004.bmp",
+   "drunkicn0005.bmp",
+   "drunkicn0006.bmp",
+   "drunkicn0007.bmp",
+   "drunkicn0008.bmp",
+   "drunkicn0009.bmp",
+   "drunkicn0010.bmp",
+   "ifup01.bmp",
+   "ifup02.bmp",
+   "ifup03.bmp",
+   "ifup04.bmp",
+   "ifup05.bmp",
+   "ifup06.bmp",
+   "ifup07.bmp",
+   "ifup08.bmp",
+   "ifup09.bmp",
+   "ifup10.bmp",
+   "ifup11.bmp",
+   "ifup12.bmp",
+   "loot.bmp",
+   "lootlght.bmp"
+  ],
+  "portraits": [
+   "biker",
+   "bulch",
+   "chick",
+   "hool",
+   "leader",
+   "owner",
+   "police",
+   "rat",
+   "raver",
+   "riot",
+   "skin",
+   "suit",
+   "supporter"
+  ],
+  "icons": [
+   "brick",
+   "brick-light",
+   "loot",
+   "loot-light",
+   "thrash",
+   "thrash-light"
+  ],
+  "drunk": [
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10"
+  ],
+  "chant": "ibtchant.gif"
+ },
+ "sfx": {
+  "count": 139,
+  "ids": [
+   "alarm",
+   "audioloop",
+   "bell",
+   "bomb",
+   "brick1",
+   "brick2",
+   "brick3",
+   "brick4",
+   "explode",
+   "grenade",
+   "hs00die0",
+   "hs00die1",
+   "hs01brick0",
+   "hs01die0",
+   "hs01enter0",
+   "hs01fight0",
+   "hs01fight1",
+   "hs01fight2",
+   "hs01loot0",
+   "hs01move0",
+   "hs01move1",
+   "hs01move2",
+   "hs01select0",
+   "hs01select1",
+   "hs01select2",
+   "hs02brick0",
+   "hs02die0",
+   "hs02enter0",
+   "hs02enter1",
+   "hs02enter2",
+   "hs02fight0",
+   "hs02fight1",
+   "hs02loot0",
+   "hs02move0",
+   "hs02move1",
+   "hs02move2",
+   "hs02select0",
+   "hs02select1",
+   "hs02select2",
+   "hs05die0",
+   "hs07brick0",
+   "hs07die0",
+   "hs07enter0",
+   "hs07fight0",
+   "hs07fight1",
+   "hs07fight2",
+   "hs07loot0",
+   "hs07move0",
+   "hs07move1",
+   "hs07move2",
+   "hs07select0",
+   "hs07select1",
+   "hs07select2",
+   "hs09brick0",
+   "hs09die0",
+   "hs09enter0",
+   "hs09fight0",
+   "hs09fight1",
+   "hs09fight2",
+   "hs09loot0",
+   "hs09move0",
+   "hs09move1",
+   "hs09move2",
+   "hs09select0",
+   "hs09select1",
+   "hs10brick0",
+   "hs10die0",
+   "hs10enter0",
+   "hs10fight0",
+   "hs10fight1",
+   "hs10fight2",
+   "hs10loot0",
+   "hs10move0",
+   "hs10move1",
+   "hs10move2",
+   "hs10select0",
+   "hs10select1",
+   "hs10select2",
+   "hs12brick0",
+   "hs12die0",
+   "hs12enter0",
+   "hs12fight0",
+   "hs12fight1",
+   "hs12fight2",
+   "hs12loot0",
+   "hs12move0",
+   "hs12move1",
+   "hs12move2",
+   "hs12select0",
+   "hs12select1",
+   "hs12select2",
+   "mnbtclick",
+   "mnbtclick2",
+   "mnbtclick3",
+   "molotov",
+   "obstglass1",
+   "polkick1",
+   "runaway",
+   "shotgun",
+   "spb1",
+   "spc1",
+   "spd1",
+   "u001c",
+   "u001f",
+   "u001h",
+   "u001k",
+   "u001p",
+   "u001x",
+   "u002c",
+   "u002f",
+   "u002h",
+   "u002k",
+   "u002p",
+   "u002x",
+   "u003c",
+   "u005f",
+   "u005h",
+   "u005p",
+   "u005x",
+   "u007c",
+   "u007f",
+   "u007h",
+   "u007k",
+   "u007p",
+   "u009c",
+   "u009f",
+   "u009h",
+   "u009k",
+   "u009p",
+   "u010c",
+   "u010f",
+   "u010h",
+   "u010k",
+   "u010p",
+   "u010x",
+   "u012c",
+   "u012h",
+   "u012k",
+   "u012p"
+  ],
+  "excluded_music": [
+   "defeat",
+   "fightloop",
+   "mndefeat",
+   "mndefeatloop",
+   "mnpubsplash",
+   "mnvictory",
+   "mnvictoryloop",
+   "stadium1",
+   "stadium3"
+  ]
+ }
+}
