@@ -1326,3 +1326,42 @@ body[data-layout="vertical"] .flowStatus{max-height:76px;overflow-y:auto}
 #btnHostReady[aria-pressed="true"]{outline:3px solid #2e7d32}
 body[data-layout="vertical"] #btnReady.readyBig{width:100%}
 
+
+/* 0.8.11 refeita (21 dez 2026 22:47-22:49, prints Diego vertical):
+   scroll nos menus do smartphone — Torcida/História cortavam embaixo
+   e cobriam informação. Só vertical: painel rola por dentro com o
+   dedo; horizontal/PC segue sem rolagem como antes. Botões do menu
+   ficam no topo (linha fixa acima do painel que rola) e, na
+   História, o botão de começar sobe para logo abaixo do seletor de
+   missão, antes do briefing longo. */
+body[data-layout="vertical"] .menuLayout{
+  grid-template-rows:auto minmax(0,1fr)}
+body[data-layout="vertical"] .menuNav{
+  order:-1;align-self:start;position:relative;z-index:3}
+body[data-layout="vertical"] .shieldWrap{min-height:0}
+body[data-layout="vertical"] .panelScroll{
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;
+  scrollbar-width:thin;scrollbar-color:#8f1218 rgba(248,245,238,.6)}
+body[data-layout="vertical"] .panelScroll::-webkit-scrollbar{width:6px}
+body[data-layout="vertical"] .panelScroll::-webkit-scrollbar-thumb{
+  background:#8f1218;border-radius:3px}
+body[data-layout="vertical"] .panelScroll .card{
+  height:auto;min-height:100%;overflow:visible}
+body[data-layout="vertical"] #hostPanel,
+body[data-layout="vertical"] #clientPanel,
+body[data-layout="vertical"] .brigaCol{
+  flex:none;min-height:0;overflow:visible}
+body[data-layout="vertical"] #panel-sobre .aboutCard{overflow:visible}
+body[data-layout="vertical"] .storyCard{
+  display:flex;flex-direction:column;align-content:start}
+body[data-layout="vertical"] .storyCard>h2{order:0}
+body[data-layout="vertical"] .storyCard>.hint{order:1}
+body[data-layout="vertical"] .storyCard>.arrowRow{order:2}
+body[data-layout="vertical"] .storyCard>.storyStartRow{order:3}
+body[data-layout="vertical"] .storyCard>#storyBriefing{order:4}
+body[data-layout="vertical"] #startRow{
+  position:static;flex:none;margin:6px 0 2px;gap:6px;
+  background:rgba(248,245,238,.95);border:2px solid #55585f;
+  border-radius:6px;padding:6px}
+body[data-layout="vertical"] #btnStart{flex:1;min-height:52px}

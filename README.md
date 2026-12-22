@@ -9,6 +9,40 @@ número/regra já decifrado; regras de Diego intactas (chick só no
 bordel, polícia/riot não compráveis e NPC não selecionável,
 movimento a 0,5×, tela limpa, etc.).
 
+## 0.8.11 refeita (21 dez 2026 22:47-22:49, scroll nos menus verticais)
+- Diego (voz + prints Torcida/Briga MP/História no smartphone):
+  scroll nos menus da versão vertical para selecionar as coisas;
+  menu Torcida cobria áreas de informação; botões no topo na
+  versão vertical; História também no topo.
+- Só vertical: `.panelScroll` rola por dentro com o dedo
+  (overflow-y:auto, touch-action:pan-y, barra fina visível) e o
+  card cresce com o conteúdo (height:auto) — Torcida, História,
+  Briga MP, Opções e Sobre alcançam tudo que cortava embaixo.
+  Horizontal/PC intacto, sem rolagem como antes.
+- Botões do menu (Torcida/História/Briga MP/Opções/Sobre) em
+  linha fixa no topo, acima do painel que rola. Na História, o
+  botão de começar (É CACETE) sobe para logo abaixo do seletor
+  de missão, antes do briefing longo. No Briga MP, a linha de
+  iniciar (Começar partida) sobe para o cabeçalho do painel,
+  abaixo dos botões do menu (placeStartRow no applyLayout;
+  horizontal devolve ao lugar). Opções também rola — vale para
+  todos os painéis do vertical.
+
+## 0.8.11 refeita (21 dez 2026 22:38, inglês completo)
+- Diego: "algumas expressões ainda não foram traduzidas para
+  inglês, quando eu mudo a língua" (print do painel PUB) e
+  "não precisa colocar outros idiomas, apenas português e
+  inglês são suficientes por hora". Só pt-BR e inglês.
+- Auditoria de todas as telas/popups/HUD/canvas: dicionário
+  de inglês completado (painel do pub/lojas/serviços, lobby/
+  salas/convite/rede, depurador/colisões, perfil/camisa/
+  emblema, erros da simulação e da rede, atributos/títulos).
+  Troca de frase com limite de palavra (Simulação não vira
+  Yesulação); nome de time/jogador e nome próprio de escudo
+  brasileiro não traduzem; etiquetas da lista de jogadores
+  (anfitrião/pronto/aguardando) traduzem. História em inglês
+  segue no texto original (STORY_TEXT_EN).
+
 ## 0.8.11 refeita (21 dez 2026 22:25, skin fora do jogo por hora)
 - Diego: "vamos remover ele do jogo por hora" (skin sem foto/
   sprite no original, quadrado preto no recrutamento). Fora da

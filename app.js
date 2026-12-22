@@ -463,6 +463,703 @@ const I18N = {
     "pegue a pedra": "pick up the brick",
     "🔫 dono": "🔫 owner", "🏆 a taça": "🏆 the cup",
     "pub": "pub", "armas": "weapons",
+    "Loja de armas": "Weapon shop", "Torre de tijolos": "Brick tower",
+    "Seu pub": "Your pub", "Caixa": "Cash", "Estado": "State",
+    "saqueando": "looting", "esgotada": "sold out", "quebrada": "broken",
+    "Parar (X)": "Stop (X)", "Comandos": "Commands",
+    "Sala aberta": "Room open", "Web, redes diferentes": "Web, different networks",
+    "LAN, mesmo Wi-Fi": "LAN, same Wi-Fi",
+    "): no celular/computador, Entrar numa partida e tocar na sua sala em Salas abertas.":
+      "): on the phone/computer, Join a match and tap your room in Open rooms.",
+    "🛠 Depurador aberto": "🛠 Debugger open",
+    "Depurador aberto: ferramenta Colisões desenha a linha dos quadrados vermelhos.":
+      "Debugger open: the Collisions tool draws the line of red squares.",
+    "Simulação pausada enquanto edita.": "Simulation paused while editing.",
+    /* ---- auditoria completa pt/en (Diego, 21 dez 2026 22:38) ----
+       Só português e inglês por hora. Expressões que sobraram no
+       painel do pub e nas demais telas/popups/HUD/lobby/rede. */
+    // painel do pub / lojas / serviços
+    "Minha torcida": "My firm", "Jogador": "Player",
+    "Torcida rival": "Rival firm", "dominado": "captured",
+    "dominado — sendo disputado": "captured — being contested",
+    "sendo dominado": "being captured", "livre": "free",
+    "caixa": "cash", "Dentro": "Inside", "porta": "door",
+    "SELECIONAR TODOS": "SELECT ALL",
+    "Pub sem acesso (fachada sobreposta) — é só cenário, não dá para dominar nem recrutar.":
+      "Pub with no access (overlapping facade) — scenery only, it cannot be captured or recruited from.",
+    "Bar em reforma — quando terminar, dá para entrar de novo.":
+      "Pub under repair — once it is done, you can enter again.",
+    "Pub de outro jogador — entre com a seleção para tomar.":
+      "Another player's pub — enter with your selection to take it.",
+    "Pub livre — entre com a seleção para dominar.":
+      "Free pub — enter with your selection to capture it.",
+    "Entrar com a seleção": "Enter with selection",
+    "⚠ Rival na porta disputando este pub — defenda ou ele muda de dono.":
+      "⚠ Rival at the door contesting this pub — defend it or it changes owner.",
+    "ninguém dentro — direito no pub manda a seleção entrar":
+      "nobody inside — right-click the pub to send your selection in",
+    "Sair do pub": "Leave the pub",
+    "Selecionar quem está dentro": "Select who is inside",
+    "Rodada de cerveja": "Beer round", "🔔 Pagar rodada": "🔔 Buy a round",
+    "Slider em euros (padrão €50, passo €50): 1/4 vai ao caixa do pub, cada €100 acumulados gera 1 supporter e quem está dentro ganha Beer sem curar vida. Bêbado canta e cai sozinho e fica mais bravo e menos medroso (original); Beer não reduz dano. Capacidade":
+      "Slider in euros (default €50, step €50): 1/4 goes to the pub till, every €100 accumulated spawns 1 supporter and whoever is inside gains Beer without healing. Drunks chant and fall on their own and get angrier and less fearful (original); Beer does not reduce damage. Capacity",
+    "também é palpite.": "is also a guess.",
+    "Recrutas vão para o": "Recruits go to",
+    "líder": "leader", "(selecionado).": "(selected).",
+    "Selecione um líder (retrato/tecla do grupo) e os recrutas vão para ele.":
+      "Select a leader (portrait/group key) and recruits go to him.",
+    "estoque": "stock", "Recrutar": "Recruit",
+    "AAAH... VAMOS TOMAR UMA CERVEJA?": "AAAH... LET'S HAVE A BEER?",
+    "disputado por": "contested by", "pub livre": "free pub",
+    "unidade(s) selecionada(s).": "unit(s) selected.",
+    "Entrando no pub…": "Entering the pub…",
+    "ficou/foram fora: pub cheio)": "stayed out: pub full)",
+    "Saindo do pub…": "Leaving the pub…",
+    "unidade(s) de dentro selecionada(s).": "unit(s) inside selected.",
+    "Não deu para pagar a rodada:": "Could not buy the round:",
+    "Rodada de": "Round of",
+    "Não deu para recrutar:": "Could not recruit:",
+    "para o líder": "to leader",
+    "🍺 Você perdeu o pub — menu fechado.": "🍺 You lost the pub — menu closed.",
+    "quebrada — saqueável": "broken — lootable",
+    "dono defendendo com espingarda": "owner defending with a shotgun",
+    "aberta (serviço neutro)": "open (neutral service)",
+    "Seu caixa:": "Your cash:",
+    "Suas unidades dentro:": "Your units inside:",
+    "Loja de armas sem acesso (fachada sobreposta) — é só cenário.":
+      "Weapon shop with no access (overlapping facade) — scenery only.",
+    "🔫 Loja de armas sem acesso (fachada sobreposta) — é só cenário.":
+      "🔫 Weapon shop with no access (overlapping facade) — scenery only.",
+    "⚠ Dono de camiseta vermelha defendendo com espingarda (dano":
+      "⚠ Red-shirt owner defending with a shotgun (damage",
+    "). Derrube ele para saquear em paz.": "). Knock him down to loot in peace.",
+    "Selecione unidades e entre para comprar a arma de cada hooligan.":
+      "Select units and enter to buy each hooligan's weapon.",
+    "(sem arma)": "(no weapon)", "sem arma para comprar": "no weapon to buy",
+    "nível máximo": "max level",
+    "Recarga por bala faltante (original)": "Reload per missing bullet (original)",
+    "Munição": "Ammo", "Sair do saque": "Leave the loot",
+    "Assaltar loja": "Loot shop",
+    "Não deu para comprar:": "Could not buy:",
+    "Arma comprada.": "Weapon bought.", "Munição reposta.": "Ammo restocked.",
+    "Entrando na loja…": "Entering the shop…",
+    "Saindo da loja…": "Leaving the shop…",
+    "Saindo do saque…": "Leaving the loot…",
+    "🔫 Loja de armas": "🔫 Weapon shop",
+    "para saquear": "to loot",
+    "unidade(s) sua(s) dentro": "of your unit(s) inside",
+    "Menu aberto no centro (×, Fechar ou Esc volta).":
+      "Menu open in the center (×, Close or Esc goes back).",
+    "Clique na loja para abrir o menu e comprar.":
+      "Click the shop to open the menu and buy.",
+    "Abrir menu da loja de armas": "Open the weapon shop menu",
+    "sem acesso (fachada sobreposta, sem piso plano à frente) — é só cenário, não dá para saquear.":
+      "no access (overlapping facade, no flat ground in front) — scenery only, it cannot be looted.",
+    "💊 LOJA DE DOPE": "💊 DOPE SHOP",
+    "sua(s) dentro": "of yours inside",
+    "direito simples entra, segurar abre radial":
+      "plain right-click enters, hold opens the radial",
+    "líder com": "leader with", "pílula(s)": "pill(s)",
+    "leve um líder": "bring a leader", "/pílula)": "/pill)",
+    "1 pílula": "1 pill", "5 pílulas": "5 pills",
+    "💊 Dopar quem está dentro": "💊 Dope who is inside",
+    "Sair": "Leave", "(só aqui)": "(only here)",
+    "em reparo": "under repair",
+    "direito abre o radial; Ctrl+direito assalta direto":
+      "right-click opens the radial; Ctrl+right-click loots straight away",
+    "Caixa vazio — prédio em reparo, volta intacto com €1.":
+      "Empty till — building under repair, comes back intact with €1.",
+    "Saqueando lá dentro:": "Looting inside:", "unidade(s).": "unit(s).",
+    "ninguém dentro — botão direito para entrar e assaltar.":
+      "nobody inside — right-click to enter and loot.",
+    "🧱 Torre de tijolos": "🧱 Brick tower",
+    "posicionado(s), arremessando sem se mover. Direito fora da área sai.":
+      "in position, throwing without moving. Right-click outside the area to leave.",
+    "Sair da torre (X)": "Leave the tower (X)",
+    "💊 Dar dope à seleção": "💊 Give dope to the selection",
+    "🍺 Seu pub": "🍺 Your pub", "renda": "income",
+    "Menu aberto no centro da tela (×, Fechar ou Esc volta ao jogo).":
+      "Menu open in the center of the screen (×, Close or Esc returns to the game).",
+    "Clique no pub para abrir o menu e recrutar.":
+      "Click the pub to open the menu and recruit.",
+    "Abrir menu do pub": "Open the pub menu",
+    "Loja": "Shop", "Prédio": "Building", "Casa": "House",
+    "Delegacia": "Police station", "Bordel": "Brothel",
+    "Loja de dope": "Dope shop", "Hotel": "Hotel",
+    "Líder": "Leader", "Polícia": "Police", "Dono da loja": "Shop owner",
+    "Líder do grupo": "Group leader",
+    "esquerdo seleciona líder+grupo, direito centraliza":
+      "left selects leader+group, right centers",
+    "consciência": "consciousness", "nível": "level", "munição": "ammo",
+    "clique seleciona só este, Ctrl+clique tira da seleção":
+      "click selects only this one, Ctrl+click removes from selection",
+    "(você)": "(you)", "pubs": "pubs",
+    // canvas / radial / HUD
+    "🧱 torre · pedra aqui": "🧱 tower · brick here",
+    "🧱 pegue a pedra aqui": "🧱 pick up the brick here",
+    "direito dirige · E sai": "right-click drives · E gets out",
+    "Clique para abrir · saqueável": "Click to open · lootable",
+    "saqueável": "lootable",
+    "Selecione uma unidade": "Select a unit",
+    "Sem pedra na mão — clique na torre de tijolos e saia com uma pedra":
+      "No brick in hand — click the brick tower and leave with a brick",
+    "Jogar pedra (consome a pedra na mão)": "Throw brick (uses the brick in hand)",
+    "Jogar tijolo": "Throw brick",
+    "Assaltar: quebrar, entrar e saquear": "Loot: break in, enter and loot",
+    "Roubar: quebrar, entrar e saquear o bar": "Rob: break in, enter and loot the pub",
+    "Roubar": "Rob",
+    "Posicionar na torre de tijolos": "Take position at the brick tower",
+    "Selecione unidades para posicionar na torre de tijolos":
+      "Select units to take position at the brick tower",
+    "🟩 Bulch empurrando o container para lá.": "🟩 Bulch pushing the container over there.",
+    "🟩 Container verde: agora clique direito no destino para o bulch empurrar.":
+      "🟩 Green container: now right-click the destination for the bulch to push.",
+    "🚐 Quebrando a van da polícia para libertar os presos!":
+      "🚐 Breaking the police van to free the prisoners!",
+    "🚗 Entrando no carro (cabem 5). Esquerdo no carro seleciona; direito no chão dirige; E desembarca.":
+      "🚗 Getting in the car (fits 5). Left-click the car to select; right-click the ground to drive; E gets out.",
+    "Selecione unidades primeiro (toque/clique esquerdo).":
+      "Select units first (tap/left click).",
+    "Pub sem acesso (fachada sobreposta) — não dá para dominar.":
+      "Pub with no access (overlapping facade) — it cannot be captured.",
+    "Loja sem acesso (fachada sobreposta, sem piso plano à frente) — não dá para saquear.":
+      "Shop with no access (overlapping facade, no flat ground in front) — it cannot be looted.",
+    "Pub sem acesso (fachada sobreposta) — é só cenário.":
+      "Pub with no access (overlapping facade) — scenery only.",
+    "Loja sem acesso (fachada sobreposta, sem piso plano à frente) — é só cenário.":
+      "Shop with no access (overlapping facade, no flat ground in front) — scenery only.",
+    "🚗 Carro com": "🚗 Car with",
+    "dentro — direito no chão para dirigir, E para desembarcar.":
+      "inside — right-click the ground to drive, E to get out.",
+    "🚗 Carro bronze vazio — selecione unidades e clique direito nele para entrar.":
+      "🚗 Empty bronze car — select units and right-click it to get in.",
+    "🏃 Correr ligado: toque no chão/alvo para ir correndo.":
+      "🏃 Run on: tap the ground/target to run there.",
+    "Correr desligado: toque no chão/alvo anda normal.":
+      "Run off: tapping the ground/target walks normally.",
+    "Selecione unidades para cantar.": "Select units to chant.",
+    "Selecione um raver para o Rave.": "Select a raver for the Rave.",
+    "Selecione unidades primeiro (botão esquerdo).":
+      "Select units first (left button).",
+    "dentro de loja saqueando)": "inside a shop looting)",
+    "dentro da loja de armas)": "inside the weapon shop)",
+    "🍺 dentro do pub)": "🍺 inside the pub)",
+    "🧱 em torre de tijolos)": "🧱 at the brick tower)",
+    "🚔 preso(s) na van — quebre a van!)": "🚔 prisoner(s) in the van — break the van!)",
+    "direito (ou toque no chão/alvo) para mover/atacar/dominar/saquear/comprar arma 🔫/torre no entulho":
+      "right-click (or tap ground/target) to move/attack/capture/loot/buy weapon 🔫/tower at the rubble",
+    "mover/X faz quem está dentro sair": "move/X makes whoever is inside leave",
+    "direito fora da área ou X sai da torre":
+      "right-click outside the area or X leaves the tower",
+    "Selecione suas unidades com o botão esquerdo (ou toque).":
+      "Select your units with the left button (or tap).",
+    "HUD recolhido (Espaço mostra de novo).": "HUD collapsed (Space shows it again).",
+    "HUD visível (Espaço recolhe).": "HUD visible (Space collapses it).",
+    "Colisão visível (vermelho = bloqueado; rosa = loja/pub sem acesso). C esconde.":
+      "Collision visible (red = blocked; pink = shop/pub with no access). C hides it.",
+    "Colisão escondida.": "Collision hidden.",
+    "Dados não gerados: rode python build/build_mp.py com a sua cópia original e recarregue.":
+      "Data not generated: run python build/build_mp.py with your original copy and reload.",
+    // perfil / torcida / opções / história
+    "(dados não gerados)": "(data not generated)",
+    "As 24 camisas originais aparecem depois de gerar os dados (build/build_mp.py).":
+      "The 24 original shirts appear after generating the data (build/build_mp.py).",
+    "Os 22 emblemas originais aparecem depois de gerar os dados (build/build_mp.py).":
+      "The 22 original emblems appear after generating the data (build/build_mp.py).",
+    "🎲 Aleatório": "🎲 Random", "(sorteia ao começar)": "(drawn at the start)",
+    "Originais": "Originals",
+    "Camisa escolhida:": "Chosen shirt:", "aleatória": "random",
+    "Emblema escolhido:": "Chosen emblem:", "aleatório": "random",
+    "Perfil confirmado e salvo neste aparelho:": "Profile confirmed and saved on this device:",
+    "Vermelho": "Red", "Azul": "Blue", "Verde": "Green",
+    "Laranja": "Orange", "Amarelo": "Yellow", "Roxo": "Purple",
+    "Emblema": "Emblem",
+    "Dados da História não gerados — rode o build com a sua cópia original para liberar as fases.":
+      "Story data not generated — run the build with your original copy to unlock the levels.",
+    "Dados da História não gerados.": "Story data not generated.",
+    "Fonte:": "Source:",
+    "Web: redes diferentes · direto, reserva se não abrir.":
+      "Web: different networks · direct, fallback if it won't open.",
+    "LAN: mesmo Wi-Fi · direto, reserva se não abrir.":
+      "LAN: same Wi-Fi · direct, fallback if it won't open.",
+    "Você trocou o modo de rede: o convite gerado era do modo":
+      "You changed the network mode: the generated invite was for the previous",
+    "anterior e não vale mais. Clique em Criar partida de novo para gerar um convite no modo":
+      "mode and is no longer valid. Click Create match again to generate an invite in",
+    "prédios/casas": "buildings/houses", "pilhas": "piles",
+    "de taça": "of cup", "em cerveja": "in beer",
+    "Limite de taça": "Cup limit", "Limite de cerveja": "Beer limit",
+    "anfitrião": "host", "jogador": "player",
+    "pronto": "ready", "aguardando": "waiting", "Remover": "Remove",
+    "🎲 camisa aleatória": "🎲 random shirt",
+    "🎲 emblema aleatório": "🎲 random emblem",
+    "Tudo pronto: clique em Começar partida.":
+      "All ready: click Start match.",
+    "Aguardando outro jogador — a partida multiplayer precisa de 2 jogadores (CPU não conta). Para jogar sozinho, use":
+      "Waiting for another player — a multiplayer match needs 2 players (CPU does not count). To play alone, use",
+    "Esperando jogadores: envie o convite acima ou adicione uma CPU.":
+      "Waiting for players: send the invite above or add a CPU.",
+    "Aguardando todos os jogadores marcarem pronto.":
+      "Waiting for all players to mark ready.",
+    "Mapa:": "Map:", "líderes:": "leaders:",
+    "dinheiro inicial:": "starting money:", "polícia:": "police:",
+    "não": "no", "modo:": "mode:",
+    "✓ Diagnóstico copiado": "✓ Diagnostics copied",
+    "Não consegui copiar — print a tela": "Could not copy — screenshot the screen",
+    "Partida encerrada — todos voltaram à sala. Clientes precisam marcar pronto de novo.":
+      "Match ended — everyone is back in the room. Clients must mark ready again.",
+    "Camisa repetida:": "Shirt taken:", "ficou com": "got",
+    "Emblema repetido:": "Emblem taken:",
+    "Sala cheia ou partida já começou.": "Room full or match already started.",
+    "Nenhum mapa multiplayer carregado — recarregue a página.":
+      "No multiplayer map loaded — reload the page.",
+    "WebRTC indisponível neste navegador/contexto, então não dá para criar a conexão P2P. Abra o jogo pelo arquivo local (index.html), por http://localhost ou por uma página https — não por http://IP-da-LAN. Enquanto isso, o modo Jogar sozinho (CPU) funciona.":
+      "WebRTC unavailable in this browser/context, so the P2P connection cannot be created. Open the game from the local file (index.html), via http://localhost or an https page — not via http://LAN-IP. Meanwhile, Play solo (CPU) mode works.",
+    "Sem código ainda": "No code yet",
+    "Não consegui ler a área de transferência: cole o código manualmente no campo que abri abaixo.":
+      "Could not read the clipboard: paste the code manually in the field I opened below.",
+    "entrou na sala. Quando todos estiverem prontos, feche o convite e clique em Começar partida.":
+      "joined the room. When everyone is ready, close the invite and click Start match.",
+    "Ligando ao jogador…": "Connecting to the player…",
+    "⚠ O jogador não conseguiu fechar a ligação": "⚠ The player could not close the connection",
+    ". Peça para ele tocar na sua sala de novo na lista.":
+      ". Ask them to tap your room again in the list.",
+    "convidado": "guest",
+    "Nenhuma sala aberta agora. Peça ao anfitrião para clicar em Criar partida — a sala aparece aqui sozinha.":
+      "No open rooms right now. Ask the host to click Create match — the room appears here on its own.",
+    "sala aberta — toque para entrar.": "open room — tap to join.",
+    "salas abertas — toque para entrar.": "open rooms — tap to join.",
+    "Sua sala neste aparelho": "Your room on this device",
+    "Entrando na sala": "Joining the room", "Entrar na sala": "Join the room",
+    "Versão diferente": "Different version", "Entrar →": "Join →",
+    "jogadores": "players", "partida em andamento": "match in progress",
+    "⚠ sala em v": "⚠ room on v", ", tu estás em v": ", you are on v",
+    "Essa é a sua sala, criada neste aparelho. Para jogar com outra pessoa, ela entra pela lista no aparelho dela; aqui você volta em Criar partida.":
+      "This is your room, created on this device. To play with someone else, they join from the list on their device; here you go back via Create match.",
+    "⚠ Essa sala está em v": "⚠ This room is on v",
+    "e tu estás em v": "and you are on v",
+    "atualiza/recarrega os dois aparelhos para a mesma versão (confere o selo ao lado de STORM OVER EUROPE) e toca na sala de novo.":
+      "update/reload both devices to the same version (check the badge next to STORM OVER EUROPE) and tap the room again.",
+    "Já estou entrando numa sala — aguarde a resposta ou o erro aparecer aqui.":
+      "Already joining a room — wait for the reply or the error to appear here.",
+    "Não consegui listar as salas": "Could not list the rooms",
+    "). Continuo tentando em segundo plano; confira a internet ou use o convite manual.":
+      "). Still trying in the background; check the internet or use the manual invite.",
+    "Um jogador tocou na sua sala:": "A player tapped your room:",
+    "convite enviado": "invite sent", "), aguardando a resposta…": "), waiting for the reply…",
+    "Um jogador tocou na sua sala e está conectando…":
+      "A player tapped your room and is connecting…",
+    "Resposta recebida, abrindo a ligação direta…":
+      "Reply received, opening the direct connection…",
+    "Ligação direta não abriu — ligação via servidor de apresentação (reserva). O jogador entra por esse canal; a partida segue igual.":
+      "Direct connection did not open — connection via the signaling server (fallback). The player joins through that channel; the match goes on the same.",
+    "⚠ O jogador tocou na sala mas a ligação não fechou (nem direta, nem reserva).":
+      "⚠ The player tapped the room but the connection did not close (neither direct nor fallback).",
+    ". Peça para ele tocar na sala de novo.": ". Ask them to tap the room again.",
+    "Abrindo a sala (broker de sinalização)…": "Opening the room (signaling broker)…",
+    "Criando a sala… ela aparece na lista Salas abertas do outro aparelho.":
+      "Creating the room… it appears in the Open rooms list on the other device.",
+    "no celular/computador, Entrar numa partida e tocar na sua sala em Salas abertas.":
+      "on the phone/computer, Join a match and tap your room in Open rooms.",
+    "Não consegui abrir a sala:": "Could not open the room:",
+    "Confira a internet dos dois aparelhos ou use o convite manual de reserva abaixo.":
+      "Check the internet on both devices or use the manual fallback invite below.",
+    "Partida criada. Descobrindo endereços de ligação para gerar o convite…":
+      "Match created. Discovering connection addresses to generate the invite…",
+    "Partida criada. Gerando o código de convite…":
+      "Match created. Generating the invite code…",
+    "descobrindo endereços de ligação…": "discovering connection addresses…",
+    "Convite pronto": "Invite ready",
+    "e já copiado: envie ao outro jogador.": "and already copied: send it to the other player.",
+    ": clique em Copiar convite e envie ao outro jogador.":
+      ": click Copy invite and send it to the other player.",
+    "Depois clique em Colar resposta e Conectar.":
+      "Then click Paste reply and Connect.",
+    "Não consegui gerar o convite:": "Could not generate the invite:",
+    "Tente de novo; se continuar, abra o jogo pelo arquivo local, http://localhost ou https, ou jogue sozinho contra a CPU.":
+      "Try again; if it persists, open the game from the local file, http://localhost or https, or play solo against the CPU.",
+    "Sala pronta: jogadores e Começar partida aqui do lado. O botão Convite reabre a sala/convite manual quando precisar.":
+      "Room ready: players and Start match right here. The Invite button reopens the room/manual invite when needed.",
+    "Nenhum convite aguardando resposta: clique em Criar partida (ou Gerar outro convite) e envie o código primeiro.":
+      "No invite waiting for a reply: click Create match (or Generate another invite) and send the code first.",
+    "A ligar… o jogador aparece na sala quando conectar.":
+      "Connecting… the player appears in the room once connected.",
+    "Resposta aceita, ligando… o jogador aparece em Jogadores na sala. Quando estiver pronto, clique em Começar partida.":
+      "Reply accepted, connecting… the player appears in Players in the room. When ready, click Start match.",
+    "Não consegui conectar com esse código de resposta:":
+      "Could not connect with that reply code:",
+    "Confira se colou o código inteiro e se os dois estão no mesmo modo de rede (LAN ou Web).":
+      "Check that you pasted the whole code and that both are in the same network mode (LAN or Web).",
+    "Resposta colada: clique em Conectar.": "Reply pasted: click Connect.",
+    "Convite colado: clique em Gerar código de resposta.":
+      "Invite pasted: click Generate reply code.",
+    "Diagnóstico —": "Diagnostics —",
+    "a sala não confirmou a entrada": "the room did not confirm the join",
+    "Confirme que os dois aparelhos estão na mesma rede escolhida (LAN = mesmo Wi-Fi; senão o anfitrião cria em Web) e toque na sala de novo. Se continuar, use o convite manual.":
+      "Make sure both devices are on the chosen network (LAN = same Wi-Fi; otherwise the host creates in Web) and tap the room again. If it persists, use the manual invite.",
+    "Conectado! Você entrou na sala. Marque Estou pronto e aguarde o anfitrião começar.":
+      "Connected! You joined the room. Mark I'm ready and wait for the host to start.",
+    "O anfitrião encerrou a partida — todos voltaram à sala. Marque pronto para a próxima.":
+      "The host ended the match — everyone is back in the room. Mark ready for the next one.",
+    "ligação aberta": "connection open",
+    "a ligação com a sala fechou antes de entrar. Toque na sala de novo na lista.":
+      "the connection to the room closed before joining. Tap the room again in the list.",
+    "Conexão caiu — tentando reconectar na sala": "Connection dropped — trying to reconnect to the room",
+    "Conexão perdida": "Connection lost",
+    "A ligação ao anfitrião caiu e a reconexão não deu certo. Toque na sala de novo na lista para retomar seu time.":
+      "The connection to the host dropped and reconnection failed. Tap the room again in the list to resume your team.",
+    "Conexão fechada. Toque numa sala para entrar.":
+      "Connection closed. Tap a room to join.",
+    "a ligação direta falhou (ICE failed).": "the direct connection failed (ICE failed).",
+    "A ligação direta e o relay falharam. Tente de novo ou use o convite manual.":
+      "The direct connection and the relay failed. Try again or use the manual invite.",
+    "Confirme que os dois estão no mesmo Wi-Fi — ou o anfitrião cria a sala em Web — e toque na sala de novo.":
+      "Make sure both are on the same Wi-Fi — or the host creates the room in Web — and tap the room again.",
+    "ICE disconnected, aguardando…": "ICE disconnected, waiting…",
+    "Já estou entrando numa sala — aguarde a resposta ou o erro aparecer aqui.":
+      "Already joining a room — wait for the reply or the error to appear here.",
+    "Toque numa sala da lista Salas abertas para entrar.":
+      "Tap a room in the Open rooms list to join.",
+    "procurando a sala": "looking for the room",
+    "sem resposta da sala": "no reply from the room",
+    "sala achada, pedido enviado": "room found, request sent",
+    "sala respondeu, resposta enviada": "room replied, reply sent",
+    "anfitrião confirmou": "host confirmed",
+    "ligação via servidor de apresentação (reserva)":
+      "connection via the signaling server (fallback)",
+    "ligação direta não abriu": "direct connection did not open",
+    "Não consegui entrar na sala:": "Could not join the room:",
+    "Clique primeiro em Colar convite (ou cole manualmente no detalhe), aí clique em Gerar código de resposta.":
+      "First click Paste invite (or paste manually in the details), then click Generate reply code.",
+    "a gerar resposta…": "generating reply…",
+    "Resposta gerada": "Reply generated",
+    "e já copiada: devolva ao anfitrião e aguarde ele conectar.":
+      "and already copied: send it back to the host and wait for them to connect.",
+    ": clique em Copiar resposta, devolva ao anfitrião e aguarde.":
+      ": click Copy reply, send it back to the host and wait.",
+    "Não consegui gerar a resposta:": "Could not generate the reply:",
+    "Confira se colou o convite inteiro e se os dois estão no mesmo modo de rede (LAN ou Web).":
+      "Check that you pasted the whole invite and that both are in the same network mode (LAN or Web).",
+    "Sala aberta: no outro aparelho, Entrar numa partida e tocar na sua sala em Salas abertas.":
+      "Room open: on the other device, Join a match and tap your room in Open rooms.",
+    "Modo solo pronto: escolha o mapa com as setas anterior/seguinte (se quiser trocar) e clique em Começar partida.":
+      "Solo mode ready: pick the map with the previous/next arrows (if you want to change) and click Start match.",
+    "Salas abertas aparecem na lista: toque numa para entrar. Depois marque Estou pronto.":
+      "Open rooms appear in the list: tap one to join. Then mark I'm ready.",
+    "Você já está de volta à sala. Marque pronto para a próxima partida.":
+      "You are back in the room. Mark ready for the next match.",
+    "Você saiu da partida. Toque numa sala da lista para entrar.":
+      "You left the match. Tap a room in the list to join.",
+    "Você voltou ao lobby. Toque numa sala da lista para entrar noutra partida.":
+      "You are back in the lobby. Tap a room in the list to join another match.",
+    // depurador / colisões
+    "Depurador aberto: ferramenta Colisões desenha a linha dos quadrados vermelhos. Simulação pausada enquanto edita.":
+      "Debugger open: the Collisions tool draws the line of red squares. Simulation paused while editing.",
+    "Depurador aberto (só leitura: quem edita as linhas é o anfitrião).":
+      "Debugger open (read-only: the host edits the lines).",
+    "Depurador: só o anfitrião edita as linhas de colisão.":
+      "Debugger: only the host edits the collision lines.",
+    "Você é o anfitrião: as linhas valem na hora para todos":
+      "You are the host: the lines apply right away for everyone",
+    "(solo pausado com o depurador aberto).": "(solo paused with the debugger open).",
+    "(a partida continua enquanto edita; o convidado recebe as linhas, sem dessincronizar).":
+      "(the match goes on while you edit; the guest receives the lines, without desyncing).",
+    "Edições não ficam salvas ao recarregar: exporte o arquivo e importe de novo para conferir.":
+      "Edits are not saved on reload: export the file and import it again to check.",
+    "Você é cliente: pode ver e exportar as linhas, mas quem edita/importa é o anfitrião (ele transmite para todos).":
+      "You are a client: you can view and export the lines, but the host edits/imports (and broadcasts to everyone).",
+    "de colisão": "of collision",
+    "⚠ As linhas desconectaram": "⚠ The lines disconnected",
+    "o spawn": "the spawn", "a porta do pub": "the pub door",
+    ". A edição continua valendo — desfaça ou libere uma passagem se não era a intenção.":
+      ". The edit still applies — undo it or free a passage if that was not intended.",
+    "Linha de colisão aplicada: os quadrados vermelhos dela já bloqueiam.":
+      "Collision line applied: its red squares already block.",
+    "Linha de liberação aplicada: quadrados vermelhos apagados nela.":
+      "Free line applied: red squares erased along it.",
+    "Nenhuma linha aí — clique em cima de uma linha desenhada.":
+      "No line there — click on a drawn line.",
+    "Linhas do mapa limpas (Ctrl+Z desfaz).": "Map lines cleared (Ctrl+Z undoes).",
+    "Exportar colisões: abra um mapa primeiro.": "Export collisions: open a map first.",
+    "edições de": "edits of", "). Envie esse arquivo no chat.": "). Send that file in the chat.",
+    "JSON das colisões de": "Collision JSON of",
+    "na caixa do depurador (download indisponível aqui).":
+      "in the debugger box (download unavailable here).",
+    "Importar colisões: só o anfitrião importa (ele transmite para todos).":
+      "Import collisions: only the host imports (and broadcasts to everyone).",
+    "Colisões importadas": "Collisions imported",
+    "e aplicadas em": "and applied in", "edições": "edits",
+    ", exportadas da v": ", exported from v",
+    "⚠ Importar recusado: não consegui ler o arquivo":
+      "⚠ Import refused: could not read the file",
+    "Importar recusado: não consegui ler o arquivo.":
+      "Import refused: could not read the file.",
+    "caixa de texto": "text box",
+    "Ferramentas do depurador": "Debugger tools",
+    "Exportar preenche aqui também; ou cole um JSON e clique Aplicar JSON colado":
+      "Export fills this in too; or paste a JSON and click Apply pasted JSON",
+    // atributos / títulos (index.html e dinâmicos)
+    "Versão do HooligansRTS": "HooligansRTS version",
+    "Camisa escolhida (setas trocam)": "Chosen shirt (arrows change it)",
+    "Camisa escolhida": "Chosen shirt",
+    "Emblema escolhido (setas trocam)": "Chosen emblem (arrows change it)",
+    "Emblema escolhido": "Chosen emblem",
+    "Fechar e voltar à sala": "Close and go back to the room",
+    "Código de convite": "Invite code", "Código de resposta": "Reply code",
+    "Código de convite do anfitrião": "Host invite code",
+    "Seu código de resposta": "Your reply code",
+    "Placar dos times": "Team scoreboard", "Área do jogo": "Game area",
+    "Correr: próximo toque no chão/alvo vai correndo":
+      "Run: next tap on the ground/target runs",
+    "Parar a seleção": "Stop the selection",
+    "Cantar com a seleção": "Chant with the selection",
+    "Rave (só raver): dança com o estéreo": "Rave (raver only): dances with the boombox",
+    "Selecionar todas as suas unidades": "Select all your units",
+    "Soltar a seleção (como clique esquerdo no vazio)":
+      "Release the selection (like left-clicking empty ground)",
+    "Líderes": "Leaders",
+    "Recolher/mostrar os retratos dos líderes": "Collapse/show the leader portraits",
+    "Jogar tijolo (só perto de pilha de tijolos)":
+      "Throw brick (only near a brick pile)",
+    "Cantar: animação de canto, sobe a lealdade dos supporters perto do líder":
+      "Chant: chant animation, raises supporter loyalty near the leader",
+    "Rave (só raver)": "Rave (raver only)",
+    "Break-in do rat": "Rat break-in",
+    "Break-in: rat invade a casa sem barulho": "Break-in: rat breaks into the house quietly",
+    "Quebrar sem assaltar": "Break without looting",
+    "Fechar o menu do pub e voltar ao jogo": "Close the pub menu and return to the game",
+    "Fechar o menu da loja de armas e voltar ao jogo":
+      "Close the weapon shop menu and return to the game",
+    "Recolher/mostrar o HUD (Espaço)": "Collapse/show the HUD (Space)",
+    "Dinheiro e minimapa": "Money and minimap",
+    "Minimapa: esquerdo centraliza, direito manda a seleção mover":
+      "Minimap: left centers, right orders the selection to move",
+    "Informações da seleção": "Selection info",
+    "Unidades selecionadas": "Selected units",
+    "Mensagens e contadores": "Messages and counters",
+    "Parar / sair (X)": "Stop / leave (X)",
+    "Abrir/fechar o depurador para editar colisões do mapa jogando (F2 ou Ctrl+Shift+D)":
+      "Open/close the debugger to edit map collisions while playing (F2 or Ctrl+Shift+D)",
+    "ou": "or",
+    // erros da simulação (sim.js) exibidos na tela
+    "pilha de tijolos ocupada por outro time em torre — ataque os ocupantes ou escolha outra pilha":
+      "brick pile occupied by another team in tower stance — attack the occupants or pick another pile",
+    "sem pedra na mão — clique na torre de tijolos e saia com uma pedra primeiro":
+      "no brick in hand — click the brick tower and leave with a brick first",
+    "prédio fora do alcance dos tijolos / sem linha de visão para a fachada":
+      "building out of brick range / no line of sight to the facade",
+    "partida terminada": "match over",
+    "jogador inválido/eliminado": "invalid/eliminated player",
+    "comando inválido": "invalid command",
+    "garota de programa só no bordel, não no bar":
+      "call girl only at the brothel, not at the pub",
+    "polícia não é unidade que dá pra comprar": "police is not a unit you can buy",
+    "suit só se contrata no hotel": "suit is only hired at the hotel",
+    "skin fora do jogo por hora": "skin is out of the game for now",
+    "recrutamento inválido": "invalid recruitment",
+    "pub sem acesso (fachada sobreposta) — não dá para dominar nem recrutar":
+      "pub with no access (overlapping facade) — it cannot be captured or recruited from",
+    "o pub não é seu": "the pub is not yours",
+    "o pub ainda está a juntar gente (aguarde uns segundos)":
+      "the pub is still gathering people (wait a few seconds)",
+    "no pub agora (estoque por tipo esgotado; repõe com o tempo)":
+      "at the pub right now (per-type stock sold out; it restocks over time)",
+    "sem": "no",
+    "dinheiro insuficiente": "not enough money",
+    "sem suit no hotel agora": "no suit at the hotel right now",
+    "dinheiro insuficiente: suit custa €": "not enough money: suit costs €",
+    "pub sem acesso": "pub with no access",
+    "rodada deve ser €": "round must be €", "em passos de €": "in steps of €",
+    "dinheiro insuficiente para a rodada (€": "not enough money for the round (€",
+    "loja de armas sem acesso": "weapon shop with no access",
+    "loja de armas sendo saqueada/quebrada — o dono fechou o serviço":
+      "weapon shop being looted/broken — the owner closed the service",
+    "unidade inválida": "invalid unit",
+    "a unidade precisa estar dentro da loja de armas para comprar":
+      "the unit must be inside the weapon shop to buy",
+    "não compra arma": "does not buy weapons",
+    "só líder (pistola), biker (corrente) e hooligan (explosivos) usam munição — compre a arma primeiro; corpo a corpo dos outros é infinito":
+      "only leader (pistol), biker (chain) and hooligan (explosives) use ammo — buy the weapon first; the others' melee is infinite",
+    "munição já está cheia": "ammo is already full",
+    "dinheiro insuficiente para munição (€": "not enough money for ammo (€",
+    "chick não compra arma": "chick does not buy weapons",
+    "já está com": "already has", "nível máximo (3)": "max level (3)",
+    "dinheiro insuficiente:": "not enough money:",
+    "estabelecimento inválido/sem acesso": "invalid establishment/no access",
+    "sendo atacado(a) — serviço fechado, dono defendendo":
+      "being attacked — service closed, owner defending",
+    "entre no estabelecimento primeiro (direito simples)":
+      "enter the establishment first (plain right-click)",
+    "pílulas só na loja de dope": "pills only at the dope shop",
+    "o painel de dope só abre com um líder dentro (manual)":
+      "the dope panel only opens with a leader inside (manual)",
+    "pílula(s) custam €": "pill(s) cost €",
+    "dopar a seleção só dentro da loja de dope":
+      "doping the selection only inside the dope shop",
+    "dinheiro insuficiente para dopar": "not enough money to dope",
+    "chick só no bordel": "chick only at the brothel",
+    "dinheiro insuficiente: chick custa €": "not enough money: chick costs €",
+    "restaurar saúde só no bordel": "restore health only at the brothel",
+    "já está com saúde cheia": "already at full health",
+    "dinheiro insuficiente: restaurar custa €": "not enough money: restore costs €",
+    "carro inválido/quebrado": "invalid/broken car",
+    "coloque suas unidades dentro do carro primeiro (direito no carro)":
+      "put your units inside the car first (right-click the car)",
+    "supporter não é controlado diretamente — ele segue o líder":
+      "supporter is not controlled directly — he follows the leader",
+    "carro ocupado por outra torcida": "car occupied by another firm",
+    "ninguém seu está dentro de carro": "none of yours is inside a car",
+    "container inválido": "invalid container",
+    "só o bulch empurra o container verde": "only the bulch pushes the green container",
+    "só um bulch empurra o container — já há um empurrando":
+      "only one bulch pushes the container — one is already pushing",
+    "van inválida": "invalid van",
+    "van já quebrada — presos libertados": "van already broken — prisoners freed",
+    "ninguém seu está saqueando essa loja de armas":
+      "none of yours is looting that weapon shop",
+    "ninguém seu está dentro dessa loja": "none of yours is inside that shop",
+    "ninguém seu está dentro desse pub": "none of yours is inside that pub",
+    "ninguém seu está dentro dessa loja de armas":
+      "none of yours is inside that weapon shop",
+    "só loja de dope/bordel têm serviço": "only dope shop/brothel have a service",
+    "ninguém seu está dentro": "none of yours is inside",
+    "sendo saqueado/atacado — serviço fechado": "being looted/attacked — service closed",
+    "selecione um líder com pílulas (compre na loja de dope)":
+      "select a leader with pills (buy at the dope shop)",
+    "nenhum colega selecionado perto do líder para receber dope":
+      "no selected mate near the leader to receive dope",
+    "flirt é especial da chick (contrate no bordel)":
+      "flirt is the chick's special (hire her at the brothel)",
+    "alvo inválido": "invalid target",
+    "chick já flertou com": "chick already flirted with",
+    "(limite da grade dela:": "(her grid limit:",
+    "break-in do rat é em casa/residência (manual)":
+      "rat break-in is for houses/residences (manual)",
+    "casa sem acesso (fachada sobreposta)": "house with no access (overlapping facade)",
+    "casa ocupada por outro time": "house occupied by another team",
+    "break-in é especial do rat — selecione um rat":
+      "break-in is the rat's special — select a rat",
+    "Rave é especial do raver — selecione um raver":
+      "Rave is the raver's special — select a raver",
+    "pilha de tijolos inválida": "invalid brick pile",
+    "o alvo está dentro de um estabelecimento — espere ele sair":
+      "the target is inside an establishment — wait for them to come out",
+    "loja de armas inválida": "invalid weapon shop",
+    "loja de armas sem acesso (fachada sobreposta, sem piso plano à frente)":
+      "weapon shop with no access (overlapping facade, no flat ground in front)",
+    "loja de armas sendo saqueada/quebrada — serviço fechado, o dono está defendendo":
+      "weapon shop being looted/broken — service closed, the owner is defending",
+    "prédio inválido": "invalid building",
+    "bar só é saqueado pela opção roubar do menu (segurar)":
+      "pub is only looted via the rob option in the menu (hold)",
+    "pub: clique simples entra; quebrar só pela opção do menu (segurar)":
+      "pub: plain click enters; breaking only via the menu option (hold)",
+    "já quebrado(a) — caixa já transferido": "already broken — till already transferred",
+    "esgotado(a)": "sold out",
+    "ocupado(a) por outro time saqueando — espere eles saírem":
+      "occupied by another team looting — wait for them to leave",
+    "já quebrado(a) — assalte (€) para pegar o dinheiro":
+      "already broken — loot (€) to take the money",
+    "pub inválido": "invalid pub",
+    "pub sem acesso (fachada sobreposta) — não dá para entrar":
+      "pub with no access (overlapping facade) — you cannot enter",
+    "pub quebrado/neutro — repare antes de entrar":
+      "broken/neutral pub — repair it before entering",
+    "pub cheio": "pub full", "capacidade é palpite declarado": "capacity is a declared guess",
+    // progresso/checklist da História (sim.js)
+    "Vans-prisão: presos": "Prison vans: prisoners",
+    "Ônibus: vida": "Bus: health", "proteja o ônibus": "protect the bus",
+    "torcida na área": "firm in the area",
+    "Prédios tomados:": "Buildings taken:", "Estádio:": "Stadium:",
+    "pubs saqueados": "pubs looted",
+    "Loot entregue: leve os líderes à área": "Loot delivered: take the leaders to the area",
+    "Banco: contrate suit, entre no banco/hotel e entregue no bordel":
+      "Bank: hire a suit, enter the bank/hotel and deliver at the brothel",
+    "Taça com": "Cup with", "Taça livre": "Cup free",
+    "Fuga: torcida na área": "Escape: firm in the area",
+    "ônibus chegou": "bus arrived", "ônibus em": "bus in",
+    // erros de importação de colisões (sim.js)
+    "a lista de edições não é uma lista.": "the edits list is not a list.",
+    "edições demais": "too many edits", "edição": "edit",
+    "não é um objeto.": "is not an object.",
+    "tem de ser": "must be", "inválido": "invalid", "inválida": "invalid",
+    "polígono precisa de pelo menos 3 pontos.": "polygon needs at least 3 points.",
+    "ponto sem coordenadas numéricas.": "point without numeric coordinates.",
+    "fora do mapa": "outside the map",
+    "nenhum mapa aberto para importar.": "no map open to import into.",
+    "não é JSON válido": "is not valid JSON",
+    "o arquivo não contém um objeto de edições.":
+      "the file does not contain an edits object.",
+    "arquivo antigo sem edições do mapa atual": "old file without edits for the current map",
+    "ele traz:": "it carries:", "nenhum mapa": "no map",
+    "formato não reconhecido: esperado": "unrecognized format: expected",
+    "(exporte pelo botão Exportar colisões do depurador).":
+      "(export via the debugger's Export collisions button).",
+    "versão de formato": "format version",
+    "não suportada (esperado 2).": "not supported (expected 2).",
+    "arquivo sem mapId (mapa/fase).": "file without mapId (map/level).",
+    "arquivo do mapa": "file for map", "mas o mapa aberto é": "but the open map is",
+    "). Abra esse mapa/fase e importe de novo — nada foi aplicado.":
+      "). Open that map/level and import again — nothing was applied.",
+    // rede (net.js) — erros exibidos
+    "código corrompido ou incompleto": "corrupted or incomplete code",
+    "nenhum candidato de rede (host/srflx/relay) foi descoberto neste aparelho — o código sairia sem endereço nenhum e nunca conectaria. Confira a rede/Wi-Fi e tente gerar de novo, ou entre pela lista de salas.":
+      "no network candidate (host/srflx/relay) was discovered on this device — the code would come out with no address and never connect. Check the network/Wi-Fi and try generating again, or join via the room list.",
+    "código inválido": "invalid code",
+    "código não reconhecido (deve começar por HMP2. ou HMP1.)":
+      "unrecognized code (must start with HMP2. or HMP1.)",
+    "esse código não tem nenhum candidato de rede (saiu sem endereço de ligação) — peça ao outro jogador para gerar um código novo na versão atual.":
+      "that code has no network candidate (it came out with no connection address) — ask the other player to generate a new code on the current version.",
+    "esse código é um convite (offer), não uma resposta — peça o código de resposta ao outro jogador":
+      "that code is an invite (offer), not a reply — ask the other player for the reply code",
+    "esse código é uma resposta, não um convite — peça o código de convite ao anfitrião":
+      "that code is a reply, not an invite — ask the host for the invite code",
+    "a partida já começou": "the match already started",
+    "sala cheia": "room full",
+    "entrou na sala.": "joined the room.",
+    "você foi removido da sala pelo anfitrião": "you were removed from the room by the host",
+    "saiu da sala.": "left the room.",
+    "Camisa já usada por outro jogador —": "Shirt already used by another player —",
+    "ficou com outra camisa.": "got another shirt.",
+    "Emblema já usado por outro jogador —": "Emblem already used by another player —",
+    "ficou com outro emblema.": "got another emblem.",
+    "Aguardando outro jogador — a partida multiplayer precisa de 2 jogadores. CPU na sala não conta como segundo jogador; para jogar":
+      "Waiting for another player — a multiplayer match needs 2 players. A CPU in the room does not count as a second player; to play",
+    "faltam jogadores prontos (mínimo 2, todos prontos)":
+      "not enough ready players (minimum 2, all ready)",
+    "sem partida": "no match",
+    "voltou ao lobby": "went back to the lobby",
+    "a CPU assumiu o time dele.": "the CPU took over their team.",
+    "WebRTC não disponível neste navegador/contexto. Abra a página por file:// ou http://localhost (não por IP da LAN em http).":
+      "WebRTC not available in this browser/context. Open the page via file:// or http://localhost (not via LAN IP over http).",
+    "modo": "mode",
+    "servidor de apresentação (reserva)": "signaling server (fallback)",
+    "conexão": "connection",
+    "Só endereço local (STUN/TURN não responderam; pode bloquear fora do mesmo Wi-Fi). Código gerado para tentar.":
+      "Local address only (STUN/TURN did not reply; may block outside the same Wi-Fi). Code generated to try.",
+    "modo de rede divergente: esse": "network mode mismatch: that",
+    "foi gerado em": "was generated in", "mas você está em": "but you are in",
+    "na Briga MP e tente de novo.": "in MP Brawl and try again.",
+    "convite": "invite",
+    "WebSocket indisponível neste navegador/contexto.":
+      "WebSocket unavailable in this browser/context.",
+    "broker não respondeu:": "broker did not reply:",
+    "tempo esgotado no broker": "timed out on broker",
+    "erro no broker": "error on broker",
+    "broker recusou (código": "broker refused (code",
+    "nenhum dos": "none of the",
+    "brokers de sinalização respondeu (tentei todos": "signaling brokers replied (tried all",
+    "último erro:": "last error:",
+    "nenhum broker de sinalização configurado": "no signaling broker configured",
+    "essa sala já está em uso; tente criar de novo":
+      "that room is already in use; try creating again",
+    "não achei uma sala livre; tente criar de novo":
+      "could not find a free room; try creating again",
+    "sala inválida": "invalid room",
+    "não achei a sala. Confira se o anfitrião já criou a partida e toque na sala de novo na lista.":
+      "could not find the room. Check that the host already created the match and tap the room again in the list.",
+    "a sala não respondeu. Peça ao anfitrião para recriar a partida ou use o convite manual de reserva.":
+      "the room did not reply. Ask the host to recreate the match or use the manual fallback invite.",
   },
 };
 function normalizeLang(v) {
@@ -479,29 +1176,44 @@ function browserLang() {
   return langs.length ? "en" : "pt-BR";
 }
 let currentLang = browserLang();
+/* Frases mais longas primeiro; troca só em limite de palavra para
+   não quebrar palavra maior ("Sim" dentro de "Simulação", "tempo"
+   dentro de "tempos") nem nome próprio colado. */
 const I18N_PHRASES = Object.entries(I18N.en)
-  .sort((a, b) => b[0].length - a[0].length);
+  .sort((a, b) => b[0].length - a[0].length)
+  .map(([pt, en]) => {
+    const esc = pt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pre = /[\p{L}\p{N}]/u.test(pt[0]) ? "(?<![\\p{L}\\p{N}])" : "";
+    const post = /[\p{L}\p{N}]/u.test(pt[pt.length - 1])
+      ? "(?![\\p{L}\\p{N}])" : "";
+    return [pt, en, new RegExp(pre + esc + post, "gu")];
+  });
 function trText(s) {
   if (typeof s !== "string" || currentLang === "pt-BR") return s;
   const dict = I18N[currentLang] || {};
   const trimmed = s.trim();
   if (dict[trimmed]) return s.replace(trimmed, dict[trimmed]);
   let out = s;
-  for (const [pt, en] of I18N_PHRASES) {
+  for (const [pt, en, re] of I18N_PHRASES) {
     if (pt.length < 3 || !out.includes(pt)) continue;
-    out = out.split(pt).join(en);
+    out = out.replace(re, en);
   }
   return out;
 }
 const i18nOriginalText = new WeakMap();
 const i18nOriginalAttr = new WeakMap();
-const I18N_SKIP_IDS = new Set(["chatLog", "playerList", "clientPlayers",
+/* chat e nomes de jogador/time/emblema não traduzem (nome próprio);
+   as etiquetas da lista de jogadores traduzem — por isso playerList/
+   clientPlayers saíram do skip e só nome/emblema levam data-i18n-skip. */
+const I18N_SKIP_IDS = new Set(["chatLog",
   "profilePlayerPreview", "profileTeamPreview", "inName", "inTeam",
-  "offerCode", "answerCode", "joinOffer", "joinAnswer", "debugJson"]);
+  "offerCode", "answerCode", "joinOffer", "joinAnswer", "debugJson",
+  "emblemName", "emblemCatName"]);
 function i18nSkipped(node) {
   let n = node && node.nodeType === 3 ? node.parentNode : node;
   while (n) {
     if (n.id && I18N_SKIP_IDS.has(n.id)) return true;
+    if (n.dataset && n.dataset.i18nSkip !== undefined) return true;
     if (n.tagName === "SCRIPT" || n.tagName === "STYLE" ||
         n.tagName === "TEXTAREA" || n.tagName === "INPUT") return true;
     n = n.parentNode;
@@ -577,6 +1289,8 @@ function applyLanguage(lang, opts) {
   try { if (typeof renderOptions === "function") renderOptions(); } catch (e) {}
   try { if (typeof renderSfxButtons === "function") renderSfxButtons(); } catch (e) {}
   try { if (typeof buildMapGrid === "function") buildMapGrid(); } catch (e) {}
+  try { if (typeof buildShirtGrid === "function") buildShirtGrid(); } catch (e) {}
+  try { if (typeof buildEmblemGrid === "function") buildEmblemGrid(); } catch (e) {}
   try { if (typeof renderNetMode === "function") renderNetMode(); } catch (e) {}
   try { if (typeof updateProfilePreview === "function") updateProfilePreview(); } catch (e) {}
   try { if (typeof renderHostLobby === "function") renderHostLobby(); } catch (e) {}
@@ -854,7 +1568,7 @@ function buildShirtGrid() {
   }
   const shirtRandom = myShirt >= SHIRTS.length;
   $("shirtName").textContent = shirtRandom
-    ? "🎲 Aleatório · " + (SHIRTS.length + 1) + "/" + (SHIRTS.length + 1) + " (sorteia ao começar)"
+    ? trText("🎲 Aleatório") + " · " + (SHIRTS.length + 1) + "/" + (SHIRTS.length + 1) + " " + trText("(sorteia ao começar)")
     : SHIRTS[myShirt].name + " (mnshirt" + String(myShirt).padStart(2, "0") + ") · " +
       (myShirt + 1) + "/" + (SHIRTS.length + 1);
   const shirtPickImg = $("shirtPickImg");
@@ -863,22 +1577,22 @@ function buildShirtGrid() {
 }
 function buildEmblemGrid() {
   if (!HAS_DATA) {
-    $("emblemName").textContent =
-      "Os 22 emblemas originais aparecem depois de gerar os dados (build/build_mp.py).";
+    $("emblemName").textContent = trText(
+      "Os 22 emblemas originais aparecem depois de gerar os dados (build/build_mp.py).");
     if (typeof updateProfilePreview === "function") updateProfilePreview();
     return;
   }
   const emblemRandom = myEmblem >= EMBLEMS.length;
   if (!emblemRandom) myEmblemCategory = EMBLEMS[myEmblem].category;
   const catName = $("emblemCatName");
-  if (catName) catName.textContent = myEmblemCategory + " · " +
+  if (catName) catName.textContent = trText(myEmblemCategory) + " · " +
     (EMBLEM_CATEGORIES.indexOf(myEmblemCategory) + 1) + "/" +
     EMBLEM_CATEGORIES.length;
   const slots = emblemCategoryIndices(myEmblemCategory);
   if (myEmblemCategory === "Originais") slots.push(EMBLEM_RANDOM);
   $("emblemName").textContent = emblemRandom
-    ? "🎲 Aleatório · " + slots.length + "/" + slots.length + " (sorteia ao começar)"
-    : EMBLEMS[myEmblem].name + " · " + EMBLEMS[myEmblem].category + " · " +
+    ? trText("🎲 Aleatório") + " · " + slots.length + "/" + slots.length + " " + trText("(sorteia ao começar)")
+    : EMBLEMS[myEmblem].name + " · " + trText(EMBLEMS[myEmblem].category) + " · " +
       (slots.indexOf(myEmblem) + 1) + "/" + slots.length;
   const emblemPickImg = $("emblemPickImg");
   if (emblemPickImg) { emblemPickImg.hidden = emblemRandom; if (!emblemRandom) emblemPickImg.src = EMBLEMS[myEmblem].img; }
@@ -1170,6 +1884,23 @@ function isSmartphoneDevice(env) {
     return true;
   return ua ? false : null; // sem UA (teste): quem chama usa a proporção
 }
+
+/* 0.8.11 refeita (22:50 Diego): no vertical, botão de iniciar do
+   Briga MP no topo — abaixo dos botões do menu, no cabeçalho das
+   informações, sem rolar até o fim. Horizontal volta ao lugar. */
+let startRowHome = null;
+function placeStartRow(mode) {
+  const row = typeof document !== "undefined" && $("startRow");
+  if (!row || !row.parentNode) return;
+  if (!startRowHome) startRowHome = row.parentNode;
+  if (mode === "vertical") {
+    const flow = $("modeFlow");
+    if (flow && flow.parentNode && row.parentNode !== flow.parentNode)
+      flow.parentNode.insertBefore(row, flow.nextSibling);
+  } else if (row.parentNode !== startRowHome) {
+    startRowHome.appendChild(row);
+  }
+}
 function applyLayout(winW, winH, env) {
   const w = winW !== undefined ? winW
     : (typeof window !== "undefined" && window.innerWidth) || 1280;
@@ -1188,6 +1919,7 @@ function applyLayout(winW, winH, env) {
     toggleDebugger(false); // depurador desligado no smartphone vertical
   if (prevMode && prevMode !== mode && HAS_DATA &&
       typeof buildMapGrid === "function") buildMapGrid();
+  placeStartRow(mode);
   return mode;
 }
 applyLayout();
@@ -1319,9 +2051,9 @@ function playerListHtml(players, removable) {
       ? '<button data-remove="' + p.id + '" title="Remover">✕</button>' : "";
     return "<li><img class=\"emblem\" src=\"" + emblemAt(p.emblem || 0).img + "\" alt=\"\">" +
       "<img src=\"" + SHIRTS[p.shirt].img + "\" alt=\"\">" +
-      '<div class="who"><b></b><span>' +
-      (p.shirtRandom ? "🎲 camisa aleatória" : SHIRTS[p.shirt].name) + " · " +
-      (p.emblemRandom ? "🎲 emblema aleatório" : emblemAt(p.emblem || 0).name) +
+      '<div class="who"><b data-i18n-skip></b><span data-i18n-skip>' +
+      (p.shirtRandom ? trText("🎲 camisa aleatória") : trText(SHIRTS[p.shirt].name)) + " · " +
+      (p.emblemRandom ? trText("🎲 emblema aleatório") : emblemAt(p.emblem || 0).name) +
       "</span></div>" + tags + rm + "</li>";
   }).join("");
 }
@@ -4430,7 +5162,7 @@ function draw() {
       ctx.setLineDash([]);
       ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
       ctx.fillStyle = "rgba(0,0,0,.55)";
-      const label = occupant ? "🧱 torre · pedra aqui" : "🧱 pegue a pedra aqui";
+      const label = trText(occupant ? "🧱 torre · pedra aqui" : "🧱 pegue a pedra aqui");
       ctx.fillRect(bx - 62, by - r / 2 - 20, 124, 15);
       ctx.fillStyle = "#fff"; ctx.fillText(label, bx, by - r / 2 - 9);
       ctx.restore();
@@ -4589,8 +5321,8 @@ function draw() {
           : inside ? "🔫×" + inside : "🔫", dx, dy - 3);
         if (game.hoverWeapon === it.weapon && game.weaponPopup !== it.weapon &&
             !game.debugOpen && !game.showCollision) {
-          const label = ws && ws[4] ? "Clique para abrir · saqueável"
-            : "Clique para abrir";
+          const label = trText(ws && ws[4] ? "Clique para abrir · saqueável"
+            : "Clique para abrir");
           const cx = (p.bb[0] + p.bb[2]) / 2 - cam.x;
           const bob = Math.sin(performance.now() / 450 + it.weapon) * 3;
           const cy = Math.max(16, p.bb[1] - cam.y - 14 + bob);
@@ -4856,8 +5588,8 @@ function draw() {
       ctx.fillStyle = "rgba(0,0,0,.65)";
       ctx.fillRect((bx0 + bx1) / 2 - 42, by0 - 18, 84, 15);
       ctx.fillStyle = "#ff9df0";
-      ctx.fillText((p.t === "pub" ? "pub" : p.t === "weapon" ? "armas"
-        : buildingLabel(p).toLowerCase()) + " sem acesso",
+      ctx.fillText(trText((p.t === "pub" ? "pub" : p.t === "weapon" ? "armas"
+        : buildingLabel(p).toLowerCase()) + " sem acesso"),
         (bx0 + bx1) / 2, by0 - 7);
     }
   }
@@ -4899,7 +5631,7 @@ function draw() {
   for (const m of game.markers) {
     const k = (now - m.t) / 1400;
     ctx.fillStyle = "rgba(255,215,106," + (1 - k) + ")";
-    ctx.fillText(m.text, m.x - cam.x, m.y - cam.y - 34 - k * 16);
+    ctx.fillText(trText(m.text), m.x - cam.x, m.y - cam.y - 34 - k * 16);
   }
   // retângulo de seleção
   if (game.drag && game.drag.moved) {
