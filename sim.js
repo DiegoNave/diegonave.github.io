@@ -27,7 +27,7 @@
   const CW = 20, CH = 10; // célula da grade lógica (px)
   const TYPES = {
     // atk/cons = dano saúde/consciência fixo do Logix.dll; def = % absorvida (armor, reduz os dois — inferência); stam = fator de stamina decifrado por classe (dono: 0,8 base, hipótese); spd = manual, só referência — velocidade real é MOVE_FRAMES_SPEED (0.8.10)
-    leader:    { name: "Líder",     atk: 8,   def: 20, spd: 2.4, hardcore: true,  price: 100, cons: 20, stam: 1.0 },
+    leader:    { name: "Líder",     atk: 8,   def: 20, spd: 2.4, hardcore: true,  price: 1000, cons: 20, stam: 1.0 }, // preço €1000: palavra de Diego (21 dez 2026 23:25); nos bytes o líder cai no default 100 sem override (unit_stats) — regra dele manda, divergência registrada
     rat:       { name: "Rat",       atk: 2.5, def: 0,  spd: 4.0, hardcore: true,  price: 200, cons: 1, stam: 1.5 },
     raver:     { name: "Raver",     atk: 5,   def: 5,  spd: 3.0, hardcore: true,  price: 250, cons: 10, stam: 1.25 },
     hool:      { name: "Hooligan",  atk: 6,   def: 10, spd: 2.4, hardcore: true,  price: 300, cons: 13, stam: 1.25 },
@@ -70,10 +70,18 @@
     skin: { walk: 8, run: 5 }, chick: { walk: 10, run: 7 },
     owner: { walk: 8, run: 5 }, innocent: { walk: 8, run: 5 },
   };
-  const unitSpeedPx = (kind, run) => {
+  const NPC_SPEED_MULT = 1.1; // Diego 23:15: +10% para todos os NPCs
+  const unitSpeedPx = (kind, run, npc) => {
     const f = MOVE_FRAMES_SPEED[kind] || MOVE_FRAMES_SPEED.hool;
-    return 20 * LOGIC_FPS_REAL / (run ? f.run : f.walk) * MOVE_SPEED_MULT;
+    // diferença de cada tipo preservada: multiplica a tabela
+    return 20 * LOGIC_FPS_REAL / (run ? f.run : f.walk) * MOVE_SPEED_MULT *
+      (npc ? NPC_SPEED_MULT : 1);
   };
+  // NPC = quem não é jogador humano: CPU rival, polícia, inocente
+  // e dono de loja. Unidade de jogador humano não muda.
+  const isNpcUnit = (st, u) => u.owner === "police" ||
+    u.owner === "innocent" || u.owner === "shopowner" ||
+    !!(st.players.find(p => p.id === u.owner) || {}).cpu;
   const ATK_RANGE = 30;         // px (com dy×2, projeção isométrica)
   const AGGRO_RANGE = 115;
   /* Desmaio por consciência (0.8.10 rodada 2, CONFIRMADO 0x1000c150):
@@ -164,7 +172,9 @@
      fase é serializado e NÃO fechou: inicial 5/tipo e reposição
      +1/tipo a cada 60 s são PALPITE rotulado (mecanismo é o dado). */
   const PUB_STOCK_KINDS = ["rat", "raver", "hool", "biker", "bulch"]; // skin (tipo 8) fora por hora (Diego, 21 dez 2026 22:25)
-  const PUB_STOCK_START = 5, PUB_STOCK_CAP = 10, PUB_STOCK_RESTOCK_S = 60;
+  const PUB_STOCK_START = 4, PUB_STOCK_CAP = 10, PUB_STOCK_RESTOCK_S = 60;
+  // estoque inicial 4/tipo: print original do Diego (23:39, painel
+  // do pub AVAILABLE UNITS 04 em cada retrato); teto 10 confirmado
   const BEER_DEFAULT = 50, BEER_STEP = 50, BEER_MAX = 500;
   // Fatores confirmados (slot +0x174 por classe): chick 2,0 e
   // police/riot 0,9 corrigidos na 0.7.8 (riot = classe Police, hipótese);
@@ -476,6 +486,34 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist2 = (ax, ay, bx, by) => Math.hypot(bx - ax, (by - ay) * 2);
+  /* Destravamento (Diego, 21 dez 2026 23:27): personagem preso na
+     colisão vai dando a volta até achar caminho. Ponto de desvio
+     determinístico: amostra em volta da unidade (raios crescentes,
+     lado alternando a cada tentativa), exige ponto andável com
+     linha livre até ele e prefere o que mais aproxima do destino
+     sem voltar pelo mesmo bolso. */
+  function detourPoint(st, u, dx, dy) {
+    const attempt = (u._unstuckN = (u._unstuckN || 0) + 1);
+    const baseAng = Math.atan2(dy - u.y, dx - u.x);
+    let best = null, bestScore = 1e18;
+    for (const r of [34, 52, 76, 108]) {
+      for (let k = 0; k < 16; k++) {
+        const side = attempt % 2 ? 1 : -1;
+        const ang = baseAng + side * (k / 16) * Math.PI * 2;
+        const x = u.x + Math.cos(ang) * r, y = u.y + Math.sin(ang) * r * 0.5;
+        if (!st.nav.walkableAt(x, y)) continue;
+        // nunca desviar para dentro da elipse do container: a
+        // expulsão devolve a unidade à borda e vira loop preso
+        if ((st.pushes || []).some(b =>
+            ((x - b.x) / 56) ** 2 + ((y - b.y) / 34) ** 2 < 1)) continue;
+        if (!st.nav.los(u.x, u.y, x, y, 3)) continue;
+        const score = dist2(x, y, dx, dy) + r * 0.35 + k * 6;
+        if (score < bestScore) { bestScore = score; best = [x, y]; }
+      }
+      if (best) break;
+    }
+    return best;
+  }
   function mulberry32(seed) {
     let a = seed >>> 0;
     return function () {
@@ -1004,7 +1042,8 @@
       let cur = [sx, sy], i = 0; const out = [];
       while (i < chain.length) {
         let j = chain.length - 1;
-        while (j > i && !los(cur[0], cur[1], chain[j][0], chain[j][1], 1.5)) j--;
+        while (j > i && (!los(cur[0], cur[1], chain[j][0], chain[j][1], 1.5) ||
+               (j < chain.length - 1 && !walkableAt(chain[j][0], chain[j][1])))) j--;
         out.push(chain[j]); cur = chain[j]; i = j + 1;
       }
       return out;
@@ -2190,6 +2229,9 @@
       const inside = st.units.filter(u => u.insideCar === car.idx && !u.dead);
       if (!inside.length || inside[0].owner !== playerId)
         return { ok: false, error: "coloque suas unidades dentro do carro primeiro (direito no carro)" };
+      // Diego 23:41: carro só pode ser pilotado pelo biker
+      if (!inside.some(u => u.kind === "biker"))
+        return { ok: false, error: "só o biker pilota o carro — coloque um biker dentro" };
       car.owner = playerId;
       car.dest = [Number(cmd.x) || car.x, Number(cmd.y) || car.y];
       car.path = st.nav.findPath(car.x, car.y, car.dest[0], car.dest[1]);
@@ -2207,6 +2249,11 @@
         return { ok: false, error: "carro ocupado por outra torcida" };
       const room = CAR_CAPACITY - inside.length;
       if (room <= 0) return { ok: false, error: "carro cheio (" + CAR_CAPACITY + ")" };
+      // Diego 23:41: carro só acessível com biker na seleção
+      // (ou já dentro); passageiros entram junto com ele
+      if (!inside.some(u => u.kind === "biker") &&
+          !units.some(u => u.kind === "biker" && !isInside(u)))
+        return { ok: false, error: "carro só com biker na seleção (só ele pilota)" };
       units.filter(u => !isInside(u)).slice(0, room).forEach(u => {
         u.order = { t: "enterCar", car: car.idx, run: true };
         u.path = []; u.repath = 0; leaveTurret(st, u);
@@ -2577,6 +2624,494 @@
   }
 
   /* ---------------- CPU simples (teste solo / desconexão) ---------------- */
+  /* ===== MasterMind fases 4–11 (0.8.12, Diego 21 dez 2026 23:23) =====
+     Tabela serializada dos arquivos originais (logix_extract.py
+     mastermind level4–11; fase 8 da pesquisa logix_0811_pesquisa_cpu
+     §3, parser trava nela): [tipo, idx, jogador, Priority, lista]
+     jogador 2 = rival CPU, 3 = polícia, 1 = jogador (objetivos do
+     jogador NÃO comandam unidade humana — regra do Diego; ficam
+     registrados e fora da arbitragem). Priority < 0 = desligado
+     até gatilho BotObjective ligar (valor/100, "off" = −1).
+     CONFIRMADO (pesquisa CPU, disassembly): replanejamento a cada
+     16 frames lógicos (~1,33 s); proposições Defend/Party/Money/
+     Trouble/Donut/Patrol com as prioridades abaixo; Check de
+     criminoso 0,8; Arrest atan_norm(crime da crew, dobrado);
+     crime +0,1 briga vista / +0,2 tiro / +0,5 dano / +1 gatilho.
+     HIPÓTESE rotulada: geradores Avoid/Clear/Control/Enter/Backup/
+     Destroy/Program não lidos por completo — comportamento pelo
+     nome + lista serializada; setor da unidade por centroide mais
+     próximo (grade KM não exportada); poder da crew
+     (Health+Cons)×dano com escala atan_norm(x)=(2/π)·atan(x)
+     (a leitura traz atan(1/x) com monotonicidade contrária —
+     escala não fechada); crews por grupo, sem os ids de unidade
+     originais (não exportados); gatilhos sem condição/Enable da
+     sequência do script não modelados (spawn/tram/banco seguem no
+     storyStep); MP tem MasterMind vazio nos arquivos — CPU do MP
+     continua heurística, sem objetivo serializado inventado. */
+  const MM_TABLE = {
+    st4: [["Party",1,2,.5,[53,55]],["Defend",18,2,.35,[53,54,55]],
+      ["Defend",11,2,-1,[0,1,2]],["Defend",12,2,-1,[4,36,37]],
+      ["Defend",13,2,-1,[3,26]],["Defend",14,2,-1,[23,24,25]],
+      ["Defend",15,2,-1,[63,64,65]],["Defend",16,2,-1,[21]],
+      ["Defend",17,2,-1,[16,20]],["Defend",19,2,-1,[51]],
+      ["Defend",21,2,-1,[17]],["Defend",22,2,-1,[13,15]],
+      ["Defend",23,2,-1,[7]],["Defend",24,2,-1,[9,10]],
+      ["Defend",25,2,-1,[48,49,5,6]],["Defend",26,2,-1,[40,44,45,46,47]],
+      ["Defend",27,2,-1,[39,41,42]],["Defend",28,2,-1,[27]],
+      ["Trouble",2,2,-1,[4,28,29,26,20,21,15,12,13,5,7,8,30,31,32,33,51,52,53,54,38,39]],
+      ["Defend",20,2,.5,[55]],
+      ["Program",2,3,-1,[]],["Program",3,3,-1,[]],
+      ["Program",4,3,-1,[]],["Program",5,3,-1,[]],
+      ["Trouble",9,2,.3,[19,20,15]],["Trouble",8,2,.3,[27,35,30]],
+      ["Trouble",7,2,.3,[8,7,17]],["Defend",6,2,.5,[53,54,55]]],
+    st5: [["Defend",1,2,.3,[4,6,7]],["Defend",2,2,.3,[2,1,3]],
+      ["Defend",3,2,.3,[22,35]],["Destroy",8,1,.5,[27,28,29,30]],
+      ["Defend",4,2,-1,[11]],["Defend",5,2,-1,[14]],
+      ["Defend",6,2,-1,[18]],["Defend",7,2,-1,[34,38,21,31]],
+      ["Trouble",10,2,-1,[5,4,27,25,6,7,23]],
+      ["Defend",11,2,-1,[24,25,26]],["Destroy",12,2,-1,[354]],
+      ["Defend",13,2,-1,[38]]],
+    st6: [["Party",1,2,.5,[86,6,84]],
+      ["Destroy",2,2,.35,[527,528,535,536,537,659,664,665,668,669,670,833,842,860,861,862]],
+      ["Defend",3,1,1,[80]],
+      ["Trouble",10,2,.35,[42,35,76,32,70,84,85,86,87,74]],
+      ["Trouble",12,2,-1,[43,34,33,15,83,84,85]],
+      ["Trouble",13,2,-1,[36,35,76,32,70,22,59,58,73,72]],
+      ["Backup",20,3,-1,[20,935,204]],
+      ["Patrol",21,3,.3,[5,51,7]],["Patrol",22,3,.25,[9,51,11]],
+      ["Patrol",23,3,.3,[16,4,58]],["Patrol",26,3,.25,[2,44,0,1]],
+      ["Patrol",27,3,.3,[77,79,80]],["Patrol",28,3,.3,[80,81,82]],
+      ["Program",30,3,.02,[]],["Program",31,3,.02,[]],
+      ["Defend",29,3,.3,[40]],["Avoid",4,2,.5,[78,79,80,81]],
+      ["Patrol",32,3,.2,[15,70,71,13]],
+      ["Defend",4,2,.3,[84,85,86,87,88,72]]],
+    st7: [["Defend",1,2,.3,[73]],["Party",2,2,.2,[73,52,29]],
+      ["Defend",3,2,.4,[96,44,45,46,47,48,49,50,51,52,53]],
+      ["Backup",10,3,.02,[1011]],
+      ["Patrol",11,3,.02,[2,3]],["Patrol",11,3,.02,[16,3]],
+      ["Patrol",11,3,.02,[3,27,28]],["Patrol",11,3,.02,[26,27,28,29,30]],
+      ["Patrol",11,3,.02,[31,36,37]],["Patrol",11,3,.02,[77,78,79,80]],
+      ["Patrol",11,3,.02,[8,66,67]],["Patrol",11,3,.02,[66,24,25]],
+      ["Backup",9,3,-1,[556,557]],
+      ["Program",30,3,-1,[]],["Program",31,3,-1,[]],
+      ["Defend",4,2,.3,[33]],["Donut",20,3,.1,[20,21]],
+      ["Clear",19,3,-1,[5,47,53,52,96,46]],
+      ["Program",20,2,-1,[]],["Destroy",21,2,-1,[716]],
+      ["Defend",4,2,.4,[29,30]],
+      ["Patrol",11,3,.02,[17,18]],
+      ["Destroy",22,2,-1,[716]],["Destroy",23,2,-1,[922,923]]],
+    st8: [["Destroy",1,2,.3,[528,529,530,531,532,533,534,535,536,537,538,539,540,541,542,543,544,545,546,547,548,549,550,551]],
+      ["Avoid",9,2,1,[12]],["Avoid",8,2,1,[13]],
+      ["Avoid",19,3,1,[12]],["Avoid",18,3,1,[13]],
+      ["Trouble",2,2,.2,[41,42,43,53,54,55,56,57]],
+      ["Money",3,2,.2,[7]],["Money",4,2,.2,[29,24,25]],
+      ["Trouble",5,2,.3,[39,36,29,25]],
+      ["Backup",11,3,-1,[]],
+      ["Defend",10,3,-1,[12,13,55,34,27,28,29]],
+      ["Patrol",12,3,-1,[6,7,8,9,41,42,43,53,54,55,56,57,58,59]],
+      ["Patrol",13,3,-1,[27,28,29,30,31,32,33,34,35,44,45,46,47,48,49,50,51,52]]],
+    st9: [["Trouble",1,2,.3,[5,11,34,32,82,84,96,92,75]],
+      ["Trouble",3,2,.3,[86,37,39,41,89,81,44,45]],
+      ["Trouble",5,2,.3,[53,54,56,63,67,68,70,71,72]],
+      ["Destroy",10,2,.4,[56]],["Destroy",11,2,.4,[57]],
+      ["Destroy",12,2,.4,[58]],["Destroy",13,2,-1,[307]],
+      ["Party",7,2,.5,[1,2,4]],["Destroy",14,2,-1,[19]],
+      ["Defend",101,1,.3,[75]],["Defend",102,1,.3,[74,94,95]],
+      ["Party",8,2,.5,[56]],["Program",10,2,1,[56,57,58]]],
+    st10: [["Party",1,2,.25,[9]],["Party",2,2,.25,[61]],
+      ["Party",3,2,.25,[28]],["Party",4,2,.25,[44]],
+      ["Party",5,2,.25,[15,16]],["Enter",6,2,.5,[898]],
+      ["Enter",7,1,.5,[347]],["Avoid",8,2,.6,[75,76]],
+      ["Control",9,2,.6,[305,293,314,1061,5,10,521]],
+      ["Control",10,2,-1,[305,293,304,1061,5,10]],
+      ["Destroy",11,2,-1,[1093]],
+      ["Clear",20,3,-1,[2,75,76]],
+      ["Clear",21,3,-1,[8,77,78,79,80,81,82,83,84]],
+      ["Backup",22,3,-1,[579,925]],["Party",12,2,.1,[81]]],
+    st11: [["Destroy",3,2,-1,[640,641,642,643,645,649,653,644]],
+      ["Clear",2,3,-1,[7,71,85,84,70,76,83,84]],
+      ["Defend",4,2,-1,[71,66,39,15]],
+      ["Destroy",5,2,-1,[170,171,172,652,654,656]],
+      ["Destroy",6,3,-1,[43,65]],
+      ["Trouble",7,2,-1,[0,1,2,8,9,10,13,14,15]],
+      ["Clear",1,3,-1,[5,66,39,15,14,13]],
+      ["Backup",8,3,-1,[532,506,505]],
+      ["Patrol",14,3,.02,[0,1,2,3,4,5,6,7,8,9,10]],
+      ["Defend",9,2,-1,[81,82,83,84,85]],
+      ["Backup",10,3,-1,[505,506,532]]],
+  };
+  /* Gatilhos BotObjective avaliáveis (dump dos corpos, 0.8.12):
+     cond trashed = todos os prédios listados quebrados (hipótese
+     "todos"); team = jogador no setor; fight = briga no setor;
+     thing = coisa quebrada; flag = estado do storyStep.
+     set: [idx, Priority] ("off" vira −1). Crime de gatilho soma
+     +1 nas unidades do jogador nos setores listados. */
+  const MM_TRIGGERS = {
+    st4: [
+      { trashed: [383,387,388,382,392,164,18], set: [[11,.60]] },
+      { trashed: [384,386,360,248,362], set: [[12,.65]] },
+      { trashed: [24,39,1,155], set: [[13,.55]] },
+      { trashed: [265,40,30,19,38,8], set: [[14,.70]] },
+      { trashed: [267,31,36,23,6,103], set: [[15,.65]] },
+      { trashed: [2,4,9,21], set: [[16,.55]] },
+      { trashed: [136,15,26,65,68], set: [[17,.65]] },
+      { trashed: [72,10,92,67,74], set: [[18,.95]] },
+      { trashed: [327,404,269,328], set: [[19,.60]] },
+      { trashed: [76,78,266,70,60], set: [[20,.75]] },
+      { trashed: [54,73,61,62], set: [[21,.70]] },
+      { trashed: [64,34,59,191,43,394], set: [[22,.60]] },
+      { trashed: [160,50,198,199,200], set: [[23,.60]] },
+      { trashed: [51,204,11,212,57], set: [[24,.50]] },
+      { trashed: [321,292,203,48,47], set: [[25,.50]] },
+      { trashed: [277,276,81,300], set: [[26,.50]] },
+      { trashed: [197,201,293,560], set: [[27,.50]] },
+      { trashed: [158,53,80,42], set: [[28,.70]] }],
+    st5: [
+      { trashed: [27,28,29,30], set: [[4,.90]] },
+      { trashed: [19,21,23,25,32], set: [[5,.90]] },
+      { trashed: [33,34,36,152], set: [[6,.90]] }],
+    st6: [ // spawn do tram rival liga os Trouble (hipótese de tempo)
+      { flag: "_tramRival", set: [[13,.30],[12,.35]] }],
+    st7: [
+      { thing: 309, set: [[19,.30],[20,-1]] },
+      { fight: [47,51,52,53,96,48,44,45,46,49], set: [[20,-1],[19,.50]] },
+      { flag: "_bankCarrier", set: [[9,.50]] },
+      { flag: "_ticketman", set: [[22,.50]] }],
+    st8: [
+      { team: [12,13], all: true,
+        set: [[10,.50],[11,.50],[9,-1],[8,-1],[18,-1],[19,-1],
+              [12,.35],[13,.35]], crime: [12,13] }],
+    st9: [
+      { thing: 307, set: [[13,.50]] },
+      { thing: 19, set: [[14,.60]] }],
+    st10: [
+      { fight: [75,76,74,77,78,79,80,81,82,83,84],
+        set: [[20,.30],[21,.30],[22,.30]], crime: [74,75,76,77,78,79,80,81,82,83,84] }],
+    st11: [
+      { team: [15], set: [[1,.50],[2,.50],[6,.80],[8,.50]],
+        crime: [13,14,15] },
+      { team: [82], set: [[3,.50],[4,.50],[5,.80],[7,.50]],
+        crime: [80,81,82,83,84,85] },
+      { team: [85], set: [[9,.30]] },
+      { team: [84], set: [[9,.30]] },
+      { vanBroken: true, set: [[10,.02]] }],
+  };
+  const atanNorm = x => (2 / Math.PI) * Math.atan(Math.max(0, x));
+  function mmInit(st) {
+    if (st.mm || !st.story) return st.mm;
+    const table = MM_TABLE[st.map.id];
+    if (!table) return null;
+    st.mm = { t: 0, fired: new Set(),
+      objs: table.map(([kind, idx, player, pri, list]) =>
+        ({ kind, idx, player, pri, list })) };
+    return st.mm;
+  }
+  function sectorOf(st, x, y) {
+    const secs = st.map.sectors || {};
+    let best = null, bd = 1e18;
+    for (const k in secs) {
+      const c = secs[k], d = dist2(x, y, c[0], c[1]);
+      if (d < bd) { bd = d; best = +k; }
+    }
+    return best;
+  }
+  const sectorCenter = (st, s) => (st.map.sectors || {})[s] || null;
+  function unitPower(u) {
+    return ((u.hp || 0) + (u.cons || 0)) / 100 *
+      (TYPES[u.kind] ? TYPES[u.kind].atk : 1);
+  }
+  function powerInSectors(st, sectors, owner) {
+    let sum = 0;
+    for (const u of st.units) {
+      if (u.dead || isInside(u) || u.owner !== owner) continue;
+      if (sectors.includes(sectorOf(st, u.x, u.y))) sum += unitPower(u);
+    }
+    return sum;
+  }
+  function enemiesInSectors(st, sectors, owner) {
+    return st.units.filter(u => !u.dead && !isInside(u) &&
+      u.owner !== owner && u.owner !== "innocent" &&
+      u.owner !== "shopowner" &&
+      sectors.includes(sectorOf(st, u.x, u.y)));
+  }
+  function propById(st, id) {
+    return (st.map.props || []).find(p => p.id === id) || null;
+  }
+  function buildingByPropId(st, id) {
+    const pub = st.pubs.find(p => p.propId === id);
+    if (pub) return { type: "pub", b: pub };
+    const shop = st.shops.find(p => p.propId === id);
+    if (shop) return { type: "shop", b: shop };
+    const weap = st.weaponShops.find(p => p.propId === id);
+    if (weap) return { type: "weapon", b: weap };
+    return null;
+  }
+  function mmTriggers(st) {
+    const mm = st.mm, rules = MM_TRIGGERS[st.map.id] || [];
+    rules.forEach((rule, ri) => {
+      if (mm.fired.has(ri)) return;
+      let okCond = false;
+      if (rule.trashed)
+        okCond = rule.trashed.every(id => {
+          const hit = buildingByPropId(st, id);
+          return hit ? hit.b.broken : false;
+        });
+      else if (rule.team) {
+        const present = rule.team.filter(s => st.units.some(u =>
+          u.owner === "p1" && !u.dead && !isInside(u) &&
+          sectorOf(st, u.x, u.y) === s));
+        okCond = rule.all ? present.length === rule.team.length
+                           : present.length > 0;
+      } else if (rule.fight)
+        okCond = st.units.some(u => !u.dead && u.state === "fight" &&
+          rule.fight.includes(sectorOf(st, u.x, u.y)));
+      else if (rule.thing) {
+        const hit = buildingByPropId(st, rule.thing);
+        okCond = !!(hit && hit.b.broken) || !!st._bankCarrier &&
+          rule.thing === 309;
+      } else if (rule.flag) okCond = !!st[rule.flag];
+      else if (rule.vanBroken) okCond = st.vans.some(v => v.broken);
+      if (!okCond) return;
+      mm.fired.add(ri);
+      for (const [idx, pri] of rule.set)
+        for (const o of mm.objs) if (o.idx === idx) o.pri = pri;
+      if (rule.crime)
+        for (const u of st.units)
+          if (u.owner === "p1" && !u.dead &&
+              rule.crime.includes(sectorOf(st, u.x, u.y)))
+            u.crime = (u.crime || 0) + 1;
+      st.events.push({ t: "mastermind", x: 0, y: 0, by: "mm",
+        rule: ri, map: st.map.id });
+    });
+  }
+  /* Proposições de um objetivo para uma crew. Cada proposição:
+     {score, key, act(crew)} — score = prioridade da proposição
+     (confirmada onde lida) + Priority do objetivo (adaptação:
+     objetivo mais importante vence empate). */
+  function mmPropositions(st, obj, crew, owner) {
+    const props = [], list = obj.list;
+    const enemyOwner = owner === "police" ? "p1" : "p1";
+    const foes = () => enemiesInSectors(st, list, owner)
+      .filter(u => owner === "police" ? u.owner !== "police"
+                                      : u.owner === "p1");
+    const center = () => {
+      for (const s of list) { const c = sectorCenter(st, s); if (c) return c; }
+      return null;
+    };
+    const moveTo = (x, y, run) => crewUnits => {
+      if (owner === "police")
+        crewUnits.forEach(u => { u.patrolRoute = [[x, y]]; u.patrolIdx = 0; });
+      else applyCommand(st, owner, { t: "move",
+        units: crewUnits.map(u => u.id), x, y, run: !!run });
+    };
+    const attack = target => crewUnits => {
+      if (owner === "police")
+        crewUnits.forEach(u => { u.order = { t: "attack", target: target.id, run: true }; });
+      else applyCommand(st, owner, { t: "attack",
+        units: crewUnits.map(u => u.id), target: target.id, run: true });
+    };
+    const add = (pri, key, act) =>
+      props.push({ score: pri + obj.pri, key: obj.kind + obj.idx + key, act });
+    switch (obj.kind) {
+      case "Defend": {
+        const enemies = foes();
+        if (enemies.length) {
+          const e = enemies[0];
+          add(0.5 + atanNorm(unitPower(e) / 10), "atk" + e.id, attack(e));
+        } else {
+          const c = center();
+          if (c) add(0.1 + 0.2 * atanNorm(
+            powerInSectors(st, list, enemyOwner) / 10),
+            "guard", moveTo(c[0], c[1], false));
+        }
+        break;
+      }
+      case "Trouble": {
+        const enemies = foes();
+        if (enemies.length) add(0.8, "atk" + enemies[0].id, attack(enemies[0]));
+        else { const c = center(); if (c) add(0.4, "move", moveTo(c[0], c[1], true)); }
+        break;
+      }
+      case "Party": {
+        const pub = st.pubs.find(p => p.access && !p.broken &&
+          p.owner !== owner && list.includes(sectorOf(st, p.x, p.y)));
+        if (pub) add(0.7, "pub" + pub.idx, crewUnits =>
+          applyCommand(st, owner, { t: "enterPub",
+            units: crewUnits.map(u => u.id), pub: pub.idx, run: false }));
+        const c = center();
+        if (c) {
+          const inSector = crew.some(u => list.includes(sectorOf(st, u.x, u.y)));
+          if (inSector && crew.some(u => u.kind === "leader"))
+            add(0.3, "chant", crewUnits => applyCommand(st, owner,
+              { t: "chant", units: crewUnits.map(u => u.id) }));
+          add(0.2, "move", moveTo(c[0], c[1], false));
+        }
+        break;
+      }
+      case "Money": {
+        const shop = st.shops.find(s => s.access && !s.broken &&
+          list.includes(sectorOf(st, s.x, s.y)));
+        if (shop) add(1.0 - 0.5 * atanNorm(
+          powerInSectors(st, list, owner) / 10), "loot" + shop.idx,
+          crewUnits => applyCommand(st, owner, { t: "loot",
+            units: crewUnits.map(u => u.id), shop: shop.idx, run: false }));
+        const c = center();
+        if (c) add(0.6 - 0.5 * atanNorm(
+          powerInSectors(st, list, enemyOwner) / 10),
+          "move", moveTo(c[0], c[1], false));
+        break;
+      }
+      case "Donut": {
+        const c = center();
+        if (c) add(0.2, "ring", moveTo(c[0] + 60, c[1] + 30, false));
+        break;
+      }
+      case "Patrol": {
+        const criminal = st.units.filter(u => !u.dead && !isInside(u) &&
+          u.owner !== "police" && u.owner !== "innocent" &&
+          (u.crime || 0) > 0.1)
+          .sort((a, b) => (b.crime || 0) - (a.crime || 0))[0];
+        if (criminal) add(0.8, "check" + criminal.id, attack(criminal));
+        const inSector = st.units.filter(u => !u.dead && !isInside(u) &&
+          (u.crime || 0) > 0 && list.includes(sectorOf(st, u.x, u.y)))[0];
+        if (inSector) add(atanNorm((inSector.crime || 0) * 2),
+          "arrest" + inSector.id, attack(inSector));
+        const route = list.map(s => sectorCenter(st, s)).filter(Boolean);
+        if (route.length) add(0.5 * atanNorm(
+          powerInSectors(st, list, "p1") / 10) + 0.1, "patrol",
+          crewUnits => crewUnits.forEach(u => {
+            u.patrolRoute = route; u.patrolIdx = u.patrolIdx || 0;
+          }));
+        break;
+      }
+      case "Avoid": { // hipótese: sair do setor evitado
+        if (crew.some(u => list.includes(sectorOf(st, u.x, u.y)))) {
+          const c = center();
+          if (c) {
+            const cx = crew[0].x + (crew[0].x - c[0] || 120);
+            const cy = crew[0].y + (crew[0].y - c[1] || 60);
+            add(1.0, "avoid", moveTo(cx, cy, true));
+          }
+        }
+        break;
+      }
+      case "Clear": { // hipótese: limpar o setor de inimigos
+        const enemies = foes();
+        if (enemies.length) add(0.7, "atk" + enemies[0].id, attack(enemies[0]));
+        else {
+          const route = list.map(s => sectorCenter(st, s)).filter(Boolean);
+          if (route.length) add(0.4, "clear", crewUnits =>
+            crewUnits.forEach(u => { u.patrolRoute = route; u.patrolIdx = 0; }));
+        }
+        break;
+      }
+      case "Backup": { // hipótese: guardar a van alvo
+        const van = st.vans.find(v => list.includes(v.propId));
+        if (van) add(0.5, "van" + van.idx, moveTo(van.x + 40, van.y + 30, false));
+        break;
+      }
+      case "Control": { // hipótese: tomar os pubs listados
+        const pub = st.pubs.find(p => list.includes(p.propId) &&
+          p.access && !p.broken && p.owner !== owner);
+        if (pub) add(0.7, "pub" + pub.idx, crewUnits =>
+          applyCommand(st, owner, { t: "enterPub",
+            units: crewUnits.map(u => u.id), pub: pub.idx, run: false }));
+        break;
+      }
+      case "Enter": { // hipótese: entrar/ir ao alvo (estádio)
+        const prop = propById(st, list[0]);
+        if (prop) add(0.6, "enter" + list[0],
+          moveTo(prop.ax || prop.x || 0, prop.ay || prop.y || 0, false));
+        break;
+      }
+      case "Destroy": { // hipótese: quebrar/saquear o alvo listado
+        for (const id of list) {
+          const hit = buildingByPropId(st, id);
+          if (!hit || hit.b.broken || !hit.b.access) continue;
+          add(0.7, "destroy" + id, crewUnits => applyCommand(st, owner,
+            hit.type === "pub"
+              ? { t: "loot", units: crewUnits.map(u => u.id),
+                  shop: hit.b.idx, pub: true, rob: true, run: true }
+              : { t: "loot", units: crewUnits.map(u => u.id),
+                  shop: hit.b.idx, weapon: hit.type === "weapon", run: true }));
+          break;
+        }
+        break;
+      }
+      case "Program": { // só o Bomb da fase 9 é legível (pubs 56–58)
+        if (list.length) {
+          const pub = st.pubs.find(p => list.includes(p.propId) &&
+            p.access && !p.broken);
+          if (pub) add(0.7, "bomb" + pub.idx, crewUnits =>
+            applyCommand(st, owner, { t: "loot",
+              units: crewUnits.map(u => u.id), shop: pub.idx,
+              pub: true, rob: true, run: true }));
+        }
+        break;
+      }
+    }
+    return props;
+  }
+  function masterMindStep(st, dt) {
+    if (!st.story || st.over) return;
+    const mm = mmInit(st);
+    if (!mm) return;
+    mm.t -= dt;
+    if (mm.t > 0) return;
+    mm.t = 1.33; // 16 frames lógicos de 83 ms (confirmado)
+    // crime percebido: briga vista pela polícia soma +0,1
+    // (tiro +0,2) por replanejamento — cadência é adaptação
+    for (const u of st.units) {
+      if (u.dead || isInside(u) || u.owner === "police" ||
+          u.owner === "innocent" || u.state !== "fight") continue;
+      const seen = st.units.some(p => p.owner === "police" && !p.dead &&
+        dist2(p.x, p.y, u.x, u.y) <= 340 &&
+        st.nav.sight(p.x, p.y, u.x, u.y));
+      if (seen) u.crime = (u.crime || 0) +
+        (rangedWeapon(u) && u.weapon > 0 ? 0.2 : 0.1);
+    }
+    mmTriggers(st);
+    for (const [player, owner] of [[2, "p2"], [3, "police"]]) {
+      const objs = mm.objs.filter(o => o.player === player && o.pri >= 0);
+      if (!objs.length) continue;
+      const available = st.units.filter(u => u.owner === owner &&
+        !u.dead && u.down <= 0 && !isInside(u) && !u.guardPost &&
+        u.kind !== "supporter" && u.turret === null &&
+        !(u.order && (u.order.t === "loot" || u.order.t === "thrash" ||
+                      u.order.t === "pub" || u.order.t === "weapon")));
+      if (!available.length) continue;
+      // crews por grupo; grupo 0 vira crews de até 6 (hipótese)
+      const crews = new Map();
+      for (const u of available) {
+        const key = owner === "police" ? "u" + u.id
+          : u.group ? "g" + u.group : "pool";
+        if (!crews.has(key)) crews.set(key, []);
+        crews.get(key).push(u);
+      }
+      const crewList = [];
+      for (const [key, units] of crews) {
+        if (key === "pool")
+          for (let i = 0; i < units.length; i += 6)
+            crewList.push(units.slice(i, i + 6));
+        else crewList.push(units);
+      }
+      const claimed = new Set();
+      for (const crew of crewList) {
+        let best = null;
+        for (const obj of objs)
+          for (const prop of mmPropositions(st, obj, crew, owner)) {
+            const score = prop.score - (claimed.has(prop.key) ? 0.35 : 0);
+            if (!best || score > best.score) best = { ...prop, score };
+          }
+        if (best && best.score > 0) {
+          claimed.add(best.key);
+          best.act(crew);
+          crew.forEach(u => { u.mmObjective = best.key; });
+        }
+      }
+    }
+  }
+
   function cpuThink(st, player) {
     // 0.8.9 (Diego): guarda do estádio (fase 1) não recebe ordem da
     // CPU — nem resgate de preso na van, nem capturar pub/atacar
@@ -2655,6 +3190,7 @@
       player.cpuBeerAt=st.time+20;
       applyCommand(st,player.id,{t:"giveBeer",pub:myPub.idx,amount:50});
     }
+    if (st.story && (st.map.num || 0) >= 4) return; // MasterMind comanda
     if(st.story&&mine.length){
       const obj=st.map.objective||{};
       if(obj.center&&mine.some(u=>!u.order)){applyCommand(st,player.id,{t:"move",units:mine.filter(u=>!u.order).map(u=>u.id),x:obj.center[0],y:obj.center[1],run:false});}
@@ -2855,7 +3391,7 @@
       }
     }
     const running = !!(u.run && canRun);
-    const speed = unitSpeedPx(u.kind, running); // tabela original × 0,5 (Diego)
+    const speed = unitSpeedPx(u.kind, running, isNpcUnit(st, u)); // tabela × 0,5; NPC +10% (Diego)
     /* Cobra o custo de um move de ataque/arremesso com o gate
        original: sem stamina, o move vira Rest (1 frame, recupera
        0,01/F) e NÃO acontece — exausto não bate. */
@@ -2908,18 +3444,57 @@
       // encostado na quina, o deslize em X/Y pode não sair do bolso.
       const nx = u.x + dx / d * sp, ny = u.y + dy / d * sp;
       const px = -dy / d * sp, py = dx / d * sp;
-      if (st.nav.walkableAt(nx, ny)) { u.x = nx; u.y = ny; }
+      const inPush = (x, y) => (st.pushes || []).some(b =>
+        !(u.order && u.order.t === "push" && u.order.push === b.idx) &&
+        ((x - b.x) / 48) ** 2 + ((y - b.y) / 26) ** 2 < 1);
+      if (st.nav.walkableAt(nx, ny) && !inPush(nx, ny)) { u.x = nx; u.y = ny; }
       else if (Math.abs(nx - u.x) > 0.01 && st.nav.walkableAt(nx, u.y)) u.x = nx;
       else if (Math.abs(ny - u.y) > 0.01 && st.nav.walkableAt(u.x, ny)) u.y = ny;
       else if (st.nav.walkableAt(u.x + px, u.y + py)) { u.x += px; u.y += py; }
       else if (st.nav.walkableAt(u.x - px, u.y - py)) { u.x -= px; u.y -= py; }
       else if (d < 26 && u.path.length === 1) { u.path.shift(); }
-      else { u.path = []; u.repath = 0.7; }
+      else { u.path = []; u.repath = 0; }
+      // preso deslizando na face diagonal sem aproximar do waypoint:
+      // larga o caminho e dá a volta pelo ponto de desvio (23:27)
+      const wpKey = tx + "," + ty;
+      if (u._wpKey !== wpKey || u._wpD === undefined || d < u._wpD - 1.5) {
+        u._wpKey = wpKey; u._wpD = d; u._wpT = 0;
+      } else {
+        u._wpT = (u._wpT || 0) + dt;
+        if (u._wpT > 0.9 && u._dest && !u._detour) {
+          const dp = detourPoint(st, u, u._dest[0], u._dest[1]);
+          if (dp) u._detour = { x: dp[0], y: dp[1], until: st.time + 4 };
+          u.path = []; u.repath = 0; u._wpT = 0; u._wpD = undefined;
+        }
+      }
       return false;
     }
     function goTo(x, y, run) {
       u.run = !!run;
       u.repath -= dt;
+      u._dest = [x, y];
+      if (u._detour) {
+        if (dist2(u._detour.x, u._detour.y, x, y) >
+            dist2(u.x, u.y, x, y) + 90) u._detour = null; // destino mudou
+        else if (st.time > u._detour.until ||
+            dist2(u.x, u.y, u._detour.x, u._detour.y) <= 16) {
+          u._detour = null; u.path = []; u.repath = 0;
+        } else if (dist2(u.x, u.y, x, y) > 20) {
+          const d = u._detour;
+          if (!u.path.length && u.repath <= 0) {
+            u.path = st.nav.findPath(u.x, u.y, d.x, d.y);
+            u.repath = 0.7;
+            if (!u.path.length) u._detour = null;
+          }
+          if (u.path.length) return followPath();
+          u.state = "idle"; return false;
+        }
+      }
+      // alvo móvel: caminho velho termina longe do destino atual
+      if (u.path.length && u.repath <= 0) {
+        const end = u.path[u.path.length - 1];
+        if (dist2(end[0], end[1], x, y) > 140) { u.path = []; }
+      }
       // destino exato em canto diagonal bloqueado (inimigo/porta encostado
       // na fachada): chegar no centro andável mais próximo já é chegar —
       // sem isso a unidade replaneja para sempre a poucos px do alvo
@@ -3573,14 +4148,22 @@
       if (u.holdT > 0) { u.state = "idle"; return; }
       // reação automática: inimigo perto (ou no alcance da arma) e
       // unidade parada; sem linha de visão não reage sozinho
-      let best = null, bd = u.guardPost ? (rangedWeapon(u) ? WEAPON_RANGE : AGGRO_RANGE) : 0; // sem aggro idle inventado; reação é emocional/bot
+      // guarda de posto (Diego 23:31, print fase 1): parado no
+      // posto é o esperado, mas ele defende a ÁREA — reage a
+      // inimigo dentro da coleira do posto (360 iso), não só a
+      // 115 px do corpo; senão a torcida do estádio nunca se move
+      // com o jogador já na área de vitória.
+      let best = null, bd = u.guardPost ? GUARD_LEASH : 0; // sem aggro idle inventado fora do posto
       for (const e of st.units) {
-        if (e.owner === u.owner || e.owner === "innocent" || e.dead || isInside(e)) continue;
+        if (e.owner === u.owner || e.owner === "innocent" ||
+            e.owner === "police" || e.owner === "shopowner" ||
+            e.dead || isInside(e)) continue;
         // 0.8.9: guarda do estádio só reage a inimigo dentro da
         // coleira do posto (defende a área, não persegue longe)
         if (u.guardPost && dist2(u.guardPost[0], u.guardPost[1], e.x, e.y) > GUARD_LEASH) continue;
         const d = dist2(u.x, u.y, e.x, e.y);
-        if (d < bd && st.nav.sight(u.x, u.y, e.x, e.y)) { bd = d; best = e; }
+        if (d < bd && (st.nav.sight(u.x, u.y, e.x, e.y) ||
+            (u.guardPost && d <= 200))) { bd = d; best = e; }
       }
       if (best) engage(best, false);
       else if (u.guardPost &&
@@ -4240,7 +4823,11 @@
           const area = storyProgressArea(st, obj);
           win = area.target > 0 && area.cur >= area.target;
         } else win = true;
-        if (obj.time_limit && st.time > obj.time_limit) lose = true;
+        /* SEM timer na fase 1 (Diego 23:32, derrota fantasma):
+           o time_limit 420 do objetivo era nosso, não gatilho da
+           fase — ele perdia aos 7 min sem saber por quê. Derrota
+           na fase 1 é só líderes desmaiados/mortos (regra dele) ou
+           todos presos. Área 0/32 e rival na área não derrotam. */
       }
     }
     if (obj.type === "area")
@@ -4277,13 +4864,22 @@
     if(phaseNum===10){win=stadiumCount(st,"p1")>99;if(stadiumCount(st,"p2")>149)lose=true;}
     if(phaseNum===11){const h=st.cup&&unitById(st,st.cup.holder);win=!!h&&h.owner==="p1"&&h.x<240&&h.y<180;}
     if(phaseNum===2){const area=storyProgressArea(st,obj);win=area.target>0&&area.cur>=area.target;}
+    // fase 1 (Diego 23:32): rival só vence desmaiando TODOS os
+    // líderes — líder desmaiado/preso/morto não está de pé
+    const leadersStanding = st.units.filter(u => u.owner === "p1" &&
+      u.kind === "leader" && !u.dead && !(u.down > 0)).length;
+    // líder preso na van não derrota: dá p/ resgatar (só todos
+    // presos, sem ninguém livre, é game over — regra anterior)
     const leaderLose =
       (phaseNum === 3 || phaseNum === 5 || phaseNum === 7) ? leadersAlive < 2
       : phaseNum === 4 ? leadersAlive < 3
-      : phaseNum === 1 ? (leadersTotal === 2 ? leadersAlive < 1
-                                               : leadersAlive === 0)
+      : phaseNum === 1 ? (leadersTotal > 0 && leadersStanding === 0)
       : leadersAlive === 0;
-    if (leaderLose || aliveHardcore(st, "p1") === 0) lose = true;
+    if (leaderLose) { lose = true; st.overReason = "leaders"; }
+    else if (aliveHardcore(st, "p1") === 0) {
+      lose = true; st.overReason = st.overReason || "eliminated";
+    }
+    if (lose && !st.overReason) st.overReason = "objective";
     // todos presos e ninguém livre p/ resgatar: game over (Diego)
     if (!win && allArrested(st, "p1")) {
       lose = true; st.overReason = "allArrested";
@@ -4555,16 +5151,19 @@
   function step(st, dt) {
     if (st.over) return;
     st.tick++; st.time += dt;
+    masterMindStep(st, dt);
     for (const p of st.players) {
       if (p.cpu && !p.eliminated) {
         p.cpuT -= dt;
         if (p.cpuT <= 0) { p.cpuT = 1.0; cpuThink(st, p); }
       }
     }
-    // 0.9 anti-travamento: ordem de deslocamento sem sair do lugar por
-    // 6 s força novo caminho; CPU larga a ordem e repensa (nunca fica
-    // presa num alvo inalcançável). Captura/canto/torre/briga parados
-    // são legítimos e ficam de fora. Proteção da IA expira em 20 s.
+    // Anti-travamento (Diego 23:27): preso na colisão vai dando a
+    // volta até achar caminho — janela de 2,5 s com deslocamento
+    // <12 px força repath + ponto de desvio lateral (lado alterna);
+    // CPU só larga a ordem após 4 voltas sem sair. Humano nunca
+    // perde a ordem. Captura/canto/torre/briga parados são
+    // legítimos e ficam de fora. Proteção da IA expira em 20 s.
     for (const u of st.units) {
       if (u.order && u.order.protect && u.order.until && st.time >= u.order.until) {
         u.order = null; u.path = []; u.repath = 0;
@@ -4576,15 +5175,21 @@
           u.state === "fight" || u.turret !== null) {
         u._stillT = 0; u._px = u.x; u._py = u.y; continue;
       }
-      if (Math.hypot(u.x - (u._px ?? u.x), u.y - (u._py ?? u.y)) > 2) {
-        u._stillT = 0; u._px = u.x; u._py = u.y; continue;
-      }
       u._stillT = (u._stillT || 0) + dt;
-      if (u._stillT >= 6) {
-        u._stillT = 0; u.path = []; u.repath = 0;
-        const pl = playerById(st, u.owner);
-        if (pl && pl.cpu) u.order = null;
-        st.events.push({ t: "unstuck", x: u.x, y: u.y, by: u.owner, kind: u.kind });
+      if (u._stillT >= 2.5) {
+        const moved = Math.hypot(u.x - (u._px ?? u.x), (u.y - (u._py ?? u.y)) * 2);
+        u._stillT = 0; u._px = u.x; u._py = u.y;
+        if (moved < 12) {
+          u.path = []; u.repath = 0;
+          const dest = u._dest || [u.x + 60, u.y];
+          const dp = detourPoint(st, u, dest[0], dest[1]);
+          if (dp) u._detour = { x: dp[0], y: dp[1], until: st.time + 4 };
+          const pl = playerById(st, u.owner);
+          if (pl && pl.cpu && (u._unstuckN || 0) >= 4) {
+            u.order = null; u._unstuckN = 0; u._detour = null;
+          }
+          st.events.push({ t: "unstuck", x: u.x, y: u.y, by: u.owner, kind: u.kind });
+        } else u._unstuckN = 0;
       }
     }
     // Bot Defend (0.8.11): CPU/polícia revida e aliado perto protege;
@@ -5059,7 +5664,7 @@
     ANGER_FACTOR, FEAR_FACTOR, currentMotivation, insertPlan, perceivedPower,
     ATK_RANGE, LOGIC_FPS, MOVE_FRAMES, KICK_DMG,
     meleeMove, buildingMove, buildingGesture, moveDurationSec,
-    MOVE_SPEED_MULT, LOGIC_FPS_REAL, MOVE_FRAMES_SPEED, unitSpeedPx, SHOP_LOOT, LOOT_TICK_S, LOOT_PER_TICK,
+    MOVE_SPEED_MULT, NPC_SPEED_MULT, LOGIC_FPS_REAL, MOVE_FRAMES_SPEED, unitSpeedPx, isNpcUnit, SHOP_LOOT, LOOT_TICK_S, LOOT_PER_TICK,
     TURRET_RADIUS, BRICK_ATTACK_RANGE_CELLS, TURRET_RANGE, TURRET_DMG, TURRET_CONS, TURRET_FLIGHT,
     turretPickupCool, turretThrowCool, brickThrowCool, attackerFactor, hurtAmounts, restoreUnit,
     BRICK_SHOP_DMG, BRICK_PILE_NEAR, BRICK_CAPACITY, BRICK_COLLECT_RADIUS,
@@ -5075,7 +5680,7 @@
     GAS_RANGE, GAS_RADIUS, GAS_CLOUD_S, GAS_COOL,
     GAS_CONS_DRAIN_PER_FRAME, GAS_CONS_DRAIN_PER_S,
     ALARM_RADIUS, ALARM_DELAY_S, ALARM_RESPONDERS, ALARM_MEMORY_S, ALARM_SUSPECT_R, triggerShopAlarm,
-    makeNav, createGame, applyCommand, step, snapshot, aliveHardcore, allArrested, dirOf, dist2, storyProgress,
+    makeNav, createGame, applyCommand, step, snapshot, MM_TABLE, MM_TRIGGERS, masterMindStep, sectorOf, aliveHardcore, allArrested, dirOf, dist2, storyProgress,
     validateDebugLines, embeddedDebugLines, rasterizeDebugLine, applyDebugLines, debugWalkRows,
     collPolys, fenceSegs, pointInPoly, navBaseWalk,
     debugConnectivity, setDebugLines, DEBUG_MAX_LINES, DEBUG_MAX_POINTS,

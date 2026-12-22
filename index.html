@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hooligans — Multiplayer P2P LAN (Last Man Standing)</title>
-<link rel="stylesheet" href="style.css?v=0.8.11">
+<link rel="stylesheet" href="style.css?v=0.8.12">
 <script>
 /* Fallback das imagens geradas, registrado antes de qualquer outro script:
    no alfa só-código (sem data/ gerado) as imagens do menu/HUD não existem;
@@ -39,7 +39,7 @@ document.addEventListener("error", function (e) {
         <img class="menuTitleImg" src="data/menu/title.png"
              alt="HOOLIGANS — Storm over Europe" data-fallback-hide>
         <p class="menuTitleFallback" hidden>HOOLIGANS <span>STORM OVER EUROPE</span></p>
-        <span class="titleVersion" title="Versão do HooligansRTS">v0.8.11</span>
+        <span class="titleVersion" title="Versão do HooligansRTS">v0.8.12</span>
       </div>
       <h1 class="srOnly">Hooligans: Storm over Europe — Multiplayer P2P LAN</h1>
       <p class="sub">Variante separada do single-player · mapas multiplayer originais ·
@@ -409,7 +409,7 @@ document.addEventListener("error", function (e) {
             <div class="card aboutCard">
               <div class="aboutHead">
                 <h2>Sobre</h2>
-                <span class="aboutVersion">versão 0.8.11</span>
+                <span class="aboutVersion">versão 0.8.12</span>
               </div>
               <p class="aboutLead">Recriação de fã, por engenharia reversa da cópia
                  original de <b>Hooligans: Storm Over Europe</b> (2002) —
@@ -482,11 +482,13 @@ document.addEventListener("error", function (e) {
           <button id="btnTouchChant" type="button"
                   title="Cantar com a seleção">🎤 Cantar</button>
           <button id="btnTouchRave" type="button"
-                  title="Rave (só raver): dança com o estéreo">🪩 Rave</button>
+                  title="Rave (só raver): dança com o estéreo" hidden>🎶 Rave</button>
+          <button id="btnTouchExitCar" type="button"
+                  title="Sair do carro (desembarcar a seleção)" hidden><img class="touchBtnIcon" draggable="false" data-fallback-hide src="data/hud/icon-exit.png" alt=""> Sair do carro</button>
           <button id="btnTouchSelectAll" type="button"
                   title="Selecionar todas as suas unidades">👥 Selecionar todas</button>
           <button id="btnTouchRelease" type="button"
-                  title="Soltar a seleção (como clique esquerdo no vazio)">↩ Soltar seleção</button>
+                  title="Soltar a seleção (como clique esquerdo no vazio)">✕ Soltar seleção</button>
         </div>
         <div id="leaderBar" aria-label="Líderes">
           <div id="leaderPortraits"></div>
@@ -514,7 +516,7 @@ document.addEventListener("error", function (e) {
           </button>
           <button type="button" class="radialBtn radialRave" data-radial="rave"
                   role="menuitem" aria-label="Rave (só raver)"
-                  title="Rave (só raver): dança com o estéreo" hidden>🪩</button>
+                  title="Rave (só raver): dança com o estéreo" hidden><img draggable="false" data-fallback-hide src="data/hud/icon-rave.png" alt=""></button>
           <button type="button" class="radialBtn radialBreak" data-radial="breakIn"
                   role="menuitem" aria-label="Break-in do rat" title="Break-in: rat invade a casa sem barulho" hidden><img draggable="false" data-fallback-hide src="data/hud/icon-breakin.png" alt=""></button>
           <button type="button" class="radialBtn radialThrash" data-radial="thrash"
@@ -522,6 +524,12 @@ document.addEventListener("error", function (e) {
                   title="Quebrar sem assaltar">
             <img draggable="false" data-fallback-hide src="data/hud/icon-thrash.png" alt="">
           </button>
+          <button type="button" class="radialBtn radialEnterCar" data-radial="enterCar"
+                  role="menuitem" aria-label="Entrar no carro"
+                  title="Entrar no carro (cabem 5)" hidden><img draggable="false" data-fallback-hide src="data/hud/icon-enter.png" alt=""></button>
+          <button type="button" class="radialBtn radialExitCar" data-radial="exitCar"
+                  role="menuitem" aria-label="Sair do carro"
+                  title="Sair do carro (desembarcar)" hidden><img draggable="false" data-fallback-hide src="data/hud/icon-exit.png" alt=""></button>
         </div>
         <!-- menu do pub próprio: janela popup no centro, sobre o mapa;
              o jogo continua atrás e o HUD inferior fica visível -->
@@ -670,17 +678,17 @@ document.addEventListener("error", function (e) {
   </section>
 </main>
 
-<script src="data/maps.js?v=0.8.11"></script>
-<script src="data/story.js?v=0.8.11"></script>
-<script src="data/sprites.js?v=0.8.11"></script>
-<script src="data/shirts.js?v=0.8.11"></script>
-<script src="data/emblems.js?v=0.8.11"></script>
-<script src="data/emblems_br.js?v=0.8.11"></script>
-<script src="data/sounds.js?v=0.8.11"></script>
-<script src="sim.js?v=0.8.11"></script>
-<script src="audio.js?v=0.8.11"></script>
-<script src="recolor.js?v=0.8.11"></script>
-<script src="net.js?v=0.8.11"></script>
-<script src="app.js?v=0.8.11"></script>
+<script src="data/maps.js?v=0.8.12"></script>
+<script src="data/story.js?v=0.8.12"></script>
+<script src="data/sprites.js?v=0.8.12"></script>
+<script src="data/shirts.js?v=0.8.12"></script>
+<script src="data/emblems.js?v=0.8.12"></script>
+<script src="data/emblems_br.js?v=0.8.12"></script>
+<script src="data/sounds.js?v=0.8.12"></script>
+<script src="sim.js?v=0.8.12"></script>
+<script src="audio.js?v=0.8.12"></script>
+<script src="recolor.js?v=0.8.12"></script>
+<script src="net.js?v=0.8.12"></script>
+<script src="app.js?v=0.8.12"></script>
 </body>
 </html>

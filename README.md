@@ -1,6 +1,6 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
-**Versão 0.8.11** — tarefas pendentes da auditoria do Logix
+**Versão 0.8.12** — tarefas pendentes da auditoria do Logix
 (Diego aprovou implementar na ordem de prioridade, 21 dez 2026;
 rodada 1 em `~/workspace/proactivity/logix_audit/ANALISE.md` §2/§6.1,
 rodada 2 em `~/workspace/proactivity/logix_dig_0810/ANALISE.md`),
@@ -8,6 +8,96 @@ local, sem upload (Diego sobe manualmente). Só correções de
 número/regra já decifrado; regras de Diego intactas (chick só no
 bordel, polícia/riot não compráveis e NPC não selecionável,
 movimento a 0,5×, tela limpa, etc.).
+
+## 0.8.12 (21 dez 2026 23:22–23:39, menuzinho do bar + MasterMind)
+- Menuzinho do bar próprio (Diego 23:22, celular): às vezes abria,
+  às vezes não. Causas: (1) rótulo "Clique para abrir" prometia o
+  desenho inteiro do prédio, mas o clique só valia na base/térreo
+  recortado na diagonal — tocar fachada/logo caía no chão; (2) com
+  seleção ativa, toque no bar próprio virava ordem de entrar, nunca
+  popup; (3) toque >400 ms sem seleção só mostrava o rótulo e
+  consumia o toque. Correção: pub/loja de armas clicáveis pelo
+  desenho inteiro (calçada magenta fora, estabelecimento da frente
+  ganha da fachada de trás, euro do caixa segue só no térreo);
+  toque no bar próprio abre o menu sempre, preservando a seleção
+  (entrar pelo botão do menu); bar neutro/rival segue toque curto
+  entra/domina e segurar abre radial roubar/quebrar.
+- MasterMind completo fases 4–11: tabela serializada dos arquivos
+  (tipo/idx/jogador/Priority/setores-alvos; fase 8 da pesquisa,
+  parser trava nela), Priority −1 desligado até gatilho
+  BotObjective ligar, replanejamento ~1,33 s (16 frames lógicos),
+  proposições Defend/Party/Money/Trouble/Donut/Patrol com
+  prioridades lidas no disassembly, crime (+0,1 briga vista,
+  +0,2 tiro, +1 gatilho), Check 0,8 e Arrest atan_norm(crime×2).
+  HIPÓTESE rotulada: geradores Avoid/Clear/Control/Enter/Backup/
+  Destroy/Program pelo nome+lista; setor por centroide mais
+  próximo; escala de poder/atan_norm; crews por grupo sem ids
+  originais; gatilhos sem condição da sequência do script não
+  modelados. Objetivo do jogador não comanda unidade humana.
+  MP tem MasterMind vazio nos arquivos: CPU do MP segue heurística.
+- Líder €1000 (Diego 23:25; nos bytes cai no default 100 sem
+  override — regra dele manda, divergência registrada).
+- Movimento (Diego 23:27): preso na colisão vai dando a volta —
+  sem progresso ao waypoint por 0,9 s ou janela de 2,5 s com
+  deslocamento <12 px força repath + ponto de desvio lateral
+  (lado alterna, nunca dentro da elipse do container); CPU só
+  larga a ordem após 4 voltas, humano nunca perde a ordem.
+- Guarda do estádio fase 1 (Diego 23:31): parado no posto é o
+  esperado, mas defende a área — reage a inimigo dentro da
+  coleira do posto (360 iso), não só a 115 px; não aggra polícia.
+- Derrota fantasma fase 1 (Diego 23:32): era timer nosso de 420 s
+  no objetivo, não gatilho da fase. Logix original: derrota só
+  líderes (total 2 e vivos <1, gatilho 6) + container/todos
+  presos. Agora: todos os líderes desmaiados/mortos (regra dele)
+  ou todos presos, com motivo claro na tela. Sem timer, área
+  0/32 e rival na área não derrotam.
+- Estoque inicial do pub 4/tipo (Diego 23:39, print original
+  AVAILABLE UNITS 04 em cada retrato); teto 10 confirmado.
+- Símbolo do Rave conferido com o print dele (23:39): dançarino
+  com nota musical é o rnvr original já usado no radial.
+- Carro só com biker (Diego 23:41): Manta só acessível com biker
+  na seleção (ou já dentro), passageiros entram junto; dirigir
+  exige biker dentro. Sem biker, recusa com motivo, sem travar.
+  Símbolo entrar/sair conferido com o print dele: carro de frente
+  com óculos/bigode é o entr/exit original já usado.
+
+## 0.8.11 refeita (21 dez 2026 23:11, emblema do bar e Soltar seleção)
+- Diego (print do celular, fase 1, depois print marcado com
+  círculo vermelho na janela do 2º andar do bar Koude Hartjes):
+  logo dos bares em prédio alto na altura da janela circulada —
+  centro do emblema a ~48% da altura do prédio (altura >= 180,
+  incluindo o CAFE Kanarie, circulado depois na fachada).
+  A do bar perto do estádio (beertent, prédio baixo) está boa e
+  não mexe (ey + 14, como antes). Flutuação e tamanho (56 px)
+  iguais, também no emblema de captura.
+- Inglês piscando pt/en corrigido: texto dinâmico reescrito em
+  português a cada render pintava antes da tradução (observer
+  com setTimeout de 30 ms) e nó reaproveitado revertia para o
+  original velho. Agora o observer traduz no callback (antes da
+  pintura, desconectando para não se auto-disparar) e texto novo
+  do jogo vira o novo original.
+- +10% de velocidade para todos os NPCs (CPU rival, polícia,
+  inocente, dono de loja), multiplicando a tabela de cada tipo
+  — diferença entre tipos preservada; jogador humano igual.
+- Radial do carro ao segurar (direito segurado no PC, toque
+  longo no celular) com os botõezinhos originais de entrar
+  (entr.bmp) e sair (exit.bmp, carro com seta para baixo),
+  conferidos nos arquivos originais; direito/toque curto no
+  carro continua entrando direto. Comparação com os botões
+  originais de comando (att/bike/bomb/brck/brgl/bsrk/chnt/cln/
+  dope/entr/exit/flrt/grp/hjck/loot/mltv/move/rnvr/sht/turr):
+  radial já usava tijolo/€/punho/canto/break-in originais e o
+  Rave trocou o emoji pelo símbolo original rnvr.bmp (dançarino),
+  no radial; no botão touch do Android vai emoji de música (🎶), a pedido dele.
+- Botão Sair do carro (touch) aparece com unidade selecionada
+  dentro do Manta e desembarca a seleção (antes só tecla E no
+  PC; no celular não havia opção de sair).
+- Botão Rave (touch) só aparece quando tiver um raver no grupo
+  selecionado (Diego, voz); sem raver na seleção, some da barra
+  touch. Radial já só habilitava com raver, sem mudança.
+- Botão touch "Soltar seleção": X (✕) no lugar da setinha (↩),
+  para a pessoa pensar "aqui é pra soltar seleção"; tradução
+  acompanha ("✕ Release selection").
 
 ## 0.8.11 refeita (21 dez 2026 22:47-22:49, scroll nos menus verticais)
 - Diego (voz + prints Torcida/Briga MP/História no smartphone):

@@ -88,7 +88,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.8.11";
+const GAME_VERSION = "0.8.12";
 /* ---------------- idioma (Diego, 21 dez 2026 22:05-22:06) ----------------
    Seletor em Opções: português-BR e inglês original completos nos
    menus, briefings e avisos. Estrutura pronta para somar espanhol e
@@ -166,7 +166,7 @@ const I18N = {
     "Missão anterior": "Previous mission", "Próxima missão": "Next mission",
     "Funções do menu": "Menu functions", "Rede:": "Network:",
     "Rede da partida": "Match network", "Modo multiplayer": "Multiplayer mode",
-    "versão 0.8.11": "version 0.8.11",
+    "versão 0.8.12": "version 0.8.12",
     "Variante separada do single-player · mapas multiplayer originais ·":
       "Separate from the single-player · original multiplayer maps ·",
     "Last Man Standing · cada jogador com seu grupo e a cor da torcida na camisa.":
@@ -305,7 +305,12 @@ const I18N = {
     "repositório HooligansRTS": "HooligansRTS repository",
     "🏃 Correr": "🏃 Run", "✋ Parar": "✋ Stop",
     "🎤 Cantar": "🎤 Chant", "👥 Selecionar todas": "👥 Select all",
-    "↩ Soltar seleção": "↩ Release selection",
+    "✕ Soltar seleção": "✕ Release selection",
+    "Sair do carro": "Get out of the car",
+    "Entrar no carro": "Get in the car",
+    "Entrar no carro (cabem 5)": "Get in the car (seats 5)",
+    "Sair do carro (desembarcar)": "Get out of the car",
+    "Sair do carro (desembarcar a seleção)": "Get out of the car (selected units)",
     "🛠 Depurador": "🛠 Debugger", "🛠 Depurador (F2)": "🛠 Debugger (F2)",
     "⌂ Início": "⌂ Start", "⛔ Colisões (linha)": "⛔ Collisions (line)",
     "🟩 Liberar (linha)": "🟩 Free (line)", "🧽 Apagar linhas": "🧽 Erase lines",
@@ -450,6 +455,9 @@ const I18N = {
     "Pubs dominados:": "Pubs captured:", "tempo": "time",
     "Objetivo cumprido em": "Objective completed in",
     "A torcida rival levou a fase em": "The rival firm took the level in",
+    "Todos os seus líderes desmaiaram — a torcida rival ": "All your leaders were knocked out — the rival firm ",
+    "levou a fase em ": "took the level in ",
+    "Sua torcida foi eliminada em ": "Your firm was eliminated in ",
     "Todos os hooligans foram presos — ninguém livre para":
       "All hooligans were arrested — nobody free to",
     "quebrar a van e resgatar. Game over em":
@@ -1220,6 +1228,8 @@ function i18nSkipped(node) {
   }
   return false;
 }
+const i18nAppliedText = new WeakMap();
+const i18nAppliedAttr = new WeakMap();
 function translateDom(root) {
   if (typeof document === "undefined" || !document.createTreeWalker ||
       !root) return;
@@ -1228,11 +1238,16 @@ function translateDom(root) {
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const node of nodes) {
     if (i18nSkipped(node)) continue;
-    if (!i18nOriginalText.has(node))
+    // Diego 23:14: inglês piscando pt/en — texto dinâmico é
+    // reescrito em português a cada render/snapshot; se o valor
+    // atual não é o que nós aplicamos, é texto novo do jogo e
+    // vira o novo original (antes revertia para o original velho)
+    if (!i18nOriginalText.has(node) ||
+        node.nodeValue !== i18nAppliedText.get(node))
       i18nOriginalText.set(node, node.nodeValue);
-    const original = i18nOriginalText.get(node);
-    const next = trText(original);
+    const next = trText(i18nOriginalText.get(node));
     if (node.nodeValue !== next) node.nodeValue = next;
+    i18nAppliedText.set(node, next);
   }
   const els = root.querySelectorAll
     ? root.querySelectorAll("[title],[aria-label],[placeholder],[alt]")
@@ -1240,13 +1255,16 @@ function translateDom(root) {
   els.forEach(el => {
     if (i18nSkipped(el)) return;
     if (!i18nOriginalAttr.has(el)) i18nOriginalAttr.set(el, {});
+    if (!i18nAppliedAttr.has(el)) i18nAppliedAttr.set(el, {});
     const saved = i18nOriginalAttr.get(el);
+    const applied = i18nAppliedAttr.get(el);
     for (const attr of ["title", "aria-label", "placeholder", "alt"]) {
       const value = el.getAttribute && el.getAttribute(attr);
       if (value === null || value === undefined || value === "") continue;
-      if (!(attr in saved)) saved[attr] = value;
+      if (!(attr in saved) || value !== applied[attr]) saved[attr] = value;
       const next = trText(saved[attr]);
       if (value !== next) el.setAttribute(attr, next);
+      applied[attr] = next;
     }
   });
 }
@@ -1255,10 +1273,16 @@ function startI18nObserver() {
   if (i18nObserver || typeof MutationObserver === "undefined" ||
       typeof document === "undefined" || !document.body ||
       !document.body.childNodes) return;
-  let queued = false;
+  // Diego 23:14: traduzir já no callback do observer (microtask,
+  // antes da pintura) — com setTimeout de 30 ms o português
+  // dinâmico pintava e depois virava inglês, piscando pt/en.
+  // Desconecta durante a tradução para não se auto-disparar.
   i18nObserver = new MutationObserver(() => {
-    if (queued) return; queued = true;
-    setTimeout(() => { queued = false; translateDom(document.body); }, 30);
+    i18nObserver.disconnect();
+    try { translateDom(document.body); } finally {
+      i18nObserver.observe(document.body,
+        { childList: true, subtree: true, characterData: true });
+    }
   });
   i18nObserver.observe(document.body,
     { childList: true, subtree: true, characterData: true });
@@ -3660,6 +3684,11 @@ function pushSnap(snap) {
         (!won && snap.overReason === "allArrested"
           ? "Todos os hooligans foram presos — ninguém livre para " +
             "quebrar a van e resgatar. Game over em " + game.map.title + ". "
+          : !won && snap.overReason === "leaders"
+          ? "Todos os seus líderes desmaiaram — a torcida rival " +
+            "levou a fase em " + game.map.title + ". "
+          : !won && snap.overReason === "eliminated"
+          ? "Sua torcida foi eliminada em " + game.map.title + ". "
           : (won ? "Objetivo cumprido em " : "A torcida rival levou a fase em ") +
             game.map.title + ". ") +
           (snap.story ? snap.story.progress.text + "." : ""),
@@ -5264,13 +5293,19 @@ function draw() {
         const pub = snap.pubs[it.pub];
         if (pub) pubLabels.push({ idx: it.pub, p, pub });
         const dx = p.door[0] - cam.x, dy = p.door[1] - cam.y;
-        // emblema flutuando um pouco acima da região do bar
-        // (Diego 22:04: "você deixa um pouco acima da região do bar")
+        // emblema do bar (Diego 23:11-23:14, print marcado com
+        // círculo vermelho): nos bares em prédio alto a logo vai
+        // para a altura da janela do 2º andar circulada — centro
+        // do emblema a ~48% da altura do prédio; a do bar perto
+        // do estádio (beertent, prédio baixo) está boa, não mexe
         const ex = (p.bb[0] + p.bb[2]) / 2 - cam.x;
-        const ey = p.bb[1] - cam.y + Math.min(64, (p.bb[3] - p.bb[1]) * 0.32);
-        if (pub[0]) drawPubEmblem(pub[0], ex, ey + 14, undefined, performance.now(), it.pub);
+        const pubH = p.bb[3] - p.bb[1];
+        const ey = p.bb[1] - cam.y + Math.min(64, pubH * 0.32);
+        const emblemDy = pubH >= 180
+          ? Math.round(pubH * 0.48 - Math.min(64, pubH * 0.32) + 24) : 14;
+        if (pub[0]) drawPubEmblem(pub[0], ex, ey + emblemDy, undefined, performance.now(), it.pub);
         else if (pub[2] > 0 && pub[1])
-          drawPubEmblem(pub[1], ex, ey + 14, 0.35 + 0.65 * Math.min(1, pub[2]), performance.now(), it.pub);
+          drawPubEmblem(pub[1], ex, ey + emblemDy, 0.35 + 0.65 * Math.min(1, pub[2]), performance.now(), it.pub);
         if (pub[2] > 0 && pub[1]) {
           ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(dx - 18, dy - 42, 36, 6);
           ctx.fillStyle = SHIRTS[shirtOf(pub[1])].primary;
@@ -5803,6 +5838,41 @@ function brickAt(wx, wy) {
   });
   return best;
 }
+/* 0.8.12 (Diego, 21 dez 2026 23:22, celular): "quando minha
+   unidade invade o bar e toma posse, não estou conseguindo abrir
+   o menuzinho do bar quando eu clico. Às vezes abre, às vezes
+   não." Causas achadas: (1) o rótulo "Clique para abrir" usa o
+   desenho inteiro do prédio (bb, pubHoverAt), mas o clique só
+   valia na base/térreo recortado na diagonal — tocar na fachada/
+   logo (2º andar) caía no chão; (2) no toque, com seleção ativa
+   o toque no bar próprio virava ordem de entrar, nunca popup —
+   só abria sem seleção; (3) toque um pouco mais longo (>400 ms)
+   sem seleção só mostrava o rótulo e consumia o toque.
+   Correção: pub/loja de armas (serviço com menu) clicáveis pelo
+   desenho inteiro, como o rótulo promete — calçada magenta
+   continua fora (onSidewalkInFront) e estabelecimento da frente
+   (base) continua ganhando da fachada de trás. Euro do caixa
+   segue só no térreo (buildingCashAt, Diego 22:04). */
+function serviceGraphicAt(wx, wy) {
+  if (!game.map) return null;
+  let pubIdx = -1, weaponIdx = -1, found = null;
+  for (const p of game.map.props) {
+    let type = null, idx = -1;
+    if (p.t === "pub") { type = "pub"; idx = ++pubIdx; }
+    else if (p.t === "weapon") { type = "weapon"; idx = ++weaponIdx; }
+    if (!type) continue;
+    const bb = p.bb || p.base;
+    const hit = (bb && wx >= bb[0] && wx <= bb[2] &&
+                 wy >= bb[1] && wy <= bb[3] &&
+                 !onSidewalkInFront(p, wx, wy)) ||
+      (p.door && Math.hypot(p.door[0] - wx, (p.door[1] - wy) * 2) <= 34);
+    if (!hit) continue;
+    // sobreposição de fachadas: vale o prédio da frente (maior ay)
+    if (!found || (p.ay || 0) >= found.ay)
+      found = { type, idx, access: p.access !== false, ay: p.ay || 0 };
+  }
+  return found;
+}
 function pubShopAt(wx, wy) {
   let pubIdx = -1, shopIdx = -1, weaponIdx = -1;
   let foundPub = null, foundShop = null, foundWeapon = null;
@@ -5818,9 +5888,19 @@ function pubShopAt(wx, wy) {
     if (isShopProp(p)) { shopIdx++; foundShop = shopIdx; shopAccess = p.access !== false; }
     if (p.t === "weapon") { weaponIdx++; foundWeapon = weaponIdx; weaponAccess = p.access !== false; }
   }
+  // fachada acima da base: só se nenhum estabelecimento da frente
+  // (base) foi acertado — loja na frente ganha do bar de trás
+  if (foundPub === null && foundShop === null && foundWeapon === null) {
+    const g = serviceGraphicAt(wx, wy);
+    if (g && g.type === "pub") { foundPub = g.idx; pubAccess = g.access; }
+    else if (g) { foundWeapon = g.idx; weaponAccess = g.access; }
+  }
   return { pub: foundPub, shop: foundShop, weapon: foundWeapon,
            pubAccess, shopAccess, weaponAccess };
 }
+const isOwnPub = idx => idx !== null && idx !== undefined && game.snap &&
+  game.snap.pubs && game.snap.pubs[idx] &&
+  game.snap.pubs[idx][0] === myId && game.snap.pubs[idx][3] !== 0;
 /* Menu radial da loja: clique direito abre na hora os 3 botões
    laranja (25% menores, depois mais 10%), só com os desenhos
    originais e sem texto sobre o mapa — tijolo, € e punho. Clicar
@@ -5861,6 +5941,7 @@ function openShopRadial(shopIdx, unitIds, run, sx, sy, weapon) {
     b.classList.remove("hover");
     b.hidden = b.dataset.radial === "chant" ||
       b.dataset.radial === "rave" ||
+      b.dataset.radial === "enterCar" || b.dataset.radial === "exitCar" ||
       (b.dataset.radial === "breakIn" && !canBreak);
     if (b.dataset.radial === "brick") {
       b.disabled = !brickState.enabled;
@@ -5891,7 +5972,7 @@ function openPubRadial(pubIdx, unitIds, run, sx, sy) {
   menu.hidden = false;
   document.querySelectorAll("[data-radial]").forEach(b => {
     b.classList.remove("hover");
-    b.hidden = ["chant", "rave", "breakIn"].includes(b.dataset.radial);
+    b.hidden = ["chant", "rave", "breakIn", "enterCar", "exitCar"].includes(b.dataset.radial);
     if (b.dataset.radial === "loot") {
       b.title = "Roubar: quebrar, entrar e saquear o bar";
       b.setAttribute("aria-label", "Roubar");
@@ -5958,28 +6039,73 @@ function openChantRadial(unitIds, sx, sy) {
   sfx.uiClick();
   return game.radial;
 }
+/* Carro (Diego 23:18-23:19): segurar no Manta abre radial com
+   os botoezinhos originais de entrar (entr.bmp) e sair
+   (exit.bmp, carro com seta para baixo), como no original. */
+function carAtPoint(wx, wy) {
+  const list = game.snap && game.snap.cars;
+  if (!list) return null;
+  let best = null, bd = 70;
+  list.forEach((d, i) => {
+    const dd = Math.hypot(d[0] - wx, (d[1] - wy) * 2);
+    if (dd < bd) { bd = dd; best = i; }
+  });
+  return best;
+}
+function openCarRadial(carIdx, unitIds, sx, sy) {
+  const menu = $("radialMenu");
+  const mine = viewUnits().filter(u => u.owner === myId && !u.dead);
+  let ids = unitIds.filter(id => mine.some(u => u.id === id));
+  if (!ids.length) ids = mine.filter(u => u.insideCar === carIdx).map(u => u.id);
+  // Diego 23:41: carro só acessível com biker na seleção (ou dentro)
+  const canEnter = mine.some(u => ids.includes(u.id) &&
+      (u.insideCar === null || u.insideCar === undefined)) &&
+    mine.some(u => u.kind === "biker" &&
+      (ids.includes(u.id) || u.insideCar === carIdx));
+  const canExit = mine.some(u => ids.includes(u.id) && u.insideCar === carIdx);
+  game.radial = { kind: "car", car: carIdx, units: ids, canEnter, canExit,
+                  x: sx, y: sy, hover: null, brickEnabled: false };
+  menu.classList.remove("pileOnly");
+  menu.classList.add("chantOnly");
+  menu.style.left = (clamp(sx, 50, W - 50) / W * 100) + "%";
+  menu.style.top = (clamp(sy, 28, H - 28) / H * 100) + "%";
+  menu.hidden = false;
+  document.querySelectorAll("[data-radial]").forEach(b => {
+    b.classList.remove("hover");
+    b.hidden = !["enterCar", "exitCar"].includes(b.dataset.radial);
+    if (b.dataset.radial === "enterCar") b.disabled = !canEnter;
+    if (b.dataset.radial === "exitCar") b.disabled = !canExit;
+  });
+  sfx.uiClick();
+  return game.radial;
+}
 function closeShopRadial() {
   game.radial = null;
   const menu = $("radialMenu");
   menu.hidden = true;
   menu.classList.remove("pileOnly", "chantOnly");
   document.querySelectorAll("[data-radial]").forEach(b => {
-    b.hidden = b.dataset.radial === "chant" || b.dataset.radial === "rave";
+    b.hidden = ["chant", "rave", "enterCar", "exitCar"].includes(b.dataset.radial);
   });
 }
 function radialHoverAt(sx, sy) {
   if (!game.radial) return null;
-  const pile = game.radial.kind === "pile" || game.radial.kind === "chant";
-  const cx = clamp(game.radial.x, game.radial.kind === "chant" ? 50 : pile ? 28 : 65,
-                   W - (game.radial.kind === "chant" ? 50 : pile ? 28 : 65));
+  const pile = game.radial.kind === "pile" || game.radial.kind === "chant" ||
+    game.radial.kind === "car";
+  const cx = clamp(game.radial.x, pile && game.radial.kind !== "pile" ? 50 : pile ? 28 : 65,
+                   W - (pile && game.radial.kind !== "pile" ? 50 : pile ? 28 : 65));
   const cy = clamp(game.radial.y, pile ? 28 : 65, H - (pile ? 28 : 76));
   let best = null, bd = 32;
-  const centers = game.radial.kind === "chant"
+  const centers = game.radial.kind === "car"
+    ? { enterCar: [-24, 0], exitCar: [24, 0] }
+    : game.radial.kind === "chant"
     ? { chant: [-24, 0], rave: [24, 0] }
     : pile ? { brick: [0, 0] } : RADIAL_CENTERS;
   for (const [key, [dx, dy]] of Object.entries(centers)) {
     if (key === "brick" && !game.radial.brickEnabled) continue;
     if (key === "rave" && !game.radial.hasRaver) continue;
+    if (key === "enterCar" && !game.radial.canEnter) continue;
+    if (key === "exitCar" && !game.radial.canExit) continue;
     const d = Math.hypot(sx - (cx + dx), sy - (cy + dy));
     if (d < bd) { bd = d; best = key; }
   }
@@ -5997,6 +6123,18 @@ function chooseRadial(action) {
     const { units } = game.radial;
     closeShopRadial();
     sendCommand({ t: action, units });
+    return true;
+  }
+  if (game.radial.kind === "car") {
+    if (action !== "enterCar" && action !== "exitCar") return false;
+    if (action === "enterCar" && !game.radial.canEnter) return false;
+    if (action === "exitCar" && !game.radial.canExit) return false;
+    const { car, units } = game.radial;
+    closeShopRadial();
+    if (action === "enterCar") {
+      sendCommand({ t: "enterCar", units, car });
+      game.selCar = car;
+    } else sendCommand({ t: "exitCar", units });
     return true;
   }
   if (game.radial.kind === "pile") {
@@ -6117,6 +6255,18 @@ function orderAt(p, run, immediate) {
   if (vanAt !== null && sel.length) {
     sendCommand({ t: "attackVan", units: sel, van: vanAt, run });
     feed("🚐 Quebrando a van da polícia para libertar os presos!");
+    return;
+  }
+  if (carAt !== null && sel.length && !immediate && !run) {
+    // direito simples entra; segurar abre radial entrar/sair
+    showHoldHint(p.x, p.y);
+    game.pendingRight = { car: carAt, units: sel, x: p.x, y: p.y,
+      opened: false,
+      timer: setTimeout(() => {
+        if (!game.pendingRight) return;
+        game.pendingRight.opened = true; hideHoldHint();
+        openCarRadial(carAt, sel, p.x, p.y);
+      }, HOLD_MS) };
     return;
   }
   if (carAt !== null && sel.length) {
@@ -6255,6 +6405,10 @@ cv.addEventListener("mouseup", e => {
         if (pending.ground)
           sendCommand({ t: "move", units: pending.units,
                         x: pending.x, y: pending.y, run: false });
+        else if (pending.car !== undefined) {
+          sendCommand({ t: "enterCar", units: pending.units, car: pending.car });
+          game.selCar = pending.car;
+        }
         else if (pending.pub !== undefined) {
           const snapPub = game.snap && game.snap.pubs
             ? game.snap.pubs[pending.pub] : null;
@@ -6301,7 +6455,13 @@ cv.addEventListener("mouseup", e => {
     }
     const mine = units.sort((a, b) =>
       Math.hypot(a.x - wx, (a.y - wy) * 2) - Math.hypot(b.x - wx, (b.y - wy) * 2))[0];
-    if (mine && Math.hypot(mine.x - wx, (mine.y - wy) * 2) < 24) {
+    const mineDist = mine ? Math.hypot(mine.x - wx, (mine.y - wy) * 2) : 1e18;
+    // 0.8.12: unidade parada na porta do bar próprio não rouba o
+    // clique do menu — só bem em cima dela (<14) seleciona a unidade
+    const ownPubHit = pubShopAt(wx, wy);
+    const ownPubClick = ownPubHit.pub !== null && ownPubHit.pubAccess &&
+      isOwnPub(ownPubHit.pub);
+    if (mine && mineDist < (ownPubClick ? 14 : 24)) {
       if (!d.shift) game.sel.clear();
       game.sel.add(mine.id);
       game.selPub = game.selShop = game.selWeapon = null;
@@ -6378,8 +6538,22 @@ function touchTapAt(p) {
     u.insideShop === null && u.insideWeapon === null && u.insidePub === null)
     .sort((a, b) => Math.hypot(a.x - wx, (a.y - wy) * 2) -
                     Math.hypot(b.x - wx, (b.y - wy) * 2))[0];
-  const { pub, shop, weapon } = pubShopAt(wx, wy);
-  const onOwnUnit = mine && Math.hypot(mine.x - wx, (mine.y - wy) * 2) < 24;
+  const { pub, pubAccess, shop, weapon } = pubShopAt(wx, wy);
+  const mineDist = mine ? Math.hypot(mine.x - wx, (mine.y - wy) * 2) : 1e18;
+  const onOwnUnit = mine && mineDist < 24;
+  // 0.8.12 (Diego 23:22): toque no bar PRÓPRIO abre o menuzinho
+  // sempre — com ou sem seleção (antes, com seleção, virava ordem
+  // de entrar e o menu só abria às vezes). Entrar continua pelo
+  // botão "Entrar com a seleção" do próprio menu, sem perder a
+  // seleção (líder p/ recruta intacto). Bar neutro/rival segue a
+  // regra dele: toque curto com seleção entra/domina. Unidade bem
+  // em cima do toque (<14) ainda é selecionada, não o bar.
+  if (pub !== null && pubAccess && isOwnPub(pub) && mineDist >= 14) {
+    game.selPub = pub; game.selShop = game.selWeapon = null;
+    closeWeaponPopup(false); openPubPopup(pub);
+    updateSelInfo(viewUnits());
+    return "pub";
+  }
   // toque curto em prédio com seleção = ordem direta (Diego):
   // loja comum/residência quebra e invade; pub/armas/dope/
   // prostíbulo entra. Sem seleção, toque seleciona/info.
@@ -6446,6 +6620,12 @@ if ($("btnTouchRave")) $("btnTouchRave").onclick = () => {
   else feed("Selecione um raver para o Rave.");
   sfx.uiClick();
 };
+if ($("btnTouchExitCar")) $("btnTouchExitCar").onclick = () => {
+  const inside = viewUnits().filter(u => game.sel.has(u.id) &&
+    u.insideCar !== null && u.insideCar !== undefined);
+  if (inside.length) sendCommand({ t: "exitCar", units: inside.map(u => u.id) });
+  sfx.uiClick();
+};
 if ($("btnTouchSelectAll")) $("btnTouchSelectAll").onclick = () => {
   selectAllUnits(); sfx.uiClick();
 };
@@ -6494,7 +6674,11 @@ cv.addEventListener("touchstart", e => {
       if (pubHover !== null) game.touchPub =
         { idx: pubHover, sx: p.x, sy: p.y,
           until: performance.now() + 2500 };
-      if (brick !== null) openBrickRadial(brick, sel, game.touchRun, p.x, p.y);
+      const carHold = carAtPoint(p.x + game.cam.x, p.y + game.cam.y);
+      if (carHold !== null && (sel.length ||
+          viewUnits().some(u => u.owner === myId && u.insideCar === carHold)))
+        openCarRadial(carHold, sel, p.x, p.y);
+      else if (brick !== null) openBrickRadial(brick, sel, game.touchRun, p.x, p.y);
       else if (sel.length && weapon !== null && weaponAccess)
         openShopRadial(weapon, sel, game.touchRun, p.x, p.y, true);
       else if (sel.length && pub !== null && pubAccess)
@@ -6502,6 +6686,17 @@ cv.addEventListener("touchstart", e => {
       else if (sel.length && shop !== null && shopAccess)
         openShopRadial(shop, sel, game.touchRun, p.x, p.y, false);
       else if (sel.length) openChantRadial(sel, p.x, p.y);
+      // 0.8.12 (Diego 23:22): toque longo sem seleção no bar
+      // próprio abre o menu (antes só mostrava "Clique para
+      // abrir" e consumia o toque — um dos "às vezes não abre").
+      // Com seleção, segurar continua o radial roubar/quebrar.
+      else if (pub !== null && pubAccess && isOwnPub(pub)) {
+        game.selPub = pub; game.selShop = game.selWeapon = null;
+        closeWeaponPopup(false); openPubPopup(pub);
+      } else if (weapon !== null && weaponAccess) {
+        game.selWeapon = weapon; game.selPub = game.selShop = null;
+        closePubPopup(false); openWeaponPopup(weapon);
+      }
     }, HOLD_MS);
   }
 }, { passive: true });
@@ -6572,6 +6767,16 @@ $("btnStop").onclick = () => {
 $("btnDebugger").onclick = () => { toggleDebugger(); sfx.uiClick(); };
 function updateSelInfo(units) {
   const sel = units.filter(u => game.sel.has(u.id));
+  // Diego 23:11 (voz): botão Rave (touch) só aparece quando tiver
+  // um raver no grupo selecionado; sem raver, some da barra
+  const raveBtn = $("btnTouchRave");
+  if (raveBtn) raveBtn.hidden = !sel.some(u => u.kind === "raver");
+  // Diego 23:18: unidade entra no Manta e nao tinha opcao de
+  // sair no celular (so tecla E no PC) — botao touch Sair do
+  // carro aparece com unidade selecionada dentro do carro
+  const exitCarBtn = $("btnTouchExitCar");
+  if (exitCarBtn) exitCarBtn.hidden =
+    !sel.some(u => u.insideCar !== null && u.insideCar !== undefined);
   const inside = sel.filter(u => u.insideShop !== null || u.insideLootWeapon !== null).length;
   const insideW = sel.filter(u => u.insideWeapon !== null).length;
   const insideP = sel.filter(u => u.insidePub !== null).length;

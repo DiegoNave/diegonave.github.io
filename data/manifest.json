@@ -1637,7 +1637,10 @@
     "loot": "data/hud/icon-loot.png",
     "loot-light": "data/hud/icon-loot-light.png",
     "thrash": "data/hud/icon-thrash.png",
-    "thrash-light": "data/hud/icon-thrash-light.png"
+    "thrash-light": "data/hud/icon-thrash-light.png",
+    "enter": "data/hud/icon-enter.png",
+    "exit": "data/hud/icon-exit.png",
+    "rave": "data/hud/icon-rave.png"
    },
    "drunk": {
     "2": "data/hud/drunk-2.png",
@@ -1669,6 +1672,8 @@
    "drunkicn0008.bmp",
    "drunkicn0009.bmp",
    "drunkicn0010.bmp",
+   "entr.bmp",
+   "exit.bmp",
    "ifup01.bmp",
    "ifup02.bmp",
    "ifup03.bmp",
@@ -1682,7 +1687,8 @@
    "ifup11.bmp",
    "ifup12.bmp",
    "loot.bmp",
-   "lootlght.bmp"
+   "lootlght.bmp",
+   "rnvr.bmp"
   ],
   "portraits": [
    "biker",

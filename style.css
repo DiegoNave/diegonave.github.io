@@ -757,6 +757,9 @@ body[data-layout="vertical"] #mapGrid.mapList .mapCard .meta{font-size:15px}
 #radialMenu.chantOnly{width:90px;height:43px;margin:-22px 0 0 -45px}
 #radialMenu.chantOnly .radialChant{left:0;top:0}
 #radialMenu.chantOnly .radialRave{left:47px;top:0}
+#radialMenu.chantOnly .radialEnterCar{left:0;top:0}
+#radialMenu.chantOnly .radialExitCar{left:47px;top:0}
+.touchBtnIcon{width:20px;height:20px;vertical-align:-5px;image-rendering:pixelated;pointer-events:none}
 #radialMenu.chantOnly .radialBrick,#radialMenu.chantOnly .radialLoot,
 #radialMenu.chantOnly .radialThrash{display:none}
 .radialRave{font-size:20px;line-height:1}
@@ -1207,6 +1210,9 @@ body[data-layout="vertical"] #debugPanel{display:none!important}
 .confirmBackBtns{display:flex;gap:12px}
 .confirmBackBtns button{min-width:96px;padding:10px 18px;font-size:16px}
 #touchBar[hidden]{display:none!important}
+/* Diego 23:11: Rave touch só com raver selecionado */
+#btnTouchRave[hidden]{display:none!important}
+#btnTouchExitCar[hidden]{display:none!important}
 body[data-layout="vertical"] #game{min-width:0;max-width:100%}
 body[data-layout="vertical"] #bottomBar.hudBar{width:100%;max-width:100%;
   min-width:0;overflow:hidden;
