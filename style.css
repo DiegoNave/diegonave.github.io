@@ -132,7 +132,29 @@ button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .menuTitleImg{width:min(540px,92%);max-height:15dvh;object-fit:contain;height:auto;display:block;margin:0 auto}
 .menuHeader .sub{color:#fff;text-shadow:0 1px 3px #000;margin:6px auto 0;max-width:760px;font-weight:700}
 .menuLayout{display:grid;grid-template-columns:minmax(250px,360px) minmax(0,1fr);gap:22px;align-items:stretch;flex:1;min-height:0}
+/* coluna esquerda: chat geral acima do botão Torcida (Diego, 22 dez
+   19:23, marcação no print) ocupando o espaço vazio da coluna, sem
+   cobrir título/botões/painel; botões mantêm o tamanho embaixo */
+.menuLeft{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
 .menuNav{display:grid;gap:14px;align-content:center;min-height:0}
+#globalChat{flex:1;min-height:120px;display:flex;flex-direction:column;gap:6px;
+  background:rgba(248,245,238,.94);border:3px solid #111;border-radius:10px;
+  box-shadow:inset 0 0 0 3px #b5121b,0 8px 20px rgba(0,0,0,.35);
+  padding:10px 12px;color:#1b1b1e}
+#globalChat h2{margin:0;font-size:15px;letter-spacing:.06em;
+  text-transform:uppercase;border-bottom:3px solid #b5121b;padding-bottom:4px}
+#globalChatLog{flex:1;min-height:0;overflow-y:auto;display:grid;gap:3px;
+  align-content:start;font-size:13px;overflow-wrap:anywhere;
+  scrollbar-width:thin;scrollbar-color:#8f1218 rgba(0,0,0,.08)}
+#globalChatLog .gchatLine b{color:#8f1218}
+.gchatNotice{margin:0;font-size:12px;font-weight:700;color:#8f1218}
+.gchatNotice[hidden]{display:none}
+.gchatRow{display:flex;gap:6px}
+.gchatRow input{flex:1;min-width:0;background:#fff;color:#161618;
+  border:2px solid #777b83;border-radius:4px;padding:7px 8px;font-size:13px}
+.gchatRow button{background:#b5121b;border:2px solid #5f090f;color:#fff;
+  font-weight:800;border-radius:4px;padding:7px 12px;cursor:pointer}
+.gchatHint{margin:0;font-size:11px;color:#55585f}
 .menuBtn{
   position:relative;width:100%;aspect-ratio:526/108;min-height:54px;
   display:flex;align-items:center;text-align:left;
@@ -149,8 +171,8 @@ button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .menuBtn[aria-pressed="true"] .menuBtnImgNormal{display:none}
 .menuBtn[aria-pressed="true"] .menuBtnImgActive{display:block}
 img[data-fallback-hide][hidden],.panelArt[hidden],.menuTitleImg[hidden]{display:none!important}
-.menuTitleFallback{margin:0;color:#111;font-size:clamp(42px,7vw,76px);line-height:.95;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 0 rgba(255,255,255,.35)}
-.menuTitleFallback span{display:block;width:fit-content;margin:4px auto 0;padding:2px 14px;background:#b5121b;color:#fff;font-size:clamp(16px,2.6vw,28px);letter-spacing:.32em}
+.menuTitleFallback{margin:0;color:#111;font-size:clamp(42px,7vw,76px);line-height:.95;font-weight:900;letter-spacing:.02em}
+.menuTitleFallback .titleWhite{color:#fff;text-shadow:2px 0 0 #111,-2px 0 0 #111,0 2px 0 #111,0 -2px 0 #111,2px 2px 0 #111}
 .dataMissingNotice{flex:none;max-height:36dvh;overflow:hidden;max-width:860px;margin:14px auto 4px;background:rgba(248,245,238,.96);border:3px solid #111;box-shadow:inset 0 0 0 3px #b5121b,0 10px 28px rgba(0,0,0,.4);border-radius:8px;padding:16px 20px;color:#1b1b1e;text-align:left}
 .dataMissingNotice[hidden]{display:none}
 .dataMissingNotice h2{margin:0 0 8px;color:#8f1218;text-transform:uppercase;letter-spacing:.04em}
@@ -206,7 +228,9 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cur
 #optVolumeValue{font-weight:900;min-width:48px}
 @media(max-width:900px){
   #lobby.menuShell{padding:14px 10px 18px}
-  .menuLayout{grid-template-columns:1fr;gap:14px}
+  .menuLayout{grid-template-columns:1fr;gap:14px;grid-template-rows:auto auto minmax(0,1fr)}
+  .menuLeft{display:contents}
+  #globalChat{flex:none;height:19dvh;min-height:104px}
   .menuNav{grid-template-columns:1fr 1fr;gap:9px;padding-top:4px}
   .menuBtn[data-menu-panel="sobre"]{grid-column:1/-1}
   .shieldWrap{height:100%;min-height:0}
@@ -354,6 +378,22 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cur
 #chatLog{flex:1;min-height:0;overflow:auto;font-size:12.5px;color:#cfd6df;
   display:grid;gap:2px;align-content:start}
 #chatLog b{color:#ffb25e}
+/* quadro de emotes na área preta do HUD, ao lado de FRAGS/#UNITS
+   (Diego 22 dez 2026 19:18-19:21): grade clicável de balões com os
+   personagens do jogo; nome+emote aparece no #emojiToast, onde
+   ficavam as notificações (direita da tela) */
+#emojiBoard{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;flex:1;min-height:0;align-content:center}
+#emojiBoard button{background:transparent;border:0;border-radius:4px;cursor:pointer;padding:1px}
+#emojiBoard button img{display:block;width:100%;height:auto;image-rendering:pixelated}
+#emojiBoard button:hover{background:rgba(255,178,94,.22)}
+#emojiBoard button:active{transform:scale(1.18)}
+#chatLog{flex:none;max-height:44px}
+#emojiToast{position:absolute;top:12px;right:12px;z-index:15;pointer-events:none;
+  display:grid;gap:6px;justify-items:end}
+#emojiToast[hidden]{display:none}
+#emojiToast .emojiLine{background:rgba(10,12,16,.82);border:1px solid #465364;border-radius:6px;
+  color:#fff;font-weight:800;font-size:17px;padding:6px 12px}
+#emojiToast .emojiLine .emojiBig{width:120px;height:96px;vertical-align:-30px;margin-left:6px;image-rendering:pixelated}
 #chatInput{width:100%;margin-top:5px;background:#000;color:#fff;border-color:#8b98a8}
 .hudCounters{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start}
 .ledBox{background:#000;border:2px solid #465364;text-align:center;padding:2px}
@@ -411,7 +451,7 @@ body[data-layout="vertical"] main{padding:4px}
 body[data-layout="vertical"] #lobby.menuShell{padding:8px 6px 10px}
 body[data-layout="vertical"] .menuTitleImg{max-height:9dvh}
 body[data-layout="vertical"] .menuHeader .sub{font-size:12px;margin-top:2px}
-body[data-layout="vertical"] .menuLayout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:8px}
+body[data-layout="vertical"] .menuLayout{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);gap:8px}
 body[data-layout="vertical"] .menuNav{grid-template-columns:1fr 1fr;gap:7px;align-content:start}
 body[data-layout="vertical"] .menuBtn{min-height:48px;aspect-ratio:auto;font-size:14px;padding:0 10px 0 24%}
 body[data-layout="vertical"] .menuBtn[data-menu-panel="sobre"]{grid-column:1/-1}
@@ -438,6 +478,7 @@ body[data-layout="vertical"] #recruitBox button{min-height:40px;padding:4px 10px
 body[data-layout="vertical"] .hudButtons button{min-height:42px;font-size:13px}
 body[data-layout="vertical"] .ledBox span{font-size:19px}
 body[data-layout="vertical"] #chatLog{font-size:11.5px}
+body[data-layout="vertical"] #emojiBoard button{padding:0}
 body[data-layout="vertical"] #chatInput{min-height:40px}
 body[data-layout="vertical"] .leaderBtn{width:42px;height:42px}
 body[data-layout="vertical"] #btnLeaderHandle{width:22px;height:42px}
@@ -571,7 +612,16 @@ body[data-layout="vertical"] #lobby.menuShell{padding:6px 6px 8px}
 body[data-layout="vertical"] .menuTitleImg{max-height:7.5dvh}
 body[data-layout="vertical"] .menuHeader .sub{display:none}
 body[data-layout="vertical"] .menuHeader{margin-bottom:2px}
-body[data-layout="vertical"] .menuLayout{gap:6px}
+body[data-layout="vertical"] .menuLayout{gap:6px;
+  grid-template-rows:auto auto minmax(0,1fr)}
+body[data-layout="vertical"] .menuLeft{display:contents}
+body[data-layout="vertical"] #globalChat{flex:none;height:19dvh;min-height:104px;
+  padding:7px 9px;gap:4px}
+body[data-layout="vertical"] #globalChat h2{font-size:12.5px;padding-bottom:2px}
+body[data-layout="vertical"] #globalChatLog{font-size:12px}
+body[data-layout="vertical"] .gchatHint{display:none}
+body[data-layout="vertical"] .gchatRow input{padding:6px;font-size:12.5px}
+body[data-layout="vertical"] .gchatRow button{padding:6px 10px}
 body[data-layout="vertical"] .menuNav{grid-template-columns:repeat(3,1fr);gap:6px}
 body[data-layout="vertical"] .menuBtn{min-height:46px;font-size:12.5px;
   padding:0 6px 0 30%;letter-spacing:.02em}
@@ -866,6 +916,13 @@ body[data-layout="vertical"] #startRow{position:sticky;bottom:0;background:inher
 .arrowRowSmall .arrowBtn{width:34px;min-height:34px;font-size:14px}
 .arrowRowSmall .arrowPick{padding:4px 6px;font-size:13px}
 #storyPickImg{height:64px;max-width:150px}
+#storyPick{position:relative}
+#storyPick.storyLocked img,#storyPick.storyLocked #storySelectedLabel{opacity:.4;filter:grayscale(.7)}
+#storyBriefing.storyLocked{opacity:.55}
+.storySoon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:900;letter-spacing:.04em;color:#fff;pointer-events:none;
+  text-shadow:0 1px 3px #000,0 0 10px rgba(181,18,27,.85)}
+.storySoon[hidden]{display:none}
 body[data-layout="vertical"] #storyPickImg{display:none}
 
 .hpBar.consBar{background:#4da3ff;display:block;height:3px}
@@ -1345,9 +1402,9 @@ body[data-layout="vertical"] #btnReady.readyBig{width:100%}
    História, o botão de começar sobe para logo abaixo do seletor de
    missão, antes do briefing longo. */
 body[data-layout="vertical"] .menuLayout{
-  grid-template-rows:auto minmax(0,1fr)}
+  grid-template-rows:auto auto minmax(0,1fr)}
 body[data-layout="vertical"] .menuNav{
-  order:-1;align-self:start;position:relative;z-index:3}
+  align-self:start;position:relative;z-index:3}
 body[data-layout="vertical"] .shieldWrap{min-height:0}
 body[data-layout="vertical"] .panelScroll{
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;

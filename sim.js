@@ -316,11 +316,18 @@
      rotulados (chamador/números moram no bot do executável, ainda
      não lido): raio do chamado, atraso, quantos respondem e a
      memória do alarme depois da saída. */
-  const ALARM_RADIUS = 1200;   // px iso — palpite
-  const ALARM_DELAY_S = 2;     // s até responder — palpite
-  const ALARM_RESPONDERS = 2;  // policiais/riot mais perto — palpite
-  const ALARM_MEMORY_S = 25;   // s de memória do chamado — palpite
-  const ALARM_SUSPECT_R = 280; // px iso da porta p/ reagir — palpite
+  /* Calibração Diego 22 dez 2026 19:16: policiais um pouco mais
+     agressivos na reação ao feito do jogador, jogo um pouquinho
+     mais difícil — só os números-palpite de reação sobem (alarme
+     mais rápido, um respondente a mais, memória e alcance
+     maiores); dano/velocidade/gás confirmados intactos, sem
+     quebrar o tutorial (missão 1). */
+  const ALARM_RADIUS = 1500;   // px iso — palpite (era 1200)
+  const ALARM_DELAY_S = 1;     // s até responder — palpite (era 2)
+  const ALARM_RESPONDERS = 3;  // policiais/riot mais perto — palpite (era 2)
+  const ALARM_MEMORY_S = 35;   // s de memória do chamado — palpite (era 25)
+  const ALARM_SUSPECT_R = 340; // px iso da porta p/ reagir — palpite (era 280)
+  const POLICE_REACT_R = 380;  // px iso p/ reagir a briga perto — palpite (era 300)
   // Brickturret do manual: posicionar numa pilha de tijolos e defender a
   // área arremessando. Alcance confirmado no Logix (0.8.9 refeita,
   // Diego pediu comparar): HLWeapon slot 53 "Brick" tem AttackRange
@@ -4100,7 +4107,7 @@
       // sem isto a ordem antiga sobrevivia à prisão e o gás ia na van
       if (target && (target.dead || isInside(target))) { target = null; u.order = null; }
       if (!target) {
-        let best = null, bd = 300;
+        let best = null, bd = POLICE_REACT_R;
         for (const e of st.units) {
           if (e.owner === "police" || e.owner === "shopowner" || e.owner === "innocent" || e.dead || isInside(e)) continue;
           const fighting = e.state === "fight" ||
@@ -5758,7 +5765,7 @@
     RIOT_COUNT, VAN_HP, VAN_CAPACITY,
     GAS_RANGE, GAS_RADIUS, GAS_CLOUD_S, GAS_COOL,
     GAS_CONS_DRAIN_PER_FRAME, GAS_CONS_DRAIN_PER_S,
-    ALARM_RADIUS, ALARM_DELAY_S, ALARM_RESPONDERS, ALARM_MEMORY_S, ALARM_SUSPECT_R, triggerShopAlarm,
+    ALARM_RADIUS, ALARM_DELAY_S, ALARM_RESPONDERS, ALARM_MEMORY_S, ALARM_SUSPECT_R, POLICE_REACT_R, triggerShopAlarm,
     makeNav, createGame, applyCommand, step, snapshot, MM_TABLE, MM_TRIGGERS, masterMindStep, sectorOf, aliveHardcore, allArrested, dirOf, dist2, storyProgress,
     validateDebugLines, embeddedDebugLines, rasterizeDebugLine, applyDebugLines, debugWalkRows,
     collPolys, fenceSegs, pointInPoly, navBaseWalk,

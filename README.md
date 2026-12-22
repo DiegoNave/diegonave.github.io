@@ -1,6 +1,6 @@
-# Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
+# Torcidas RTS — variante multiplayer P2P LAN/Internet (engine_mp)
 
-**Versão 0.8.12** — tarefas pendentes da auditoria do Logix
+**Versão 0.8.12b** — tarefas pendentes da auditoria do Logix
 (Diego aprovou implementar na ordem de prioridade, 21 dez 2026;
 rodada 1 em `~/workspace/proactivity/logix_audit/ANALISE.md` §2/§6.1,
 rodada 2 em `~/workspace/proactivity/logix_dig_0810/ANALISE.md`),
@@ -8,6 +8,69 @@ local, sem upload (Diego sobe manualmente). Só correções de
 número/regra já decifrado; regras de Diego intactas (chick só no
 bordel, polícia/riot não compráveis e NPC não selecionável,
 movimento a 0,5×, tela limpa, etc.).
+
+## 0.8.12b (22 dez 2026 19:21–19:28, emotes + chat geral + logo Torcidas RTS)
+- Quadro de emotes (Diego, referência em balões de fala — só
+  formato, nenhuma arte de terceiro): os emojis Unicode viraram
+  artwork no estilo do jogo, personagens do jogo em balão
+  (data/hud/emote-<id>.png 120x96 gerado no build: retrato
+  original ifup* recortado + selo original do radial/emoticon
+  *icn; risada "HA!" e lágrimas desenhados, sem asset no
+  original). 18 emotes: líder cantando, hooligan rindo,
+  supporter chorando, hooligan soco, hooligan tijolo, bulch
+  furioso, rat com medo, raver dançando, supporter bêbado,
+  polícia "preso!", riot "para!", biker de moto, biker
+  atropelando, chick apaixonada, suit dinheiro, líder com a
+  taça, rat arrombando, hooligan molotov. Apertar manda o balão
+  para a tela com o nome do jogador; MP sincroniza pelo id
+  (NET.EMOTES, lista fechada validada pelo anfitrião).
+- Chat geral no menu/lobby (Diego): acima do botão Torcida, na
+  coluna esquerda (marcação no print, referência de posição),
+  todo mundo online pelo mesmo canal MQTT público da
+  presença/contador — sem servidor próprio, sem histórico, só
+  ao vivo. Nome do jogador + torcida do perfil, montado com
+  textContent (sem HTML). Anti-spam: no máximo 3 mensagens por
+  segundo por usuário (envio e, por remetente, recepção), texto
+  até 140 caracteres, tela guarda as últimas 50, aviso discreto
+  PT/EN ao bater no limite. No vertical vira caixa compacta
+  acima dos botões, painel segue rolando; chat da partida
+  (tecla T) intacto.
+- Logo/nome visível Torcidas RTS (Diego, para evitar problemas):
+  uma linha só, "Torcidas" em branco (contorno preto) e "RTS"
+  em preto, mesma tipografia condensed bold ocupando o espaço
+  do logo anterior (820x168, sem subtítulo em segunda linha).
+  Título da aba, alt/fallback, Sobre e diagnósticos coerentes;
+  créditos aos criadores originais no Sobre permanecem;
+  repositório/arquivos internos sem renomear.
+
+## 0.8.12 refeita (22 dez 2026 19:16–19:19, tutorial + emojis + polícia)
+- História com tutorial (Diego por voz): missão 1 marcada
+  "Rumo à Holanda — Tutorial" / "Going Dutch — Tutorial" no
+  seletor (PT/EN), briefing intacto (texto curto/F8 segue fora,
+  como ele pediu em 21 dez 22:14).
+- Só a missão 1 ativa por enquanto (Diego: o jogo está bugado e
+  a primeira funciona bem): missões 2–11 visíveis no seletor,
+  transparentes/apagadas com "Em breve" / "Coming soon" por
+  cima e botão de iniciar desligado (trava também no
+  startStory). Dados, briefings e objetivos intactos, nada
+  apagado — liberar depois é subir STORY_ACTIVE_PHASES.
+- Quadro de emojis (Diego, prints da área preta do HUD ao lado
+  de FRAGS/#UNITS): grade clicável de 18 emojis — reações
+  tradicionais de provocação/risada/choro (😂🤣😜😎😤😡👎👍👏💪🔥😭)
+  + emojis do jogo (🦹 bandido, 👮 polícia, 🚓 viatura, 🍺, 🧱,
+  ⚽; sem emoji de videogame, correção dele). Clicar mostra
+  nome do jogador + emoji grande na tela, onde ficavam as
+  notificações (direita, some em ~3,5 s, empilha até 4). No MP
+  sincroniza pelo protocolo (mensagem `emoji`, anfitrião valida
+  na lista fechada e retransmite com o nome; o outro jogador
+  vê nome+emoji); solo/História mostra local pelo mesmo caminho.
+- Polícia um pouco mais agressiva (Diego, calibração rotulada):
+  só os números-palpite de reação ao feito do jogador — alarme
+  responde em 1 s (era 2), 3 respondentes (era 2), memória
+  35 s (era 25), alcance do suspeito 340 (era 280), raio do
+  chamado 1500 (era 1200) e reação a briga perto 380 px iso
+  (era 300). Dano/velocidade/gás confirmados intactos, sem
+  quebrar o tutorial.
 
 ## 0.8.12 refeita (22 dez 2026 19:00, contador de usuários)
 - Diego: "você consegue colocar o números de usuarios na página?

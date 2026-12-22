@@ -68,6 +68,7 @@ let roomHost = null;               // NET.RoomHost (sala anunciada na lista)
 let roomClient = null;             // NET.RoomClient
 let roomBrowser = null;            // NET.RoomBrowser (lista de salas abertas)
 let onlineCounter = null;          // NET.OnlineCounter (👥 ao lado da versão)
+let globalChat = null;             // NET.GlobalChat (chat geral do menu/lobby)
 let clientRoomCode = null;         // código da sala em que o cliente está
 let clientReconnects = 0;
 let clientLeaving = false;         // saída voluntária: não mostrar "conexão perdida"
@@ -89,7 +90,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.8.12";
+const GAME_VERSION = "0.8.12b";
 /* ---------------- idioma (Diego, 21 dez 2026 22:05-22:06) ----------------
    Seletor em Opções: português-BR e inglês original completos nos
    menus, briefings e avisos. Estrutura pronta para somar espanhol e
@@ -139,6 +140,15 @@ const I18N = {
     "Sala criada — aguardando jogadores": "Room created — waiting for players",
     "Usuários com a página aberta agora (aproximado)":
       "Users with the page open right now (approximate)",
+    "Chat geral": "Global chat",
+    "Mensagem para todo mundo…": "Message everyone…",
+    "Enviar": "Send",
+    "Chat geral: todo mundo online, ao vivo, sem histórico.":
+      "Global chat: everyone online, live, no history.",
+    "Calma: no máximo 3 mensagens por segundo.":
+      "Easy: at most 3 messages per second.",
+    "Sem conexão com o chat agora — tenta de novo já já.":
+      "No chat connection right now — try again in a moment.",
     "Procurando salas abertas…": "Looking for open rooms…",
     "Começa quando o anfitrião der o arranque.":
       "Starts when the host kicks it off.",
@@ -169,7 +179,7 @@ const I18N = {
     "Missão anterior": "Previous mission", "Próxima missão": "Next mission",
     "Funções do menu": "Menu functions", "Rede:": "Network:",
     "Rede da partida": "Match network", "Modo multiplayer": "Multiplayer mode",
-    "versão 0.8.12": "version 0.8.12",
+    "versão 0.8.12b": "version 0.8.12b",
     "Variante separada do single-player · mapas multiplayer originais ·":
       "Separate from the single-player · original multiplayer maps ·",
     "Last Man Standing · cada jogador com seu grupo e a cor da torcida na camisa.":
@@ -179,8 +189,8 @@ const I18N = {
     "no placar e no pub dominado.": "on the scoreboard and on the captured pub.",
     "Missões single-player na ordem dos arquivos originais.":
       "Single-player missions in the order of the original files.",
-    "As 11 fases jogáveis contra a torcida rival da CPU, com os objetivos dos gatilhos originais.":
-      "All 11 levels playable against the CPU rival firm, with the original trigger objectives.",
+    "Por enquanto só a missão 1 (tutorial) está ativa; as demais estão bloqueadas.":
+      "For now only mission 1 (tutorial) is active; the others are locked.",
     "Cada líder começa com um de cada hardcore (6 unidades).":
       "Each leader starts with one of each hardcore (6 units).",
     "Pub dominado rende 300/min e recruta.":
@@ -209,7 +219,8 @@ const I18N = {
     "— Last Man Standing, Strategic Battle,":
       "— Last Man Standing, Strategic Battle,",
     "Hold The Cup e Drink It!": "Hold The Cup and Drink It!",
-    "— as 11 fases originais jogáveis.": "— all 11 original levels playable.",
+    "— missão 1 (tutorial) ativa; demais bloqueadas por enquanto.":
+      "— mission 1 (tutorial) active; the others locked for now.",
     "Pubs, lojas, loja de armas, torre de tijolos, polícia,":
       "Pubs, shops, weapon shop, brick tower, police,",
     "prisão e inocentes. SFX originais, música só no":
@@ -431,7 +442,11 @@ const I18N = {
     "o anfitrião edita/importa e transmite para todos.":
       "the host edits/imports and broadcasts to everyone.",
     // avisos dinâmicos frequentes (frases)
-    "fases jogáveis contra a CPU rival.": "levels playable against the rival CPU.",
+    "Só a missão 1 (tutorial) ativa por enquanto — as demais estão bloqueadas.":
+      "Only mission 1 (tutorial) is active for now — the others are locked.",
+    "Missão bloqueada por enquanto — só a missão 1 (tutorial) está ativa.":
+      "Mission locked for now — only mission 1 (tutorial) is active.",
+    "Em breve": "Coming soon",
     "Dados não gerados.": "Data not generated.",
     "Dados do jogo ainda não gerados — rode o build com a sua cópia original para liberar as 11 fases.":
       "Game data not generated yet — run the build with your original copy to unlock the 11 levels.",
@@ -910,7 +925,7 @@ const I18N = {
     "Exportar preenche aqui também; ou cole um JSON e clique Aplicar JSON colado":
       "Export fills this in too; or paste a JSON and click Apply pasted JSON",
     // atributos / títulos (index.html e dinâmicos)
-    "Versão do HooligansRTS": "HooligansRTS version",
+    "Versão do Torcidas RTS": "Torcidas RTS version",
     "Camisa escolhida (setas trocam)": "Chosen shirt (arrows change it)",
     "Camisa escolhida": "Chosen shirt",
     "Emblema escolhido (setas trocam)": "Chosen emblem (arrows change it)",
@@ -1218,7 +1233,7 @@ const i18nOriginalAttr = new WeakMap();
 /* chat e nomes de jogador/time/emblema não traduzem (nome próprio);
    as etiquetas da lista de jogadores traduzem — por isso playerList/
    clientPlayers saíram do skip e só nome/emblema levam data-i18n-skip. */
-const I18N_SKIP_IDS = new Set(["chatLog",
+const I18N_SKIP_IDS = new Set(["chatLog", "emojiBoard", "emojiToast", "globalChatLog",
   "profilePlayerPreview", "profileTeamPreview", "inName", "inTeam",
   "offerCode", "answerCode", "joinOffer", "joinAnswer", "debugJson",
   "emblemName", "emblemCatName"]);
@@ -1812,13 +1827,32 @@ const STORY_PHASES_EN = [
   "Take What Is Yours",
 ];
 let storySelected = 0;
+/* Diego 22 dez 2026 19:16: História com tutorial e só a missão 1
+   ativa por enquanto (o jogo está bugado e a primeira funciona
+   bem). As demais missões ficam bloqueadas na apresentação —
+   dados, briefings e objetivos intactos, nada apagado; liberar
+   depois é subir este número. */
+const STORY_ACTIVE_PHASES = 1;
 function renderStory() {
   const story = STORY.length ? STORY : (currentLang === "en" ? STORY_PHASES_EN : STORY_PHASES).map((title, i) => ({
     id: "st" + (i + 1), title, objective: null, teams: null,
   }));
   if (storySelected >= story.length) storySelected = 0;
   const chosen = story[storySelected];
-  $("storySelectedLabel").textContent = (storySelected + 1) + ". " + chosen.title + " (" + (storySelected + 1) + "/" + story.length + ")";
+  const storyLocked = storySelected >= STORY_ACTIVE_PHASES;
+  const storyTag = storySelected === 0 ? " — Tutorial" : "";
+  /* Diego 22 dez 2026 19:16: missões bloqueadas visíveis,
+     transparentes/apagadas, com "Em breve" por cima, sem iniciar. */
+  const pick = $("storyPick");
+  if (pick) pick.classList.toggle("storyLocked", storyLocked);
+  const soon = $("storySoon");
+  if (soon) {
+    soon.hidden = !storyLocked;
+    soon.textContent = currentLang === "en" ? "Coming soon" : "Em breve";
+  }
+  const briefingEl = $("storyBriefing");
+  if (briefingEl) briefingEl.classList.toggle("storyLocked", storyLocked);
+  $("storySelectedLabel").textContent = (storySelected + 1) + ". " + chosen.title + storyTag + " (" + (storySelected + 1) + "/" + story.length + ")";
   const storyImg = $("storyPickImg");
   if (storyImg) {
     const prev = chosen.prev || ("maps/st" + (storySelected + 1) + "_prev.jpg");
@@ -1830,7 +1864,7 @@ function renderStory() {
       ? SIM.STORY_TEXT_EN : SIM.STORY_TEXT)) || null;
   const txt = storyTexts ? storyTexts[storySelected + 1] : null;
   if (txt) $("storySelectedLabel").textContent =
-    (storySelected + 1) + ". " + txt.title + " (" + (storySelected + 1) + "/" + story.length + ")";
+    (storySelected + 1) + ". " + txt.title + storyTag + " (" + (storySelected + 1) + "/" + story.length + ")";
   $("storyBriefing").textContent = txt
     ? (txt.short ? txt.short + " " : "") +
       (currentLang === "en" ? "MISSION OBJECTIVES: " : "OBJETIVOS DA MISSÃO: ") +
@@ -1840,18 +1874,24 @@ function renderStory() {
     ? obj.text + " Fonte: " + obj.source + "."
     : "Dados do jogo ainda não gerados — rode o build com a sua cópia original para liberar as 11 fases.";
   const rumble = $("btnStoryRumble");
-  rumble.disabled = !STORY.length;
-  rumble.title = STORY.length
-    ? "Jogar a fase escolhida contra a torcida rival da CPU"
-    : "Gere os dados do jogo (build) para liberar a História";
+  rumble.disabled = !STORY.length || storyLocked;
+  rumble.title = !STORY.length
+    ? "Gere os dados do jogo (build) para liberar a História"
+    : storyLocked
+    ? "Missão bloqueada por enquanto — só a missão 1 (tutorial) está ativa."
+    : "Jogar a fase escolhida contra a torcida rival da CPU";
   const st = $("storyStatus");
   if (st) st.textContent = STORY.length
-    ? STORY.length + " fases jogáveis contra a CPU rival."
+    ? "Só a missão 1 (tutorial) ativa por enquanto — as demais estão bloqueadas."
     : "Dados não gerados.";
 }
 if ($("btnStoryRumble"))
   $("btnStoryRumble").onclick = () => { startStory(); sfx.uiClick(); };
 function startStory() {
+  if (storySelected >= STORY_ACTIVE_PHASES) {
+    flowMsg("Missão bloqueada por enquanto — só a missão 1 (tutorial) está ativa.", true);
+    return;
+  }
   if (!STORY.length) {
     const st = $("storyStatus");
     if (st) st.textContent = "Dados da História não gerados — " +
@@ -2189,6 +2229,83 @@ function chatLine(name, shirt, text, emblem) {
   log.scrollTop = log.scrollHeight;
 }
 
+/* Quadro de emotes (Diego 22 dez 2026 19:18-19:21): a área preta
+   do HUD ao lado de FRAGS/#UNITS vira grade de emotes em balão de
+   fala, artwork no estilo do jogo com os personagens do jogo
+   (data/hud/emote-<id>.png, gerado no build dos retratos ifup* +
+   selos originais; a referência dele era só o formato em balões).
+   Apertar manda o emote para a tela com o nome do jogador, onde
+   ficavam as notificações (direita); no MP sincroniza pelo id
+   (anfitrião valida na lista fechada e retransmite), no
+   solo/História mostra local pelo mesmo caminho do anfitrião. */
+const EMOTE_LABELS = {
+  "lider-canto": "Líder cantando / Leader chanting",
+  "hool-risada": "Hooligan rindo / Hooligan laughing",
+  "supporter-choro": "Supporter chorando / Supporter crying",
+  "hool-soco": "Hooligan soco / Hooligan punch",
+  "hool-tijolo": "Hooligan tijolo / Hooligan brick",
+  "bulch-furia": "Bulch furioso / Furious bulch",
+  "rat-medo": "Rat com medo / Scared rat",
+  "raver-danca": "Raver dançando / Raver dancing",
+  "supporter-bebado": "Supporter bêbado / Drunk supporter",
+  "police-preso": "Polícia: preso! / Police: arrested!",
+  "riot-para": "Riot: para! / Riot: stop!",
+  "biker-moto": "Biker de moto / Biker on bike",
+  "biker-atropela": "Biker atropelando / Biker runover",
+  "chick-coracao": "Chick apaixonada / Chick in love",
+  "suit-dinheiro": "Suit dinheiro / Suit money",
+  "lider-taca": "Líder com a taça / Leader with the cup",
+  "rat-arromba": "Rat arrombando / Rat burglar",
+  "hool-molotov": "Hooligan molotov / Hooligan molotov",
+};
+const emojiLines = [];
+function showEmojiToast(name, emote) {
+  const box = $("emojiToast");
+  if (!box || !NET.EMOTES || !NET.EMOTES.includes(emote)) return;
+  const div = document.createElement("div");
+  div.className = "emojiLine";
+  const who = document.createElement("span");
+  who.textContent = name;
+  const big = document.createElement("img");
+  big.className = "emojiBig";
+  big.src = "data/hud/emote-" + emote + ".png";
+  big.alt = EMOTE_LABELS[emote] || emote;
+  div.append(who, big);
+  box.appendChild(div);
+  box.hidden = false;
+  emojiLines.push(div);
+  while (emojiLines.length > 4) emojiLines.shift().remove();
+  setTimeout(() => {
+    const i = emojiLines.indexOf(div);
+    if (i >= 0) emojiLines.splice(i, 1);
+    div.remove();
+    if (!emojiLines.length) box.hidden = true;
+  }, 3500);
+}
+function sendEmoji(emote) {
+  sfx.chat();
+  if (host && mode !== "client") host.hostEmoji(emote);
+  else if (client) client.emoji(emote);
+  else showEmojiToast(profile().name, emote);
+}
+(function buildEmojiBoard() {
+  const board = $("emojiBoard");
+  if (!board || !NET.EMOTES) return;
+  for (const emote of NET.EMOTES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.emote = emote;
+    const img = document.createElement("img");
+    img.src = "data/hud/emote-" + emote + ".png";
+    img.alt = EMOTE_LABELS[emote] || emote;
+    b.appendChild(img);
+    b.title = EMOTE_LABELS[emote] || emote;
+    b.setAttribute("aria-label", EMOTE_LABELS[emote] || emote);
+    b.onclick = () => sendEmoji(emote);
+    board.appendChild(b);
+  }
+})();
+
 /* ---------------- sessão anfitrião ---------------- */
 function ensureHost() {
   if (!HAS_DATA) return null;
@@ -2209,6 +2326,7 @@ function ensureHost() {
       }
       if (ev.t === "notice") { lobbyMsg(ev.text); if (game.on) feed(ev.text); }
       if (ev.t === "chat" && game.on) { chatLine(ev.name, ev.shirt, ev.text, ev.emblem); sfx.chat(); }
+      if (ev.t === "emoji" && game.on) { showEmojiToast(ev.name, ev.emote); sfx.chat(); }
       if (ev.t === "shirtChanged")
         lobbyMsg("Camisa repetida: " + ev.player.name + " ficou com " + SHIRTS[ev.to].name + ".");
       if (ev.t === "emblemChanged")
@@ -2374,7 +2492,7 @@ function wireHostPeer(peer, pp) {
   };
   peer.ondiag = () => {
     if (pp.joined) return;
-    lastHostDiagText = "HooligansRTS v" + GAME_VERSION + " anfitrião · " + peer.diagText();
+    lastHostDiagText = "Torcidas RTS v" + GAME_VERSION + " anfitrião · " + peer.diagText();
     const b = $("btnCopyHostDiag"); if (b) b.hidden = false;
     if (["checking", "connected", "completed"].includes(peer.diag.iceState))
       $("roomStatus").textContent = "Ligando ao jogador… " + peer.diagText();
@@ -2386,7 +2504,7 @@ function wireHostPeer(peer, pp) {
       const msg = "⚠ O jogador não conseguiu fechar a ligação (" + st +
         "). " + peer.diagText() +
         ". Peça para ele tocar na sua sala de novo na lista.";
-      lastHostDiagText = "HooligansRTS v" + GAME_VERSION + " anfitrião · " + msg;
+      lastHostDiagText = "Torcidas RTS v" + GAME_VERSION + " anfitrião · " + msg;
       const b = $("btnCopyHostDiag"); if (b) b.hidden = false;
       $("roomStatus").textContent = msg;
       flowMsg(msg, true);
@@ -2435,7 +2553,7 @@ function diagJoin(stage, detail) {
   if (!joinDiag) joinDiag = { stages: [], ice: "" };
   if (stage && !joinDiag.stages.includes(stage)) joinDiag.stages.push(stage);
   if (detail !== undefined) joinDiag.ice = detail;
-  lastDiagText = "HooligansRTS v" + GAME_VERSION + " convidado · " + joinDiagText();
+  lastDiagText = "Torcidas RTS v" + GAME_VERSION + " convidado · " + joinDiagText();
   const el = $("joinStatus");
   if (el) {
     el.classList.remove("error");
@@ -2600,6 +2718,7 @@ if (typeof window !== "undefined" && window.addEventListener) {
   // voltar ao foco republica (aba em segundo plano pode ter saído)
   window.addEventListener("pagehide", () => {
     if (onlineCounter) { onlineCounter.close(); onlineCounter = null; }
+    if (globalChat) { globalChat.close(); globalChat = null; }
   });
   window.addEventListener("pageshow", () => startOnlineCounter());
   window.addEventListener("focus", () => {
@@ -2611,6 +2730,78 @@ if (typeof window !== "undefined" && window.addEventListener) {
       if (!document.hidden && onlineCounter) onlineCounter.publish();
     });
 }
+/* Chat geral do menu/lobby (Diego, 22 dez 19:23): todo mundo online
+   conversa acima do botão Torcida, na coluna esquerda do menu, pelo
+   mesmo canal MQTT público da presença/contador — sem servidor
+   próprio, sem histórico (só ao vivo). Anti-spam: 3 mensagens por
+   segundo por usuário (net.js), texto até 140, tela guarda as
+   últimas 50; nome/torcida do perfil, montado com textContent
+   (sem HTML). Não mexe no chat da partida (tecla T). */
+const GLOBAL_CHAT_MAX_LINES = 50;
+let globalChatNoticeTimer = null;
+function globalChatNotice(text) {
+  const el = $("globalChatNotice");
+  if (!el) return;
+  el.textContent = text ? trText(text) : "";
+  el.hidden = !text;
+  if (globalChatNoticeTimer) clearTimeout(globalChatNoticeTimer);
+  if (text) globalChatNoticeTimer = setTimeout(() => {
+    el.hidden = true; el.textContent = "";
+  }, 3000);
+}
+function appendGlobalChat(name, team, text) {
+  const log = $("globalChatLog");
+  if (!log) return;
+  const div = document.createElement("div");
+  div.className = "gchatLine";
+  const who = document.createElement("b");
+  who.textContent = team ? name + " · " + team : name;
+  div.append(who, document.createTextNode(": " + text));
+  log.appendChild(div);
+  while (log.children.length > GLOBAL_CHAT_MAX_LINES)
+    log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+function startGlobalChat() {
+  if (globalChat || !NET.GlobalChat) return;
+  try {
+    globalChat = new NET.GlobalChat({
+      onMessage: m => appendGlobalChat(m.name, m.team, m.text) });
+    globalChat.start();
+  } catch (e) { globalChat = null; }
+}
+function sendGlobalChat() {
+  const input = $("globalChatInput");
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  startGlobalChat();
+  if (!globalChat) {
+    globalChatNotice("Sem conexão com o chat agora — tenta de novo já já.");
+    return;
+  }
+  const p = profile();
+  const r = globalChat.send(p.name, p.team, text);
+  if (r.ok) {
+    appendGlobalChat(r.msg.name, r.msg.team, r.msg.text);
+    input.value = "";
+    globalChatNotice("");
+  } else if (r.reason === "rate") {
+    globalChatNotice("Calma: no máximo 3 mensagens por segundo.");
+  } else if (r.reason === "offline") {
+    globalChatNotice("Sem conexão com o chat agora — tenta de novo já já.");
+  }
+}
+(function wireGlobalChat() {
+  const input = $("globalChatInput"), btn = $("globalChatSend");
+  if (!input || !btn) return;
+  btn.onclick = sendGlobalChat;
+  input.addEventListener("keydown", ev => {
+    if (ev.key === "Enter") { ev.preventDefault(); sendGlobalChat(); }
+    ev.stopPropagation(); // digitar no chat não dispara atalhos do jogo
+  });
+  startGlobalChat();
+})();
 let roomOpening = false;
 async function openRoom(code, opts) {
   if (!HAS_DATA) { applyDataState(); return; }
@@ -2662,7 +2853,7 @@ async function openRoom(code, opts) {
         const msg = "⚠ O jogador tocou na sala mas a ligação não " +
           "fechou (nem direta, nem reserva). " + info +
           ". Peça para ele tocar na sala de novo.";
-        lastHostDiagText = "HooligansRTS v" + GAME_VERSION + " anfitrião · " + msg;
+        lastHostDiagText = "Torcidas RTS v" + GAME_VERSION + " anfitrião · " + msg;
         const b = $("btnCopyHostDiag"); if (b) b.hidden = false;
         $("roomStatus").textContent = msg;
         flowMsg(msg, true);
@@ -2838,7 +3029,7 @@ function failJoinAttempt(message) {
   joiningRoomCode = null;
   const diag = joinDiag && joinDiag.stages.length
     ? " Diagnóstico — " + joinDiagText() + "." : "";
-  lastDiagText = "HooligansRTS v" + GAME_VERSION + " convidado · " + message + diag;
+  lastDiagText = "Torcidas RTS v" + GAME_VERSION + " convidado · " + message + diag;
   setJoinStatus("⚠ " + message + diag, true);
   const b = $("btnCopyDiag"); if (b) b.hidden = false;
   renderRoomList(lastRooms);
@@ -2870,6 +3061,7 @@ function makeClientSession() {
       else if (msg.t === "notice") { lobbyMsg(msg.text); if (game.on) feed(msg.text); }
       else if (msg.t === "error") { lobbyMsg(msg.text); setJoinStatus(msg.text, true); }
       else if (msg.t === "chat" && game.on) { chatLine(msg.name, msg.shirt, msg.text, msg.emblem); sfx.chat(); }
+      else if (msg.t === "emoji" && game.on) { showEmojiToast(msg.name, msg.emote); sfx.chat(); }
       else if (msg.t === "start") {
         const map = MAPS.find(m => m.id === msg.mapId);
         enterGame(map, msg.players);
@@ -3218,6 +3410,8 @@ function enterGame(map, players, debugLines) {
   syncTouchBarVisibility();
   resizeCanvas(); // vista = palco real (tela menos placar/HUD), antes do spawn
   $("chatLog").innerHTML = "";
+  emojiLines.length = 0;
+  if ($("emojiToast")) { $("emojiToast").innerHTML = ""; $("emojiToast").hidden = true; }
   $("chatInput").value = ""; $("chatInput").hidden = true;
   const slot = Math.max(0, players.findIndex(p => p.id === myId));
   const sp = map.spawns[slot % map.spawns.length];

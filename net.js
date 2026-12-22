@@ -345,8 +345,18 @@
 
   /* ---------- mensagens do protocolo ---------- */
   const MSG_TYPES = new Set(["hello", "welcome", "lobby", "ready", "shirt", "profile",
-    "start", "cmd", "snap", "chat", "notice", "error", "ping", "pong",
+    "start", "cmd", "snap", "chat", "emoji", "notice", "error", "ping", "pong",
     "returnLobby", "leaveGame", "debugLines"]);
+  /* Quadro de emotes do HUD (Diego 22 dez 2026 19:18-19:21):
+     artwork no estilo do jogo, personagens do jogo em balão de fala
+     (data/hud/emote-<id>.png gerado no build dos retratos ifup* +
+     selos originais). Sincroniza pelo id do emote; lista fechada:
+     o anfitrião só retransmite emote daqui. */
+  const EMOTES = ["lider-canto", "hool-risada", "supporter-choro",
+    "hool-soco", "hool-tijolo", "bulch-furia", "rat-medo",
+    "raver-danca", "supporter-bebado", "police-preso", "riot-para",
+    "biker-moto", "biker-atropela", "chick-coracao", "suit-dinheiro",
+    "lider-taca", "rat-arromba", "hool-molotov"];
   function parseMsg(raw) {
     if (typeof raw !== "string" || raw.length > 262144) return null;
     let m;
@@ -667,6 +677,13 @@
           this.broadcast(m);
           this.onEvent(m);
         }
+      } else if (msg.t === "emoji") {
+        if (EMOTES.includes(msg.emote)) {
+          const m = { t: "emoji", from: p.id, name: p.name, shirt: p.shirt,
+            emblem: p.emblem, emote: msg.emote };
+          this.broadcast(m);
+          this.onEvent(m);
+        }
       } else if (msg.t === "cmd" && this.game) {
         const r = SIM.applyCommand(this.game, p.id, msg.cmd);
         if (!r.ok) this.send(clientId, { t: "notice", text: r.error });
@@ -682,6 +699,7 @@
       return SIM.applyCommand(this.game, "p1", cmd);
     }
     hostChat(text) { this.handle("host", { t: "chat", text }); }
+    hostEmoji(emote) { this.handle("host", { t: "emoji", emote }); }
     tick(dt) {
       if (!this.game) return null;
       SIM.step(this.game, dt);
@@ -728,6 +746,7 @@
     setProfile(profile) { this.send(Object.assign({ t: "profile" }, profile)); }
     command(cmd) { this.send({ t: "cmd", cmd }); }
     chat(text) { this.send({ t: "chat", text }); }
+    emoji(emote) { this.send({ t: "emoji", emote }); }
     /* Cliente volta ao lobby por conta própria: avisa o anfitrião (CPU
        assume o time se a partida continua) e limpa a sessão local. */
     leaveGame() {
@@ -2478,13 +2497,116 @@
     }
   }
 
+  /* ---------- chat geral do menu/lobby (Diego, 22 dez 19:23) ----------
+     Todo mundo online conversa no menu/lobby pelo MESMO canal MQTT
+     público da presença/contador (brokers do lobby), sem servidor
+     próprio e sem histórico: tópico único não-retained, mensagem só
+     existe ao vivo. Nome do jogador + torcida vêm do perfil; quem
+     recebe limpa nome/texto (a tela monta com textContent, sem HTML).
+     Anti-spam (Diego 19:24-19:25): no máximo 3 mensagens por segundo
+     por usuário — vale no envio e, por remetente, também na recepção
+     (cliente adulterado não inunda a tela dos outros); texto até 140
+     caracteres. Dedupe por id da mensagem (mesmo recado chega por
+     vários brokers). */
+  const GLOBAL_CHAT_TOPIC = "hooligansrts/v1/chat";
+  const GLOBAL_CHAT_MAX_TEXT = 140;
+  const GLOBAL_CHAT_RATE = 3;        // mensagens por segundo por usuário
+  const GLOBAL_CHAT_WINDOW_MS = 1000;
+  class GlobalChat {
+    constructor(opts) {
+      opts = opts || {};
+      this.signaling = defaultSignaling(opts);
+      this.onMessage = opts.onMessage || (() => {});
+      this.onStatus = opts.onStatus || (() => {});
+      this.tabId = typeof opts.tabId === "string" &&
+        /^[a-z0-9]{6,32}$/.test(opts.tabId) ? opts.tabId : randomId();
+      this._now = opts.now || (() => Date.now());
+      this.started = false;
+      this._sentAt = [];              // anti-spam do próprio envio
+      this._seenIds = new Map();      // id -> ts (dedupe multi-broker)
+      this._recvAt = new Map();       // remetente -> [ts] (anti-spam)
+      this.signaling.onMessage = (topic, payload) =>
+        this._onMessage(topic, payload);
+      const prevBroker = this.signaling.onBrokerConnected;
+      this.signaling.onBrokerConnected = url => {
+        if (this.started) this.signaling.subscribe(GLOBAL_CHAT_TOPIC);
+        if (prevBroker) prevBroker(url);
+      };
+    }
+    start() {
+      if (this.started) return;
+      this.started = true;
+      this.signaling.subscribe(GLOBAL_CHAT_TOPIC);
+      Promise.resolve()
+        .then(() => this.signaling.connect())
+        .catch(e => { if (this.started)
+          this.onStatus("error", e && e.message); });
+    }
+    /* Retorna {ok:true} ou {ok:false, reason:"empty"|"rate"|"offline"}.
+       O eco local é responsabilidade de quem chama (só mostra se ok). */
+    send(name, team, text) {
+      const clean = String(text || "").replace(/[\u0000-\u001f\u007f]/g, "")
+        .trim().slice(0, GLOBAL_CHAT_MAX_TEXT);
+      if (!clean) return { ok: false, reason: "empty" };
+      const now = this._now();
+      this._sentAt = this._sentAt.filter(t => now - t < GLOBAL_CHAT_WINDOW_MS);
+      if (this._sentAt.length >= GLOBAL_CHAT_RATE)
+        return { ok: false, reason: "rate" };
+      const msg = { t: "gchat", id: this.tabId + "-" + randomId(),
+        from: this.tabId, name: cleanName(name, "Jogador"),
+        team: cleanName(team, ""), text: clean, ts: now };
+      if (!this.signaling.publish(GLOBAL_CHAT_TOPIC, msg, false))
+        return { ok: false, reason: "offline" };
+      this._sentAt.push(now);
+      this._seenIds.set(msg.id, now); // o próprio eco do broker não duplica
+      return { ok: true, msg };
+    }
+    _onMessage(topic, payload) {
+      if (topic !== GLOBAL_CHAT_TOPIC || !payload) return;
+      const msg = parseSignalJson(payload);
+      if (!msg || msg.t !== "gchat" || typeof msg.id !== "string" ||
+          !/^[a-z0-9]{6,32}-[a-z0-9]{6,32}$/.test(msg.id) ||
+          typeof msg.from !== "string" ||
+          !/^[a-z0-9]{6,32}$/.test(msg.from) ||
+          msg.from === this.tabId) return;
+      const now = this._now();
+      if (this._seenIds.has(msg.id)) return;
+      this._seenIds.set(msg.id, now);
+      if (this._seenIds.size > 400)
+        for (const [id, t] of this._seenIds)
+          if (now - t > 60000) this._seenIds.delete(id);
+      const text = String(msg.text || "")
+        .replace(/[\u0000-\u001f\u007f]/g, "")
+        .trim().slice(0, GLOBAL_CHAT_MAX_TEXT);
+      if (!text) return;
+      const times = (this._recvAt.get(msg.from) || [])
+        .filter(t => now - t < GLOBAL_CHAT_WINDOW_MS);
+      if (times.length >= GLOBAL_CHAT_RATE) {
+        this._recvAt.set(msg.from, times);
+        return; // remetente acima de 3 msg/s: excedente não aparece
+      }
+      times.push(now);
+      this._recvAt.set(msg.from, times);
+      this.onMessage({ name: cleanName(msg.name, "Jogador"),
+        team: cleanName(msg.team, ""), text });
+    }
+    close() {
+      if (!this.started) return;
+      this.started = false;
+      try { this.signaling.unsubscribe(GLOBAL_CHAT_TOPIC); } catch (e) {}
+      this.signaling.close();
+    }
+  }
+
   const api = {
     encodeSignal, decodeSignal, parseMsg, cleanName, cleanShirt, cleanEmblem,
-    EMBLEM_COUNT, EMBLEM_RANDOM,
+    EMBLEM_COUNT, EMBLEM_RANDOM, EMOTES,
     MQTT_BROKERS, normalizeRoomCode, generateRoomCode, roomTopics,
     mqttConnectPacket, mqttSubscribePacket, mqttPublishPacket, mqttDecode,
     MqttSignaling, MultiBrokerSignaling, RoomHost, RoomClient, RoomBrowser,
     OnlineCounter, ONLINE_WILDCARD, onlineTopic,
+    GlobalChat, GLOBAL_CHAT_TOPIC, GLOBAL_CHAT_MAX_TEXT,
+    GLOBAL_CHAT_RATE, GLOBAL_CHAT_WINDOW_MS,
     ONLINE_HEARTBEAT_MS, ONLINE_EXPIRE_MS,
     ROOM_PRESENCE_WILDCARD, freshPresence, sanitizeRoomInfo,
     STUN_SERVERS, TURN_SERVERS, TURN_URLS, TURN_HOST, hmacSha1Base64, turnCredential,

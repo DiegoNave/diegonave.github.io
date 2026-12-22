@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hooligans — Multiplayer P2P LAN (Last Man Standing)</title>
-<link rel="stylesheet" href="style.css?v=0.8.12">
+<title>Torcidas RTS — Multiplayer P2P LAN (Last Man Standing)</title>
+<link rel="stylesheet" href="style.css?v=0.8.12b">
 <script>
 /* Fallback das imagens geradas, registrado antes de qualquer outro script:
    no alfa só-código (sem data/ gerado) as imagens do menu/HUD não existem;
@@ -27,8 +27,8 @@ document.addEventListener("error", function (e) {
 <body>
 <main>
   <!-- ================= MENU / LOBBY =================
-       Layout do menu original: fundo vermelho com mapa da Europa, título
-       HOOLIGANS STORM OVER EUROPE, botões-pílula à esquerda e painel em
+       Layout do menu original: fundo vermelho com mapa da Europa, logo
+       Torcidas RTS (Diego, 22 dez 2026: nome visível trocado), botões-pílula à esquerda e painel em
        forma de escudo à direita. Funções: Torcida (era I.D.), História
        (era Season), Briga MP (era Riot), Opções (era Options) e Sobre
        (no lugar do Exit, sem sair do jogo). -->
@@ -37,11 +37,11 @@ document.addEventListener("error", function (e) {
     <header class="menuHeader">
       <div class="menuTitleWrap">
         <img class="menuTitleImg" src="data/menu/title.png"
-             alt="HOOLIGANS — Storm over Europe" data-fallback-hide>
-        <p class="menuTitleFallback" hidden>HOOLIGANS <span>STORM OVER EUROPE</span></p>
-        <span class="titleBadges"><span class="titleVersion" title="Versão do HooligansRTS">v0.8.12</span><span class="titleOnline" id="onlineCount" role="status" title="Usuários com a página aberta agora (aproximado)">👥 1</span></span>
+             alt="Torcidas RTS" data-fallback-hide>
+        <p class="menuTitleFallback" hidden><span class="titleWhite">Torcidas</span> RTS</p>
+        <span class="titleBadges"><span class="titleVersion" title="Versão do Torcidas RTS">v0.8.12b</span><span class="titleOnline" id="onlineCount" role="status" title="Usuários com a página aberta agora (aproximado)">👥 1</span></span>
       </div>
-      <h1 class="srOnly">Hooligans: Storm over Europe — Multiplayer P2P LAN</h1>
+      <h1 class="srOnly">Torcidas RTS — Multiplayer P2P LAN</h1>
       <p class="sub">Variante separada do single-player · mapas multiplayer originais ·
          Last Man Standing · cada jogador com seu grupo e a cor da torcida na camisa.</p>
     </header>
@@ -66,7 +66,23 @@ document.addEventListener("error", function (e) {
     </aside>
 
     <div class="menuLayout">
-      <nav class="menuNav" aria-label="Funções do menu">
+      <div class="menuLeft">
+      <!-- Chat geral (Diego, 22 dez 19:23): acima do botão Torcida,
+           na coluna esquerda; todo mundo online, ao vivo, sem
+           histórico, pelo mesmo canal MQTT da presença. -->
+      <section id="globalChat" aria-label="Chat geral">
+        <h2>Chat geral</h2>
+        <div id="globalChatLog" aria-live="polite"></div>
+        <p id="globalChatNotice" class="gchatNotice" role="status" hidden></p>
+        <div class="gchatRow">
+          <input id="globalChatInput" maxlength="140"
+                 placeholder="Mensagem para todo mundo…"
+                 aria-label="Mensagem para todo mundo…">
+          <button type="button" id="globalChatSend">Enviar</button>
+        </div>
+        <p class="gchatHint">Chat geral: todo mundo online, ao vivo, sem histórico.</p>
+      </section>
+      <nav class="menuNav" id="menuNav" aria-label="Funções do menu">
         <button type="button" class="menuBtn" data-menu-panel="torcida" aria-pressed="true">
           <span class="menuBtnLabel">Torcida</span>
           <img class="menuBtnImg menuBtnImgNormal" src="data/menu/button-torcida-normal.png" alt="" data-fallback-hide>
@@ -88,6 +104,7 @@ document.addEventListener("error", function (e) {
           <img class="menuBtnImg menuBtnImgNormal" src="data/menu/button-sobre-normal.png" alt="" data-fallback-hide>
           <img class="menuBtnImg menuBtnImgActive" src="data/menu/button-sobre-active.png" alt="" data-fallback-hide></button>
       </nav>
+      </div>
 
       <div class="shieldWrap">
         <img class="shieldImg" src="data/menu/shield.png" alt="" data-fallback-hide>
@@ -152,10 +169,10 @@ document.addEventListener("error", function (e) {
             <div class="card storyCard">
               <h2>História</h2>
               <p class="hint">Missões single-player na ordem dos arquivos originais.
-                 As 11 fases jogáveis contra a torcida rival da CPU, com os objetivos dos gatilhos originais.</p>
+                 Por enquanto só a missão 1 (tutorial) está ativa; as demais estão bloqueadas.</p>
               <div class="arrowRow">
                 <button type="button" id="storyPrev" class="arrowBtn" aria-label="Missão anterior">◀</button>
-                <div id="storyPick" class="arrowPick"><img id="storyPickImg" alt="" data-fallback-hide><span id="storySelectedLabel">1. Rumo à Holanda</span></div>
+                <div id="storyPick" class="arrowPick"><img id="storyPickImg" alt="" data-fallback-hide><span id="storySelectedLabel">1. Rumo à Holanda — Tutorial (1/11)</span><span id="storySoon" class="storySoon" hidden>Em breve</span></div>
                 <button type="button" id="storyNext" class="arrowBtn" aria-label="Próxima missão">▶</button>
               </div>
               <p id="storyBriefing" class="storyBriefing" role="status"></p>
@@ -409,9 +426,9 @@ document.addEventListener("error", function (e) {
             <div class="card aboutCard">
               <div class="aboutHead">
                 <h2>Sobre</h2>
-                <span class="aboutVersion">versão 0.8.12</span>
+                <span class="aboutVersion">versão 0.8.12b</span>
               </div>
-              <p class="aboutLead">Recriação de fã, por engenharia reversa da cópia
+              <p class="aboutLead"><b>Torcidas RTS</b> — recriação de fã, por engenharia reversa da cópia
                  original de <b>Hooligans: Storm Over Europe</b> (2002) —
                  multiplayer P2P e História, com os arquivos originais.</p>
               <div class="aboutGrid">
@@ -422,7 +439,7 @@ document.addEventListener("error", function (e) {
                         lista de <b>salas abertas</b> (LAN ou Web).</li>
                     <li><b>4 modos</b> — Last Man Standing, Strategic Battle,
                         Hold The Cup e Drink It!</li>
-                    <li><b>História</b> — as 11 fases originais jogáveis.</li>
+                    <li><b>História</b> — missão 1 (tutorial) ativa; demais bloqueadas por enquanto.</li>
                     <li>Pubs, lojas, loja de armas, torre de tijolos, polícia,
                         prisão e inocentes. SFX originais, música só no
                         menu inicial e o canto contínuo por tipo, como no original.</li>
@@ -497,6 +514,7 @@ document.addEventListener("error", function (e) {
         </div>
         <!-- radial só com os desenhos originais, sem texto sobre o mapa;
              aria-label/title mantêm o significado acessível -->
+        <div id="emojiToast" aria-live="polite" hidden></div>
         <div id="holdHint" hidden aria-hidden="true"></div>
         <div id="radialMenu" hidden role="menu" aria-label="Comandos">
           <button type="button" class="radialBtn radialBrick" data-radial="brick"
@@ -649,6 +667,7 @@ document.addEventListener("error", function (e) {
       </section>
       <section class="hudPanel hudRight" aria-label="Mensagens e contadores">
         <div id="chatBox">
+          <div id="emojiBoard" role="group" aria-label="Quadro de emotes"></div>
           <div id="chatLog" aria-live="polite"></div>
           <input id="chatInput" maxlength="200" placeholder="Mensagem… (Enter envia, Esc fecha)" hidden>
         </div>
@@ -678,17 +697,17 @@ document.addEventListener("error", function (e) {
   </section>
 </main>
 
-<script src="data/maps.js?v=0.8.12"></script>
-<script src="data/story.js?v=0.8.12"></script>
-<script src="data/sprites.js?v=0.8.12"></script>
-<script src="data/shirts.js?v=0.8.12"></script>
-<script src="data/emblems.js?v=0.8.12"></script>
-<script src="data/emblems_br.js?v=0.8.12"></script>
-<script src="data/sounds.js?v=0.8.12"></script>
-<script src="sim.js?v=0.8.12"></script>
-<script src="audio.js?v=0.8.12"></script>
-<script src="recolor.js?v=0.8.12"></script>
-<script src="net.js?v=0.8.12"></script>
-<script src="app.js?v=0.8.12"></script>
+<script src="data/maps.js?v=0.8.12b"></script>
+<script src="data/story.js?v=0.8.12b"></script>
+<script src="data/sprites.js?v=0.8.12b"></script>
+<script src="data/shirts.js?v=0.8.12b"></script>
+<script src="data/emblems.js?v=0.8.12b"></script>
+<script src="data/emblems_br.js?v=0.8.12b"></script>
+<script src="data/sounds.js?v=0.8.12b"></script>
+<script src="sim.js?v=0.8.12b"></script>
+<script src="audio.js?v=0.8.12b"></script>
+<script src="recolor.js?v=0.8.12b"></script>
+<script src="net.js?v=0.8.12b"></script>
+<script src="app.js?v=0.8.12b"></script>
 </body>
 </html>
