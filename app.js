@@ -89,6 +89,503 @@ let ready = false;
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
 const GAME_VERSION = "0.8.11";
+/* ---------------- idioma (Diego, 21 dez 2026 22:05-22:06) ----------------
+   Seletor em Opções: português-BR e inglês original completos nos
+   menus, briefings e avisos. Estrutura pronta para somar espanhol e
+   outras línguas: basta acrescentar {code,label} em LANGUAGES e o
+   dicionário correspondente em I18N (chave = texto pt-BR da tela).
+   Primeira abertura: idioma do navegador (navigator.language);
+   escolha no seletor salva em menuOptions.lang e vence o navegador. */
+const LANGUAGES = [
+  { code: "pt-BR", label: "Português (BR)" },
+  { code: "en", label: "English" },
+  // { code: "es", label: "Español" }, // somar aqui + I18N.es
+];
+const I18N = {
+  "pt-BR": {},
+  en: {
+    "Torcida": "Firm", "História": "Story", "Briga MP": "MP Brawl",
+    "Opções": "Options", "Sobre": "About", "Idioma": "Language",
+    "Som": "Sound", "Jogo": "Game", "Controles": "Controls",
+    "O jogo": "The game", "Câmera": "Camera", "Teclas": "Keys",
+    "Esquerdo": "Left click", "Direito": "Right click",
+    "Confirmar": "Confirm", "Fechar": "Close", "Sim": "Yes", "Não": "No",
+    "Parar": "Stop", "Cantar": "Chant", "Correr": "Run",
+    "Selecionar todas": "Select all", "Soltar seleção": "Release selection",
+    "Voltar ao lobby": "Back to lobby", "Estou pronto": "I'm ready",
+    "Começar partida": "Start match", "Adicionar CPU": "Add CPU",
+    "Criar partida": "Create match", "Entrar numa partida": "Join a match",
+    "Jogar sozinho (CPU)": "Play solo (CPU)", "Salas abertas": "Open rooms",
+    "Jogadores na sala": "Players in the room", "Sala": "Room",
+    "Convite": "Invite", "Conectar": "Connect",
+    "Convite manual (reserva)": "Manual invite (fallback)",
+    "Tipo de jogo": "Game type", "Modo de jogo": "Game mode",
+    "Mapa multiplayer original": "Original multiplayer map",
+    "Líderes por jogador": "Leaders per player",
+    "Dinheiro inicial": "Starting money", "Jogadores (slots)": "Players (slots)",
+    "Limite de score": "Score limit", "Limite de tempo": "Time limit",
+    "Sem limite": "No limit", "Polícia neutra": "Neutral police",
+    "Nome do jogador": "Player name", "Nome do time": "Team name",
+    "Jogador · camisa": "Player · shirt", "Torcida · emblema": "Firm · emblem",
+    "Camisa da torcida (24 originais)": "Firm shirt (24 originals)",
+    "Escudo/emblema da torcida (22 originais + 61 brasileiros)":
+      "Firm crest/emblem (22 originals + 61 Brazilian)",
+    "Volume dos SFX": "SFX volume",
+    "Mostrar overlay de colisão ao entrar na partida (tecla C alterna)":
+      "Show collision overlay when entering the match (C toggles)",
+    "Abrir o depurador ao entrar na partida":
+      "Open the debugger when entering the match",
+    "Sala criada — aguardando jogadores": "Room created — waiting for players",
+    "Procurando salas abertas…": "Looking for open rooms…",
+    "Começa quando o anfitrião der o arranque.":
+      "Starts when the host kicks it off.",
+    "Como funciona a lista de salas": "How the room list works",
+    "Dados do jogo ainda não gerados": "Game data not generated yet",
+    "É CACETE": "RUMBLE", "Em reforma": "Under repair",
+    "Clique para abrir": "Click to open", "Caixa: €": "Cash: €",
+    "destrua a van": "destroy the van",
+    "para libertar unidade": "to free the unit",
+    "vitória": "victory", "Vitória!": "Victory!",
+    "Fase vencida!": "Level won!", "Fase perdida": "Level lost",
+    "Fim da partida": "Match over",
+    "OBJETIVOS DA MISSÃO:": "MISSION OBJECTIVES:",
+    "🔊 SFX ligado": "🔊 SFX on", "🔇 SFX desligado": "🔇 SFX off",
+    "🔇 SFX indisponível (dados não gerados)":
+      "🔇 SFX unavailable (data not generated)",
+    "🔫 LOJA DE ARMAS": "🔫 WEAPON SHOP",
+    "Selecione suas unidades com o botão esquerdo.":
+      "Select your units with the left button.",
+    "Voltar ao lobby cancela a partida atual, continuar?":
+      "Going back to the lobby cancels the current match, continue?",
+    "Anterior": "Previous", "Seguinte": "Next",
+    "Camisa anterior": "Previous shirt", "Próxima camisa": "Next shirt",
+    "Emblema anterior": "Previous emblem", "Próximo emblema": "Next emblem",
+    "Categoria anterior": "Previous category",
+    "Próxima categoria": "Next category",
+    "Mapa anterior": "Previous map", "Próximo mapa": "Next map",
+    "Missão anterior": "Previous mission", "Próxima missão": "Next mission",
+    "Funções do menu": "Menu functions", "Rede:": "Network:",
+    "Rede da partida": "Match network", "Modo multiplayer": "Multiplayer mode",
+    "versão 0.8.11": "version 0.8.11",
+    "Variante separada do single-player · mapas multiplayer originais ·":
+      "Separate from the single-player · original multiplayer maps ·",
+    "Last Man Standing · cada jogador com seu grupo e a cor da torcida na camisa.":
+      "Last Man Standing · each player with their own group and firm colour on the shirt.",
+    "Camisa e emblema aparecem nos seus hooligans, na sala,":
+      "Shirt and emblem show on your hooligans, in the room,",
+    "no placar e no pub dominado.": "on the scoreboard and on the captured pub.",
+    "Missões single-player na ordem dos arquivos originais.":
+      "Single-player missions in the order of the original files.",
+    "As 11 fases jogáveis contra a torcida rival da CPU, com os objetivos dos gatilhos originais.":
+      "All 11 levels playable against the CPU rival firm, with the original trigger objectives.",
+    "Cada líder começa com um de cada hardcore (6 unidades).":
+      "Each leader starts with one of each hardcore (6 units).",
+    "Pub dominado rende 300/min e recruta.":
+      "A captured pub earns 300/min and recruits.",
+    "Toque numa sala para entrar.": "Tap a room to join.",
+    "Ao conectar, marque": "Once connected, mark",
+    "Efeitos sonoros originais (vozes, luta, lojas, pubs) e":
+      "Original sound effects (voices, fighting, shops, pubs) and",
+    "música só no menu inicial — partida sem música. Tecla M liga/desliga.":
+      "music only on the main menu — no music in matches. M toggles.",
+    "Atalho do depurador, sem clicar em botões:":
+      "Debugger shortcut, no button clicking:",
+    "dentro da partida abre/fecha": "inside the match opens/closes",
+    "a paleta — funciona mesmo com esta opção desligada.":
+      "the palette — works even with this option off.",
+    "Recriação de fã, por engenharia reversa da cópia":
+      "Fan recreation, reverse-engineered from the original copy of",
+    "original de": "of",
+    "(2002) —": "(2002) —",
+    "multiplayer P2P e História, com os arquivos originais.":
+      "P2P multiplayer and Story, with the original files.",
+    "— 2–4 jogadores nos 7 mapas originais,":
+      "— 2–4 players on the 7 original maps,",
+    "lista de": "list of", "salas abertas": "open rooms",
+    "(LAN ou Web).": "(LAN or Web).",
+    "— Last Man Standing, Strategic Battle,":
+      "— Last Man Standing, Strategic Battle,",
+    "Hold The Cup e Drink It!": "Hold The Cup and Drink It!",
+    "— as 11 fases originais jogáveis.": "— all 11 original levels playable.",
+    "Pubs, lojas, loja de armas, torre de tijolos, polícia,":
+      "Pubs, shops, weapon shop, brick tower, police,",
+    "prisão e inocentes. SFX originais, música só no":
+      "prison and innocents. Original SFX, music only on the",
+    "menu inicial e o canto contínuo por tipo, como no original.":
+      "main menu and the continuous chant per type, as in the original.",
+    "Seleciona; pub próprio/loja de armas abre o popup.":
+      "Selects; your pub/weapon shop opens the popup.",
+    "Mover, atacar, dominar pub, torre; na loja abre o radial.":
+      "Move, attack, capture pub, tower; on a shop it opens the radial.",
+    "No smartphone/vertical:": "On smartphone/portrait:",
+    "toque seleciona": "tap selects", "unidade/prédio,": "unit/building,",
+    "toque no chão move": "tap on the ground moves",
+    "a seleção (toque em inimigo ataca),": "the selection (tap an enemy to attack),",
+    "toque longo abre o radial": "long press opens the radial",
+    "(loja/entulho/canto), arrastar move a câmera. Botões na tela:":
+      "(shop/rubble/chant), drag moves the camera. On-screen buttons:",
+    "(liga/desliga; próximo toque vai correndo),":
+      "(toggles; next tap runs),",
+    "e": "and",
+    "(como clique esquerdo no vazio).": "(like left-clicking empty ground).",
+    "Correr; na loja, assalta direto.": "Run; on a shop, loots straight away.",
+    "Bordas, WASD/setas ou minimapa.": "Screen edges, WASD/arrows or minimap.",
+    "~ todos · 1–3 grupo · X parar · C colisão ·":
+      "~ all · 1–3 group · X stop · C collision ·",
+    "F2 depurador · Espaço HUD · T chat · M SFX.":
+      "F2 debugger · Space HUD · T chat · M SFX.",
+    "Rumo:": "Roadmap:",
+    "0.7 polimento do multiplayer (fechado: partida conectou) ·":
+      "0.7 multiplayer polish (done: match connected) ·",
+    "0.8 aprimoramentos de mecânica": "0.8 mechanics improvements",
+    "(aberto na 0.8.0 com o canto original contínuo) · 0.9 a definir. Limites honestos: a lista de salas usa broker":
+      "(opened in 0.8.0 with the original continuous chant) · 0.9 to be defined. Honest limits: the room list uses a public MQTT broker",
+    "MQTT público só para sinalização; o jogo tenta ligação direta":
+      "only for signaling; the game tries a direct",
+    "P2P e só usa relay público (TURN) se ela não abrir. Sem":
+      "P2P connection and only uses a public relay (TURN) if it won't open. No",
+    "migração de anfitrião; valores sem dado no original são":
+      "host migration; values with no data in the original are",
+    "palpites rotulados no README. Uso local/pessoal: os dados vêm":
+      "guesses labeled in the README. Local/personal use: data comes",
+    "da cópia original.": "from the original copy.",
+    "Jogo original:": "Original game:",
+    "Todos os créditos vão para meneslandia —":
+      "All credits go to meneslandia —",
+    "Gere o convite, envie ao outro jogador.":
+      "Generate the invite, send it to the other player.",
+    "Quando ele devolver a resposta, clique em":
+      "When they send the reply back, click",
+    "Colar resposta": "Paste reply", "📥 Colar resposta": "📥 Paste reply",
+    "📋 Copiar convite": "📋 Copy invite",
+    "Gerar outro convite (novo jogador)": "Generate another invite (new player)",
+    "Ver código do convite (opcional)": "See invite code (optional)",
+    "Ver/colar código de resposta manualmente":
+      "See/paste reply code manually",
+    "Clique em": "Click", "Colar convite": "Paste invite",
+    "📥 Colar convite": "📥 Paste invite",
+    "e gere a": "and generate the", "resposta": "reply",
+    "A resposta é copiada para devolver ao anfitrião.":
+      "The reply is copied to send back to the host.",
+    "Gerar código de resposta": "Generate reply code",
+    "Ver/colar convite manualmente": "See/paste invite manually",
+    "📋 Copiar resposta": "📋 Copy reply",
+    "Ver código de resposta (opcional)": "See reply code (optional)",
+    "📋 Copiar diagnóstico": "📋 Copy diagnostics",
+    "Criar partida anuncia a sala em": "Creating a match announces the room in",
+    "Salas abertas": "Open rooms",
+    "; no outro": "; on the other",
+    "aparelho é só tocar nela. A ligação tenta direto entre os":
+      "device just tap it. The connection tries direct between the",
+    "aparelhos (P2P); se não abrir, cai para o servidor de":
+      "devices (P2P); if it won't open, it falls back to the signaling",
+    "apresentação (reserva), sem servidor nosso e sem conta.":
+      "server (fallback), with no server of ours and no account.",
+    "= mesmo Wi-Fi;": "= same Wi-Fi;", "= redes diferentes.":
+      "= different networks.",
+    "Os dois aparelhos precisam estar na mesma versão (selo ao":
+      "Both devices must be on the same version (badge next to",
+    "lado de STORM OVER EUROPE).": "STORM OVER EUROPE).",
+    "Pronto ✓ (clique para cancelar)": "Ready ✓ (click to cancel)",
+    "Este é o": "This is the", "alfa só-código": "code-only alpha",
+    ": nenhum mapa, sprite, som ou imagem do":
+      ": no map, sprite, sound or image from the",
+    "jogo original vem no pacote. O menu funciona, mas para jogar é preciso":
+      "original game comes in the package. The menu works, but to play you must",
+    "gerar a pasta": "generate the", "a partir da": "folder from",
+    "sua cópia original": "your original copy",
+    "Coloque os arquivos do seu jogo em": "Put your game files in",
+    "Instale Python 3 e ffmpeg, depois as dependências:":
+      "Install Python 3 and ffmpeg, then the dependencies:",
+    "Rode": "Run", "nesta pasta": "in this folder",
+    "(no Windows, se": "(on Windows, if", "abrir a loja, use":
+      "opens the store, use",
+    "Recarregue esta página.": "Reload this page.",
+    "Passo a passo completo no": "Full walkthrough in the",
+    "repositório HooligansRTS": "HooligansRTS repository",
+    "🏃 Correr": "🏃 Run", "✋ Parar": "✋ Stop",
+    "🎤 Cantar": "🎤 Chant", "👥 Selecionar todas": "👥 Select all",
+    "↩ Soltar seleção": "↩ Release selection",
+    "🛠 Depurador": "🛠 Debugger", "🛠 Depurador (F2)": "🛠 Debugger (F2)",
+    "⌂ Início": "⌂ Start", "⛔ Colisões (linha)": "⛔ Collisions (line)",
+    "🟩 Liberar (linha)": "🟩 Free (line)", "🧽 Apagar linhas": "🧽 Erase lines",
+    "Largura da linha": "Line width", "1 célula": "1 cell",
+    "2 células": "2 cells", "3 células": "3 cells",
+    "Camadas:": "Layers:", "🏪 Lojas": "🏪 Shops", "🍺 Bares": "🍺 Pubs",
+    "🧱 Tijolos": "🧱 Bricks", "🔫 Armas": "🔫 Weapons",
+    "↩ Desfazer (Ctrl+Z)": "↩ Undo (Ctrl+Z)",
+    "Limpar linhas do mapa": "Clear map lines",
+    "Edições de colisão deste mapa (JSON)": "Collision edits for this map (JSON)",
+    "⬇ Exportar colisões (arquivo)": "⬇ Export collisions (file)",
+    "⬆ Importar colisões (arquivo)": "⬆ Import collisions (file)",
+    "Aplicar JSON colado": "Apply pasted JSON",
+    "Exportar colisões": "Export collisions",
+    "Importar colisões": "Import collisions",
+    "Armas 🔫": "Weapons 🔫", "Entulho 🧱": "Rubble 🧱",
+    "Toque 📱": "Touch 📱", "Ctrl + direito": "Ctrl + right click",
+    "Ctrl+direito assalta direto": "Ctrl+right-click loots straight away",
+    "Seleciona unidade (clique ou arrastar retângulo). Clique num":
+      "Selects a unit (click or drag a rectangle). Click a",
+    "pub da sua torcida": "pub of your firm",
+    "para abrir o menu dele em": "to open its menu in a",
+    "janela popup no centro": "popup window in the center",
+    "(quem está dentro, entrar/sair, slider e botão Pagar rodada, recrutar/SELECIONAR TODOS; ×, Fechar ou Esc volta ao jogo, sem pausar a partida); pub neutro/inimigo e loja mostram opções no infobox;":
+      "(who is inside, enter/leave, slider and Buy a round button, recruit/SELECT ALL; ×, Close or Esc returns to the game without pausing); neutral/enemy pub and shop show options in the infobox;",
+    "loja de armas 🔫 abre popup central":
+      "weapon shop 🔫 opens a central popup",
+    "igual ao do pub para comprar a arma de cada hooligan.":
+      "like the pub's, to buy each hooligan's weapon.",
+    "Mover · atacar inimigo · dominar pub (ficar na porta) ·":
+      "Move · attack enemy · capture pub (stand at the door) ·",
+    "direito no seu pub manda entrar e desaparecer dentro":
+      "right-clicking your pub sends them in to disappear inside",
+    "(capacidade 12, palpite) ·": "(capacity 12, guess) ·",
+    "clique direito numa loja abre na hora o menu radial":
+      "right-clicking a shop immediately opens the radial menu",
+    "laranja:": "orange:", "jogar tijolo": "throw brick",
+    "(só perto de pilha de tijolos),": "(only near a brick pile),",
+    "assaltar €": "loot €", "(no meio) e": "(in the middle) and",
+    "quebrar sem assaltar": "break without looting",
+    "(punho); clique num botão para executar, clique fora ou Esc cancela.":
+      "(fist); click a button to execute, click outside or Esc to cancel.",
+    ", sem menu. No toque, segure o dedo na loja e toque no botão. Prédios, muros, grades, containers e o rio têm colisão: os bonecos dão a volta (pontes atravessam). Loja/pub com a fachada sobreposta, sem piso plano à frente, é só cenário:":
+      ", no menu. On touch, hold your finger on the shop and tap the button. Buildings, walls, fences, containers and the river have collision: units walk around (bridges cross). A shop/pub with an overlapping facade and no flat ground in front is scenery only:",
+    "sem acesso": "no access", ", não saqueia nem domina.":
+      ", it cannot be looted or captured.",
+    "Direito simples numa": "Plain right-click on an intact",
+    "loja de armas": "weapon shop",
+    "intacta (marcador 🔫): as unidades entram para comprar e desaparecem lá dentro — nunca assaltam sozinhas.":
+      "(🔫 marker): units go in to buy and disappear inside — they never loot on their own.",
+    "Segurar o botão direito": "Holding the right button",
+    "nela abre o radial (tijolo/assaltar €/punho).":
+      "on it opens the radial (brick/loot €/fist).",
+    "Esquerdo na loja abre o popup central":
+      "Left-clicking the shop opens the central popup",
+    "para comprar a arma de cada um (líder pistola, rat faca, raver cassetete, hooligan explosivos, biker corrente, bulch clava — 3 níveis, dano/preço do original; munição €666) e usar":
+      "to buy each one's weapon (leader pistol, rat knife, raver baton, hooligan explosives, biker chain, bulch club — 3 levels, original damage/price; ammo €666) and use",
+    "Sair da loja": "Leave the shop",
+    ". A loja também pode ser": ". The shop can also be",
+    "saqueada": "looted",
+    "(segurar o direito e escolher €, Ctrl+direito ou botão Assaltar no popup), mas tem":
+      "(hold right and pick €, Ctrl+right-click or the Loot button in the popup), but it has",
+    "vida de prédio": "building health",
+    "(Hp original 1.0 com armour 0.9: ~100 golpes de punho, barra de vida sobre ela ao ser atacada) e o":
+      "(original Hp 1.0 with armour 0.9: ~100 fist hits, health bar over it when attacked) and the",
+    "dono de camiseta vermelha defende com espingarda":
+      "red-shirt owner defends it with a shotgun",
+    "ao primeiro dano; derrube o dono e quebre a loja para saquear o caixa maior pelo risco. Saquear dá upgrade grátis a quem entra (dica do manual). Mover/X também faz sair.":
+      "at the first damage; knock the owner down and break the shop to loot the bigger till for the risk. Looting gives a free upgrade to whoever goes in (manual tip). Move/X also makes them leave.",
+    "Direito numa pilha de tijolos/entulho (ou no chão dentro da área dela) mostra":
+      "Right-clicking a brick/rubble pile (or the ground inside its area) shows",
+    "só o botão do tijolo": "only the brick button",
+    "; clicar nele posiciona a seleção na": "; clicking it positions the selection at the",
+    "torre de tijolos": "brick tower",
+    ": as unidades ficam na área, não se movem sozinhas e arremessam tijolos nos rivais ao alcance. Esc/clique fora cancela; sem seleção o botão aparece esmaecido. Direito fora da área = sair da torre e ir. X também sai da postura. (Small Brawl não tem pilhas no mapa original.)":
+      ": units stay in the area, don't move on their own and throw bricks at rivals in range. Esc/click outside cancels; with no selection the button is dimmed. Right-click outside the area = leave the tower and go. X also leaves the stance. (Small Brawl has no piles in the original map.)",
+    "Correr até o destino/alvo; numa loja, assalta automaticamente.":
+      "Run to the destination/target; on a shop, loots automatically.",
+    "Bordas da tela, WASD/setas ou minimapa do HUD (esquerdo centraliza; direito manda a seleção mover para lá). Retrato do líder no canto superior esquerdo: esquerdo seleciona líder+grupo, direito centraliza nele.":
+      "Screen edges, WASD/arrows or the HUD minimap (left centers; right orders the selection to move there). Leader portrait at the top left: left selects leader+group, right centers on him.",
+    "Barra inferior original: dinheiro e minimapa à esquerda, retratos da seleção e contexto (pub/loja/armas) no centro, mensagens/chat e FRAGS/#UNITS à direita.":
+      "Original bottom bar: money and minimap on the left, selection portraits and context (pub/shop/weapons) in the center, messages/chat and FRAGS/#UNITS on the right.",
+    "Espaço": "Space", "recolhe/mostra a barra.": "collapses/shows the bar.",
+    "~ seleciona todos (inclui quem está dentro da loja) · 1–3 grupo do líder · X parar/sair da loja/sair da torre · C mostrar/esconder colisão (vermelho = bloqueado; rosa = loja/pub sem acesso) ·":
+      "~ selects all (including whoever is inside the shop) · 1–3 leader group · X stop/leave shop/leave tower · C show/hide collision (red = blocked; pink = shop/pub with no access) ·",
+    "botão 🛠 Depurador no HUD, F2 ou Ctrl+Shift+D":
+      "🛠 Debugger button on the HUD, F2 or Ctrl+Shift+D",
+    "(desenhar colisões com uma linha enquanto joga: a linha define onde ficam os quadrados vermelhos; só o anfitrião edita) · Espaço recolhe o HUD · T chat · M SFX ligado/desligado.":
+      "(draw collisions with a line while playing: the line defines where the red squares go; only the host edits) · Space collapses the HUD · T chat · M SFX on/off.",
+    "Colisões: clique esquerdo marca os pontos da linha —":
+      "Collisions: left click marks the line points —",
+    "os": "the", "quadrados vermelhos": "red squares",
+    "são as células 20×10 por onde ela":
+      "are the 20×10 cells it passes through.",
+    "passa. Enter ou clique duplo termina, Esc cancela, direito tira":
+      "Enter or double click finishes, Esc cancels, right click removes",
+    "o último ponto. Liberar apaga quadrados vermelhos (inclusive da":
+      "the last point. Free erases red squares (including from the",
+    "máscara original). Apagar linhas: clique numa linha para apagar":
+      "original mask). Erase lines: click a line to erase",
+    "ela inteira.": "it entirely.",
+    "baixa": "downloads",
+    "— envie esse": "— send that",
+    "arquivo no chat para a edição entrar na versão seguinte.":
+      "file in the chat so the edit lands in the next version.",
+    "lê o arquivo e aplica na hora para":
+      "reads the file and applies it right away to",
+    "conferir (arquivo de outro mapa é recusado). As edições":
+      "check (a file for another map is refused). The edits",
+    "não ficam salvas ao recarregar a página":
+      "are not saved when reloading the page",
+    ": só valem nesta": ": they only count in this",
+    "sessão ou importando o arquivo de novo. Em partida em rede só":
+      "session or by importing the file again. In a network match only",
+    "o anfitrião edita/importa e transmite para todos.":
+      "the host edits/imports and broadcasts to everyone.",
+    // avisos dinâmicos frequentes (frases)
+    "fases jogáveis contra a CPU rival.": "levels playable against the rival CPU.",
+    "Dados não gerados.": "Data not generated.",
+    "Dados do jogo ainda não gerados — rode o build com a sua cópia original para liberar as 11 fases.":
+      "Game data not generated yet — run the build with your original copy to unlock the 11 levels.",
+    "Jogar a fase escolhida contra a torcida rival da CPU":
+      "Play the chosen level against the CPU rival firm",
+    "Gere os dados do jogo (build) para liberar a História":
+      "Generate the game data (build) to unlock the Story",
+    "Mapas indisponíveis (dados não gerados)":
+      "Maps unavailable (data not generated)",
+    "lojas": "shops", "prédios/casas": "buildings/houses",
+    "armas": "weapons", "pilhas": "piles",
+    "Sem limite": "No limit", "de taça": "of cup", "em cerveja": "in beer",
+    "Volume dos SFX:": "SFX volume:", "(salvo).": "(saved).",
+    "Overlay de colisão vai aparecer ao entrar na partida (C esconde).":
+      "Collision overlay will show when entering the match (C hides).",
+    "Overlay de colisão desligado ao entrar (C mostra).":
+      "Collision overlay off when entering (C shows).",
+    "Depurador vai abrir ao entrar na partida (F2 ou Ctrl+Shift+D fecha).":
+      "Debugger will open when entering the match (F2 or Ctrl+Shift+D closes).",
+    "Depurador fechado ao entrar (F2 ou Ctrl+Shift+D abre, sem clicar em botões).":
+      "Debugger closed when entering (F2 or Ctrl+Shift+D opens, no button clicking).",
+    "Torcida na área-objetivo:": "Firm in the objective area:",
+    "trem em": "train in", "Prédios quebrados:": "Buildings broken:",
+    "Pubs dominados:": "Pubs captured:", "tempo": "time",
+    "Objetivo cumprido em": "Objective completed in",
+    "A torcida rival levou a fase em": "The rival firm took the level in",
+    "Todos os hooligans foram presos — ninguém livre para":
+      "All hooligans were arrested — nobody free to",
+    "quebrar a van e resgatar. Game over em":
+      "break the van and rescue them. Game over in",
+    "Todos os seus hooligans foram presos — ninguém livre para":
+      "All your hooligans were arrested — nobody free to",
+    "resgatar. Game over!": "rescue them. Game over!",
+    "venceu": "won", "Ninguém restou de pé.": "Nobody left standing.",
+    "Selecione unidades primeiro": "Select units first",
+    "para quebrar a van": "to break the van",
+    "pegue a pedra": "pick up the brick",
+    "🔫 dono": "🔫 owner", "🏆 a taça": "🏆 the cup",
+    "pub": "pub", "armas": "weapons",
+  },
+};
+function normalizeLang(v) {
+  const s = String(v || "").toLowerCase();
+  const hit = LANGUAGES.find(l => l.code.toLowerCase() === s) ||
+    LANGUAGES.find(l => s.startsWith(l.code.toLowerCase().split("-")[0]));
+  return hit ? hit.code : null;
+}
+function browserLang() {
+  const nav = typeof navigator !== "undefined" ? navigator : null;
+  const langs = (nav && (nav.languages && nav.languages.length
+    ? nav.languages : [nav.language])) || [];
+  for (const l of langs) { const n = normalizeLang(l); if (n) return n; }
+  return langs.length ? "en" : "pt-BR";
+}
+let currentLang = browserLang();
+const I18N_PHRASES = Object.entries(I18N.en)
+  .sort((a, b) => b[0].length - a[0].length);
+function trText(s) {
+  if (typeof s !== "string" || currentLang === "pt-BR") return s;
+  const dict = I18N[currentLang] || {};
+  const trimmed = s.trim();
+  if (dict[trimmed]) return s.replace(trimmed, dict[trimmed]);
+  let out = s;
+  for (const [pt, en] of I18N_PHRASES) {
+    if (pt.length < 3 || !out.includes(pt)) continue;
+    out = out.split(pt).join(en);
+  }
+  return out;
+}
+const i18nOriginalText = new WeakMap();
+const i18nOriginalAttr = new WeakMap();
+const I18N_SKIP_IDS = new Set(["chatLog", "playerList", "clientPlayers",
+  "profilePlayerPreview", "profileTeamPreview", "inName", "inTeam",
+  "offerCode", "answerCode", "joinOffer", "joinAnswer", "debugJson"]);
+function i18nSkipped(node) {
+  let n = node && node.nodeType === 3 ? node.parentNode : node;
+  while (n) {
+    if (n.id && I18N_SKIP_IDS.has(n.id)) return true;
+    if (n.tagName === "SCRIPT" || n.tagName === "STYLE" ||
+        n.tagName === "TEXTAREA" || n.tagName === "INPUT") return true;
+    n = n.parentNode;
+  }
+  return false;
+}
+function translateDom(root) {
+  if (typeof document === "undefined" || !document.createTreeWalker ||
+      !root) return;
+  const walker = document.createTreeWalker(root, 4 /* SHOW_TEXT */);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    if (i18nSkipped(node)) continue;
+    if (!i18nOriginalText.has(node))
+      i18nOriginalText.set(node, node.nodeValue);
+    const original = i18nOriginalText.get(node);
+    const next = trText(original);
+    if (node.nodeValue !== next) node.nodeValue = next;
+  }
+  const els = root.querySelectorAll
+    ? root.querySelectorAll("[title],[aria-label],[placeholder],[alt]")
+    : [];
+  els.forEach(el => {
+    if (i18nSkipped(el)) return;
+    if (!i18nOriginalAttr.has(el)) i18nOriginalAttr.set(el, {});
+    const saved = i18nOriginalAttr.get(el);
+    for (const attr of ["title", "aria-label", "placeholder", "alt"]) {
+      const value = el.getAttribute && el.getAttribute(attr);
+      if (value === null || value === undefined || value === "") continue;
+      if (!(attr in saved)) saved[attr] = value;
+      const next = trText(saved[attr]);
+      if (value !== next) el.setAttribute(attr, next);
+    }
+  });
+}
+let i18nObserver = null;
+function startI18nObserver() {
+  if (i18nObserver || typeof MutationObserver === "undefined" ||
+      typeof document === "undefined" || !document.body ||
+      !document.body.childNodes) return;
+  let queued = false;
+  i18nObserver = new MutationObserver(() => {
+    if (queued) return; queued = true;
+    setTimeout(() => { queued = false; translateDom(document.body); }, 30);
+  });
+  i18nObserver.observe(document.body,
+    { childList: true, subtree: true, characterData: true });
+}
+function applyLanguage(lang, opts) {
+  const next = normalizeLang(lang) || currentLang;
+  currentLang = next;
+  if (typeof document !== "undefined" && document.documentElement)
+    document.documentElement.lang = next;
+  try {
+    if (typeof menuOptions !== "undefined" && menuOptions) {
+      menuOptions.lang = next;
+      if (!opts || opts.save !== false) saveMenuOptions();
+    }
+  } catch (e) { /* menuOptions ainda não definido no arranque */ }
+  const sel = typeof document !== "undefined" && $("optLanguage");
+  if (sel) {
+    sel.value = next;
+    if (sel.options) {
+      const i = [...sel.options].findIndex(o => o.value === next);
+      if (i >= 0) sel.selectedIndex = i;
+    }
+    if (typeof syncSelectLabel === "function") syncSelectLabel("optLanguage");
+  }
+  if (typeof document !== "undefined") translateDom(document.body);
+  // textos dinâmicos redesenham no idioma novo
+  try { if (typeof renderStory === "function") renderStory(); } catch (e) {}
+  try { if (typeof renderOptions === "function") renderOptions(); } catch (e) {}
+  try { if (typeof renderSfxButtons === "function") renderSfxButtons(); } catch (e) {}
+  try { if (typeof buildMapGrid === "function") buildMapGrid(); } catch (e) {}
+  try { if (typeof renderNetMode === "function") renderNetMode(); } catch (e) {}
+  try { if (typeof updateProfilePreview === "function") updateProfilePreview(); } catch (e) {}
+  try { if (typeof renderHostLobby === "function") renderHostLobby(); } catch (e) {}
+  try { if (typeof renderClientLobby === "function") renderClientLobby(); } catch (e) {}
+  if (typeof document !== "undefined") translateDom(document.body);
+  startI18nObserver();
+  return currentLang;
+}
+
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
 try {
   if (typeof localStorage !== "undefined" && localStorage.removeItem)
@@ -299,7 +796,7 @@ function cycleSelect(id, d) {
   sfx.uiClick();
 }
 const ARROW_SELECTS = ["cfgGameType","cfgLeaders","cfgCash","cfgSlots",
-  "cfgMode","cfgScore","cfgTime","debugWidth"];
+  "cfgMode","cfgScore","cfgTime","debugWidth","optLanguage"];
 if (typeof document !== "undefined" && document.querySelectorAll) {
   document.querySelectorAll("[data-arrow-for]").forEach(btn => {
     btn.onclick = () => cycleSelect(btn.dataset.arrowFor, +btn.dataset.arrowDir || 1);
@@ -402,7 +899,8 @@ $("inTeam").addEventListener("change", syncProfile);
 const PROFILE_STORAGE_KEY = "hooligans_mp_profile_v1";
 const OPTIONS_STORAGE_KEY = "hooligans_mp_options_v1";
 let menuPanel = "torcida";
-let menuOptions = { collision: false, debugger: false, netMode: "lan" };
+let menuOptions = { collision: false, debugger: false, netMode: "lan",
+  lang: currentLang };
 try {
   const savedOptions = typeof localStorage !== "undefined" &&
     JSON.parse(localStorage.getItem(OPTIONS_STORAGE_KEY) || "null");
@@ -410,6 +908,9 @@ try {
     menuOptions.collision = !!savedOptions.collision;
     menuOptions.debugger = !!savedOptions.debugger;
     menuOptions.netMode = NET.normalizeNetMode(savedOptions.netMode);
+    /* idioma: escolha salva vence o navegador (22:06) */
+    const savedLang = normalizeLang(savedOptions.lang);
+    if (savedLang) { menuOptions.lang = savedLang; currentLang = savedLang; }
     /* 0.8.7 (Diego): opção de orientação removida de vez. Preferência
        antiga de layout forçado é apagada ao abrir — ninguém fica
        preso no vertical (bug: no vertical o seletor sumia). */
@@ -556,14 +1057,20 @@ $("btnProfileConfirm").onclick = () => {
    jogável hoje, e fica na página single-player separada — aqui nada
    finge jogar nem inventa link. */
 const STORY_PHASES = [
-  "Going Dutch", "France", "Contained in England", "Urban Violence",
-  "High Land", "Massive Kill", "Italian Blowups",
-  "La Rue de Grande Vitesse", "Costa del Party", "City's Blowback",
-  "Fase 11",
+  "Rumo à Holanda", "Frenesi na França", "Contidos na Inglaterra", "Violência na Cidade",
+  "Flor de Droga", "Fortaleza na Alemanha", "Explosões Italianas",
+  "Sem Gasolina", "Férias, Enfim", "A Vingança da Cidade",
+  "Pegue o Que É Seu",
+];
+const STORY_PHASES_EN = [
+  "Going Dutch", "Frenzy in France", "Contained in England", "City Violence",
+  "Flower Dope", "Stronghold in Germany", "Italian Blowups",
+  "Low on Gas", "Vacation at Last", "The City's Revenge",
+  "Take What Is Yours",
 ];
 let storySelected = 0;
 function renderStory() {
-  const story = STORY.length ? STORY : STORY_PHASES.map((title, i) => ({
+  const story = STORY.length ? STORY : (currentLang === "en" ? STORY_PHASES_EN : STORY_PHASES).map((title, i) => ({
     id: "st" + (i + 1), title, objective: null, teams: null,
   }));
   if (storySelected >= story.length) storySelected = 0;
@@ -575,7 +1082,18 @@ function renderStory() {
     storyImg.hidden = false; storyImg.src = "data/" + prev;
   }
   const obj = chosen.objective;
-  $("storyBriefing").textContent = obj
+  const storyTexts = (typeof SIM !== "undefined" &&
+    (currentLang === "en" && SIM.STORY_TEXT_EN
+      ? SIM.STORY_TEXT_EN : SIM.STORY_TEXT)) || null;
+  const txt = storyTexts ? storyTexts[storySelected + 1] : null;
+  if (txt) $("storySelectedLabel").textContent =
+    (storySelected + 1) + ". " + txt.title + " (" + (storySelected + 1) + "/" + story.length + ")";
+  $("storyBriefing").textContent = txt
+    ? (txt.short ? txt.short + " " : "") +
+      (currentLang === "en" ? "MISSION OBJECTIVES: " : "OBJETIVOS DA MISSÃO: ") +
+      txt.objectives.map(o => "☐ " + o).join(" · ") +
+      " — " + txt.briefing
+    : obj
     ? obj.text + " Fonte: " + obj.source + "."
     : "Dados do jogo ainda não gerados — rode o build com a sua cópia original para liberar as 11 fases.";
   const rumble = $("btnStoryRumble");
@@ -683,6 +1201,15 @@ function renderOptions() {
   $("optVolumeValue").textContent = pct + "%";
   $("optCollision").checked = !!menuOptions.collision;
   $("optDebugger").checked = !!menuOptions.debugger;
+  if ($("optLanguage")) {
+    $("optLanguage").value = currentLang;
+    if ($("optLanguage").options) {
+      const li = [...$("optLanguage").options]
+        .findIndex(o => o.value === currentLang);
+      if (li >= 0) $("optLanguage").selectedIndex = li;
+    }
+    syncSelectLabel("optLanguage");
+  }
 }
 $("optVolume").addEventListener("input", () => {
   unlockAudio();
@@ -705,6 +1232,12 @@ $("optDebugger").addEventListener("change", () => {
   $("optionsStatus").textContent = menuOptions.debugger
     ? "Depurador vai abrir ao entrar na partida (F2 ou Ctrl+Shift+D fecha)."
     : "Depurador fechado ao entrar (F2 ou Ctrl+Shift+D abre, sem clicar em botões).";
+});
+if ($("optLanguage")) $("optLanguage").addEventListener("change", () => {
+  applyLanguage($("optLanguage").value);
+  $("optionsStatus").textContent = currentLang === "en"
+    ? "Language: English (saved)."
+    : "Idioma: Português (BR) (salvo).";
 });
 
 /* ---------------- lobby: mapas e config (anfitrião) ---------------- */
@@ -1809,7 +2342,9 @@ const game = {
   sel: new Set(), selPub: null, selShop: null, selWeapon: null, pubPopup: null,
   weaponPopup: null,
   drag: null, keys: new Set(), mouse: { x: 0, y: 0, in: false },
-  hoverBrick: null, hoverPub: null, hoverWeapon: null, showCollision: false,
+  hoverBrick: null, hoverPub: null, hoverWeapon: null,
+  hoverBuilding: null, touchCash: null, hoverVan: null,
+  touchPub: null, touchVan: null, showCollision: false,
   debugOpen: false, debugTool: "home", debugWidth: 1,
   debugLayers: { shops: true, bars: true, bricks: true, weapons: true },
   debugLines: [], debugWalk: null, debugDraft: null, debugUndo: [],
@@ -1865,7 +2400,9 @@ function enterGame(map, players, debugLines) {
   game.selPub = game.selShop = game.selWeapon = null; game.overShown = false;
   closePubPopup(false); closeWeaponPopup(false);
   game.feed = []; game.markers = []; game.drag = null; game.keys.clear();
-  game.hoverBrick = null; game.hoverPub = null; game.hoverWeapon = null; game.acc = 0;
+  game.hoverBrick = null; game.hoverPub = null; game.hoverWeapon = null;
+  game.hoverBuilding = null; game.touchCash = null;
+  game.hoverVan = null; game.touchPub = null; game.touchVan = null; game.acc = 0;
   game.hudCollapsed = false; game.leadersCollapsed = false;
   game.radial = null; game.pendingRight = null; game.touchHold = null;
   game.hudSig = ""; game.leaderSig = "";
@@ -1895,24 +2432,14 @@ function enterGame(map, players, debugLines) {
   // 0.8.9 (Diego): sem notificações de abertura — tela limpa
   cv.focus();
 }
-function messageLine(text) {
-  const log = $("chatLog");
-  if (!log) return;
-  if (log.lastChild && log.lastChild.textContent === text) return; // sem repetir
-  const div = document.createElement("div");
-  div.textContent = text; // mensagem do jogo/peer: nunca via innerHTML
-  log.appendChild(div);
-  while (log.children.length > 40) log.firstChild.remove();
-  log.scrollTop = log.scrollHeight;
-}
-function feed(text) {
-  // deduplicar: mesma linha repetida só renova o tempo (Diego)
-  const dup = game.feed.find(f => f.text === text);
-  if (dup) { dup.t = performance.now(); return; }
-  game.feed.push({ text, t: performance.now() });
-  if (game.feed.length > 5) game.feed.shift();
-  messageLine(text);
-}
+/* 0.8.11 refeita (Diego, 21 dez 2026 21:25): "remova todas as
+   notificações do lado direito, nós vamos implementar esse sistema
+   de notificações depois". feed() vira no-op: nada de caixa no
+   canvas (direita no horizontal / topo no vertical) nem linha no
+   painel lateral (chatLog). As chamadas feed(...) ficam no código
+   como pontos de aviso para o sistema futuro; chat entre jogadores
+   (chatLine) não é notificação e continua. */
+function feed(text) { void text; }
 /* 1.0.8 print Diego (Fase perdida): os botões touch ficavam por cima
    da tela de fim (z-index 6 contra overlay sem z-index), cobrindo o
    texto e o Voltar ao lobby. Touch só existe jogando, sem overlay de
@@ -1949,7 +2476,10 @@ function clearGameScreen() {
   game.sel.clear(); game.selPub = game.selShop = game.selWeapon = null;
   closePubPopup(false); closeWeaponPopup(false);
   game.drag = null; game.keys.clear(); game.mouse.in = false;
-  game.hoverBrick = null; game.hoverPub = null; game.hoverWeapon = null; game.feed = []; game.markers = [];
+  game.hoverBrick = null; game.hoverPub = null; game.hoverWeapon = null;
+  game.hoverBuilding = null; game.touchCash = null;
+  game.hoverVan = null; game.touchPub = null; game.touchVan = null;
+  game.feed = []; game.markers = [];
   game.radial = null; game.pendingRight = null; game.touchHold = null;
   game.hudSig = ""; game.leaderSig = "";
   game.debugOpen = false; game.debugTool = "home"; game.debugDraft = null;
@@ -2426,7 +2956,7 @@ function sendCommand(cmd) {
 /* HUD dentro do jogo (layout original): líderes no canto superior
    esquerdo, dinheiro+minimapa, infobox com retratos/contexto e
    mensagens/chat + FRAGS/#UNITS. Retratos ifup* originais. */
-const portraitSrc = kind => "data/hud/portrait-" + ({skin:"hool",suit:"owner"}[kind]||kind) + ".png"; // skin sem sprite/retrato original
+const portraitSrc = kind => "data/hud/portrait-" + kind + ".png"; // suit retrato proprio U004/ifup04; skin ifup08 = default do original (sem sprite proprio, provado)
 const led4 = n => String(Math.max(0, Math.min(9999, Number(n) || 0))).padStart(4, "0");
 /* Prédio/casa/loja genérica saqueável (Diego): t="building" entra na mesma
    lista de estado das lojas (snap.shops), na ordem dos props. */
@@ -2739,10 +3269,18 @@ function renderPubPanel(box, snap, idx, visualW) {
     html += '<span class="status">Pub sem acesso (fachada sobreposta) — ' +
       "é só cenário, não dá para dominar nem recrutar.</span>";
   } else if (pub[0] !== myId) {
+    // Diego (21:47): bar roubado e reformado volta neutro e tem que
+    // dar para entrar de novo — o painel do bar neutro/rival oferece
+    // entrar com a seleção (converte ao entrar), sem beco sem saída.
+    const brokenPub = pub[10] === 1;
     html += '<span class="status">' +
-      (owner ? "Pub de outro jogador — fique na porta sem contestação para tomar."
-             : "Pub livre — fique na porta com suas unidades para dominar.") +
-      "</span>";
+      (brokenPub ? "Bar em reforma — quando terminar, dá para entrar de novo."
+        : owner ? "Pub de outro jogador — entre com a seleção para tomar."
+             : "Pub livre — entre com a seleção para dominar.") +
+      '</span><div class="row pubActions">' +
+      '<button data-enter-pub="1"' +
+      (selectedOutside.length && !brokenPub ? "" : " disabled") +
+      ">Entrar com a seleção (" + selectedOutside.length + ")</button></div>";
   } else {
     if (disputed)
       html += '<span class="status">⚠ Rival na porta disputando este pub — ' +
@@ -2779,9 +3317,10 @@ function renderPubPanel(box, snap, idx, visualW) {
           "vão para ele.") + "</p>" +
       '<div class="row recruitGrid">' +
       Object.entries(SIM.TYPES)
-        // chick fora do bar (só no bordel) e polícia/riot fora de
-        // qualquer compra (Diego, 21 dez 2026)
-        .filter(([k]) => k !== "innocent" && k !== "owner" && k !== "riot" && k !== "chick" && k !== "police" && k !== "suit")
+        // chick fora do bar (só no bordel), polícia/riot fora de
+        // qualquer compra e skin fora do jogo por hora (Diego,
+        // 21 dez 2026; skin sem foto/sprite no original)
+        .filter(([k]) => k !== "innocent" && k !== "owner" && k !== "riot" && k !== "chick" && k !== "police" && k !== "suit" && k !== "skin")
         .map(([k, t]) => {
           const n = stock && SIM.PUB_STOCK_KINDS.includes(k)
             ? Number(stock[k]) || 0 : null;
@@ -2800,7 +3339,7 @@ function renderPubPanel(box, snap, idx, visualW) {
      o innerHTML trocava os botões entre o mousedown e o mouseup e o
      clique nunca completava (botões mortos). Com a mesma estrutura,
      só textos/disabled mudam — os botões são os mesmos elementos. */
-  const sig = [idx, pub && pub[0], pub && pub[3], disputed, state,
+  const sig = [idx, pub && pub[0], pub && pub[3], pub && pub[10], pub && pub[11], disputed, state,
     insideMine.map(u => u.id + ":" + Math.round((u.beer || 0) * 100)).join(","),
     selectedOutside.length, supporterBeer, pubMoney,
     stock ? SIM.PUB_STOCK_KINDS.map(k => stock[k]).join(",") : "",
@@ -3318,7 +3857,7 @@ const ACTIONS = {
   rave: ["X", "C"],
 };
 function unitFrame(u) {
-  const A = SPR.anims[u.kind] || (u.kind === "innocent"||u.kind==="skin" ? SPR.anims.supporter : u.kind==="suit" ? (SPR.anims.suit||SPR.anims.owner) : null);
+  const A = SPR.anims[u.kind] || (u.kind === "innocent" ? SPR.anims.supporter : null); // suit U004 original; skin U000 (original sem sprite proprio)
   if (!A) return null;
   let acts = ACTIONS[u.state] || ["S"];
   if (u.state === "walk" && u.run) acts = ["R", "W"];
@@ -3392,34 +3931,51 @@ function drawTeamBadge(ownerId, sx, sy, text) {
   }
 }
 
-/* Texto flutuante sobre o bar capturado: no pub da sua torcida convida
-   a clicar para abrir o popup do menu; no pub rival mostra o nome da
-   torcida dona. Só desenho no canvas — não bloqueia clique nenhum e
-   não cobre o emblema na porta. Nome vindo de peer é texto não
-   confiável: fillText é seguro e o tamanho exibido é limitado. */
+/* Rótulo do bar capturado junto ao cursor/dedo: no pub da sua
+   torcida convida a clicar para abrir o popup do menu; no pub
+   rival mostra o nome da torcida dona. Só desenho no canvas — não
+   bloqueia clique nenhum. Nome vindo de peer é texto não
+   confiável: fillText é seguro e o tamanho exibido é limitado.
+   0.8.11 refeita (Diego 21:28, prints do bar): "nos bares essa
+   opção de 'clique para abrir' deve aparecer no lugar do mouse
+   quando estiver passando sobre o botão, remova a seta e esse
+   texto em cima" — rótulo no mesmo lugar do caixa (junto ao
+   cursor, empilhado logo acima dele para os dois caberem), sem
+   seta longa e sem texto sobre o prédio. No celular, junto ao
+   dedo do toque longo, acima do rótulo do caixa. */
 function drawPubFloatLabel(idx, p, pub, now) {
   const ownerId = pub && pub[0];
-  if (!ownerId || pub[3] === 0) return; // neutro ou sem acesso: sem texto
+  const brokenPub = pub && pub[10] === 1;
+  if ((!ownerId && !brokenPub) || pub[3] === 0) return; // neutro intacto ou sem acesso: sem texto
   if (game.pubPopup === idx) return; // menu já aberto neste pub
-  if (game.hoverPub !== idx) return; // só no hover do mouse sobre o bar
+  // só no hover do mouse (PC) ou no toque longo (celular, ~2,5 s)
+  const touchOn = game.touchPub && game.touchPub.idx === idx &&
+    now < game.touchPub.until;
+  const hoverOn = game.hoverPub === idx && game.mouse.in && !game.radial;
+  if (!hoverOn && !touchOn) return;
   if (game.debugOpen || game.showCollision) return; // não poluir a edição
   const mine = ownerId === myId;
-  let text = "Clique para abrir";
-  if (!mine) {
+  let text = trText(brokenPub ? "Em reforma" : "Clique para abrir");
+  if (!mine && !brokenPub) {
     const owner = game.players.find(x => x.id === ownerId);
     text = String((owner && owner.team) || "").trim().slice(0, 18);
     if (!text) return;
   }
-  const cam = game.cam;
-  const cx = (p.bb[0] + p.bb[2]) / 2 - cam.x;
-  if (cx < -90 || cx > W + 90) return; // fora da tela
-  const bob = Math.sin(now / 450 + idx * 1.7) * 3; // flutuação suave
-  const cy = Math.max(16, p.bb[1] - cam.y - 14 + bob);
-  if (cy > H + 20) return;
+  // junto ao cursor/dedo, como o caixa: caixa fica em
+  // (mouse.x+16, mouse.y-16) / (dedo.x, dedo.y-46); este rótulo
+  // vai 24 px acima para não cobrir o valor
+  let sx, sy;
+  if (touchOn && Number.isFinite(game.touchPub.sx)) {
+    sx = game.touchPub.sx; sy = game.touchPub.sy - 70; // acima do dedo+caixa
+  } else {
+    sx = game.mouse.x + 16; sy = game.mouse.y - 40;
+  }
   ctx.save();
   ctx.font = "bold 13px sans-serif";
   ctx.textAlign = "center";
   const w = ctx.measureText(text).width + 18, h = 21;
+  const cx = clamp(sx, w / 2 + 2, Math.max(w / 2 + 2, W - w / 2 - 2));
+  const cy = clamp(sy, h / 2 + 2, Math.max(h / 2 + 2, H - h / 2 - 2));
   ctx.fillStyle = "rgba(10,10,12,.74)";
   ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
   const shirt = shirtOf(ownerId);
@@ -3429,36 +3985,167 @@ function drawPubFloatLabel(idx, p, pub, now) {
   ctx.strokeRect(cx - w / 2, cy - h / 2, w, h);
   ctx.fillStyle = mine ? "#ffd76a" : "#fff";
   ctx.fillText(text, cx, cy + 4.5);
-  if (mine) {
-    /* 0.8.5 (Diego: "a seta do bar está errado"): a ponta ia só até
-       46 px do centro e 26 px abaixo do rótulo — apontava para o
-       telhado/fachada, não para a entrada. Agora a seta vai do
-       rótulo até a PORTA do bar (p.door), com a cabeça orientada
-       na direção da porta. */
-    const doorX = p.door ? p.door[0] - cam.x : cx;
-    const doorY = p.door ? p.door[1] - cam.y : cy + 60;
-    const bounce = Math.abs(Math.sin(now / 280 + idx * 1.7)) * 5;
-    const tipX = doorX, tipY = doorY - 14 + bounce;
-    const topY = cy + h / 2 + 3;
-    const ang = Math.atan2(tipY - topY, tipX - cx);
-    const hx = tipX - Math.cos(ang) * 12, hy = tipY - Math.sin(ang) * 12;
-    ctx.strokeStyle = "#ffb25e"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(hx, hy); ctx.stroke();
-    ctx.fillStyle = "#ffb25e";
-    ctx.beginPath();
-    ctx.moveTo(tipX, tipY);
-    ctx.lineTo(hx - Math.sin(ang) * 7, hy + Math.cos(ang) * 7);
-    ctx.lineTo(hx + Math.sin(ang) * 7, hy - Math.cos(ang) * 7);
-    ctx.closePath(); ctx.fill();
-  }
   ctx.restore();
+}
+
+/* 0.8.11 refeita (Diego, 21 dez 2026 22:02, prints do bar Koude
+   Hartjes + lojas): os retângulos verde/amarelos dos estabelecimentos
+   são quadrados e ultrapassam a linha ciano da frente diagonal; a
+   calçada em frente às vitrines (magenta no print dele) não é
+   colisão nem área do estabelecimento — é de onde se rouba/quebra.
+   Área clicável/hover/depurador/seleção recortada na diagonal
+   isométrica: base limitada à aresta frontal (mesma aresta do
+   polígono de colisão ciano: dir 1 desce p/ direita, dir 7 sobe;
+   demais dirs, frente reta). Vale p/ todos os estabelecimentos com
+   esse desenho, em todos os mapas. A colisão já era diagonal
+   (map.coll) e a calçada já é andável na máscara KM — o que estava
+   quadrado era a área de clique e os contornos. */
+function buildingFrontEdgeY(p, x) {
+  const [x0, , x1, y1] = p.base;
+  const u = (x - x0) / Math.max(1, x1 - x0);
+  if (p.dir === 1) return y1 - 40 + 40 * u;
+  if (p.dir === 7) return y1 - 40 * u;
+  return y1;
+}
+function buildingAreaContains(p, wx, wy) {
+  return !!p.base && wx >= p.base[0] && wx <= p.base[2] &&
+    wy >= p.base[1] && wy <= buildingFrontEdgeY(p, wx);
+}
+// ponto sobre o desenho (bb) mas na calçada magenta: dentro da faixa
+// da base e abaixo da frente diagonal — não é o estabelecimento
+function onSidewalkInFront(p, wx, wy) {
+  return !!p.base && (p.dir === 1 || p.dir === 7) &&
+    wx >= p.base[0] && wx <= p.base[2] && wy > buildingFrontEdgeY(p, wx);
+}
+function buildingAreaPolygon(p) {
+  const [x0, y0, x1] = p.base;
+  return [[x0, y0], [x1, y0],
+    [x1, buildingFrontEdgeY(p, x1)], [x0, buildingFrontEdgeY(p, x0)]];
+}
+function strokeBuildingArea(p, cam) {
+  const poly = buildingAreaPolygon(p);
+  ctx.beginPath();
+  poly.forEach(([px, py], i) => i
+    ? ctx.lineTo(px - cam.x, py - cam.y)
+    : ctx.moveTo(px - cam.x, py - cam.y));
+  ctx.closePath(); ctx.stroke();
+  return poly;
+}
+/* 0.8.11 refeita (Diego, 21 dez 2026 21:17): "Mostra o valor do
+   caixa ao passar o mouse" — caixa atual do prédio (loja/casa/
+   prédio, pub e loja de armas) só no hover do mouse (PC) e no
+   toque longo (celular), sem poluir a tela. Prédio sem acesso é
+   cenário e não mostra. Valor lido do snapshot a cada frame, então
+   atualiza enquanto o mouse/toque fica sobre o prédio. */
+function buildingCashAt(wx, wy) {
+  if (!game.map) return null;
+  let pubIdx = -1, shopIdx = -1, weaponIdx = -1, found = null;
+  for (const p of game.map.props) {
+    let type = null, idx = -1;
+    if (p.t === "pub") { type = "pub"; idx = ++pubIdx; }
+    else if (isShopProp(p)) { type = "shop"; idx = ++shopIdx; }
+    else if (p.t === "weapon") { type = "weapon"; idx = ++weaponIdx; }
+    if (!type || p.access === false) continue;
+    // Diego 22:04: euro só nas áreas amarelas (térreo/vitrine
+    // recortado na diagonal), não no prédio inteiro acima
+    const hit = buildingAreaContains(p, wx, wy) ||
+      (p.door && Math.hypot(p.door[0] - wx, (p.door[1] - wy) * 2) <= 34);
+    if (!hit) continue;
+    // sobreposição: vale o prédio da frente (maior ay, desenhado por cima)
+    if (!found || (p.ay || 0) >= (found.prop.ay || 0))
+      found = { type, idx, prop: p };
+  }
+  return found;
+}
+function buildingCashValue(hit, snap) {
+  if (!hit || !snap) return null;
+  const entry = hit.type === "pub" ? (snap.pubs || [])[hit.idx]
+    : hit.type === "weapon" ? (snap.weaponShops || [])[hit.idx]
+    : (snap.shops || [])[hit.idx];
+  if (!entry) return null;
+  // snapshot: pub money=[4]; loja money=[10] (loot=[2]); armas
+  // money=[12] (loot=[5]) — money é o caixa dinâmico atual
+  const raw = hit.type === "pub" ? entry[4]
+    : hit.type === "weapon" ? (entry[12] !== undefined ? entry[12] : entry[5])
+    : (entry[10] !== undefined ? entry[10] : entry[2]);
+  const value = Number(raw);
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : null;
+}
+/* 0.8.11 refeita (Diego, 21 dez 2026 21:58): "você pode colocar
+   essa informação de 'em reforma' também para as lojas?" — mesmo
+   padrão do bar: loja/prédio saqueável e loja de armas quebrados/
+   em reparo mostram "Em reforma" junto ao cursor/dedo, empilhado
+   acima do caixa. O bar já mostra pelo drawPubFloatLabel, então
+   aqui pub fica fora para não duplicar. Snapshot: loja broken=[1],
+   armas broken=[4]. */
+function buildingBroken(hit, snap) {
+  if (!hit || !snap || hit.type === "pub") return false;
+  const entry = hit.type === "weapon"
+    ? (snap.weaponShops || [])[hit.idx]
+    : (snap.shops || [])[hit.idx];
+  if (!entry) return false;
+  return (hit.type === "weapon" ? entry[4] : entry[1]) === 1;
+}
+function drawBuildingCashLabel(now) {
+  if (!game.on || game.debugOpen || game.showCollision) return;
+  let hit = null, sx = 0, sy = 0;
+  if (game.touchCash && now < game.touchCash.until) {
+    hit = game.touchCash; sx = hit.sx; sy = hit.sy - 46; // acima do dedo
+  } else if (game.hoverBuilding && game.mouse.in && !game.radial) {
+    hit = game.hoverBuilding; sx = game.mouse.x + 16; sy = game.mouse.y - 16;
+  }
+  if (!hit) return;
+  const value = buildingCashValue(hit, game.snap);
+  if (value === null) return;
+  const text = trText("Caixa: €") + value;
+  ctx.save();
+  ctx.font = "bold 13px sans-serif";
+  ctx.textAlign = "center";
+  const w = ctx.measureText(text).width + 18, h = 22;
+  const cx = clamp(sx, w / 2 + 2, Math.max(w / 2 + 2, W - w / 2 - 2));
+  const cy = clamp(sy, h / 2 + 2, Math.max(h / 2 + 2, H - h / 2 - 2));
+  ctx.fillStyle = "rgba(10,10,12,.78)";
+  ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+  ctx.strokeStyle = "#ffd76a"; ctx.lineWidth = 1.5;
+  ctx.strokeRect(cx - w / 2, cy - h / 2, w, h);
+  ctx.fillStyle = "#ffd76a";
+  ctx.fillText(text, cx, cy + 4.5);
+  ctx.restore();
+  if (buildingBroken(hit, game.snap)) {
+    const rtext = trText("Em reforma");
+    ctx.save();
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    const rw = ctx.measureText(rtext).width + 18, rh = 21;
+    const rcx = clamp(sx, rw / 2 + 2, Math.max(rw / 2 + 2, W - rw / 2 - 2));
+    const rcy = clamp(sy - 24, rh / 2 + 2,
+                      Math.max(rh / 2 + 2, H - rh / 2 - 2));
+    ctx.fillStyle = "rgba(10,10,12,.74)";
+    ctx.fillRect(rcx - rw / 2, rcy - rh / 2, rw, rh);
+    ctx.strokeStyle = "#e4e6ea"; ctx.lineWidth = 1.5;
+    ctx.strokeRect(rcx - rw / 2, rcy - rh / 2, rw, rh);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(rtext, rcx, rcy + 4.5);
+    ctx.restore();
+  }
 }
 
 /* 0.8.9 (Diego): unidade do JOGADOR presa -> van mostra
    "destrua a van / para libertar unidade" (duas linhas). Sem
-   unidade dele dentro, van sem rótulo (tela limpa). */
+   unidade dele dentro, van sem rótulo (tela limpa).
+   0.8.11 refeita (Diego 21:23): mesmo padrão do caixa — o aviso
+   só aparece no hover do mouse (PC) ou no toque longo (celular,
+   ~2,5 s); sem hover/toque a tela fica limpa. O sprite inteiro
+   continua clicável como botão. */
 function myPrisonerInVan(vanIdx) {
   return viewUnits().some(u => u.owner === myId && u.insideVan === vanIdx);
+}
+function vanRescueLabelVisible(vanIdx, now) {
+  if (game.debugOpen || game.showCollision) return false;
+  if (!myPrisonerInVan(vanIdx)) return false;
+  if (game.hoverVan === vanIdx && game.mouse.in && !game.radial) return true;
+  return !!(game.touchVan && game.touchVan.idx === vanIdx &&
+            now < game.touchVan.until);
 }
 /* 0.8.9 refeita (Diego, 21 dez 2026 19:41, print das duas vans):
    "o botão da van pode ser maior? faça com que o sprite inteiro
@@ -3515,7 +4202,7 @@ function vanAtPoint(wx, wy) {
   return best;
 }
 function drawVanRescueLabel(cx, topY) {
-  const lines = ["destrua a van", "para libertar unidade"];
+  const lines = [trText("destrua a van"), trText("para libertar unidade")];
   ctx.save();
   ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center";
   const w = VAN_LABEL_W, h = VAN_LABEL_H, cy = topY - h / 2;
@@ -3545,7 +4232,7 @@ function drawVictoryArrow(now) {
   const cy = Math.max(16, tipY0 - 74 + bob);
   ctx.save();
   ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
-  const text = "vitória";
+  const text = trText("vitória");
   const w = ctx.measureText(text).width + 18, h = 21;
   ctx.fillStyle = "rgba(10,10,12,.74)";
   ctx.fillRect(tipX - w / 2, cy - h / 2, w, h);
@@ -3626,14 +4313,6 @@ function underBridgeDeck(map, x, y) {
   if (poly && pointInPolygon(x, y, poly)) return true;
   const zones = map && TRANSPARENT_ZONE_POLYGONS[map.id];
   return !!zones && zones.some(z => pointInPolygon(x, y, z));
-}
-/* Posição da caixa de notificações (feed): vertical no topo centrada
-   (0.8.1, sem cobrir os botões touch de baixo); horizontal à direita
-   no meio da tela, como antes. */
-function feedBoxPosition(boxW, boxH) {
-  if (isVerticalLayout())
-    return { boxX: Math.max(8, (W - boxW) / 2), boxY: 8 };
-  return { boxX: W - boxW - 8, boxY: Math.max(8, H / 2 - boxH / 2) };
 }
 function draw() {
   const map = game.map;
@@ -3801,6 +4480,10 @@ function draw() {
         layers = [p.S[st]].concat(p.L.slice(1));
       }
       let ox = 0, oy = 0, dynLabel = null;
+      if (snap && snap.traffic && snap.traffic.length) {
+        const tc = snap.traffic.find(c => c[0] === p.id);
+        if (tc) { if (tc[3]) continue; ox = tc[1] - p.ax; oy = tc[2] - p.ay; }
+      }
       if ((p.t === "car" || p.t === "push" || p.t === "bus" || p.t === "van") && snap) {
         const list = p.t === "car" ? snap.cars : p.t === "push" ? snap.pushes
           : p.t === "van" ? (snap.vans || []).filter(v => v[6] !== null && v[6] !== undefined)
@@ -3825,7 +4508,7 @@ function draw() {
           if (p.t === "bus" || p.t === "van") {
             const vi = (snap.vans || []).findIndex(q => q[6] === p.id);
             const v = vi >= 0 ? snap.vans[vi] : null;
-            if (v && !v[4] && myPrisonerInVan(vi)) dynLabel = "vanRescue";
+            if (v && !v[4] && vanRescueLabelVisible(vi, performance.now())) dynLabel = "vanRescue";
           }
           // van quebrada: sprite destruído original V020T (Diego)
           const brokenVan = p.t === "van" ? d[4]
@@ -3849,12 +4532,13 @@ function draw() {
         const pub = snap.pubs[it.pub];
         if (pub) pubLabels.push({ idx: it.pub, p, pub });
         const dx = p.door[0] - cam.x, dy = p.door[1] - cam.y;
-        // emblema em cima do prédio, na fachada superior (Diego)
+        // emblema flutuando um pouco acima da região do bar
+        // (Diego 22:04: "você deixa um pouco acima da região do bar")
         const ex = (p.bb[0] + p.bb[2]) / 2 - cam.x;
         const ey = p.bb[1] - cam.y + Math.min(64, (p.bb[3] - p.bb[1]) * 0.32);
-        if (pub[0]) drawPubEmblem(pub[0], ex, ey + 34, undefined, performance.now(), it.pub);
+        if (pub[0]) drawPubEmblem(pub[0], ex, ey + 14, undefined, performance.now(), it.pub);
         else if (pub[2] > 0 && pub[1])
-          drawPubEmblem(pub[1], ex, ey + 34, 0.35 + 0.65 * Math.min(1, pub[2]), performance.now(), it.pub);
+          drawPubEmblem(pub[1], ex, ey + 14, 0.35 + 0.65 * Math.min(1, pub[2]), performance.now(), it.pub);
         if (pub[2] > 0 && pub[1]) {
           ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(dx - 18, dy - 42, 36, 6);
           ctx.fillStyle = SHIRTS[shirtOf(pub[1])].primary;
@@ -3885,8 +4569,7 @@ function draw() {
       }
       if (it.shop >= 0 && game.selShop === it.shop) {
         ctx.strokeStyle = "#ffd76a"; ctx.lineWidth = 1.5;
-        ctx.strokeRect(p.base[0] - cam.x, p.base[1] - cam.y,
-          p.base[2] - p.base[0], p.base[3] - p.base[1]);
+        strokeBuildingArea(p, cam);
       }
       if (it.weapon >= 0 && p.access !== false) {
         const dx = p.door[0] - cam.x, dy = p.door[1] - cam.y;
@@ -3929,8 +4612,7 @@ function draw() {
         }
         if (game.selWeapon === it.weapon && p.base) {
           ctx.strokeStyle = "#ff9f43"; ctx.lineWidth = 1.5;
-          ctx.strokeRect(p.base[0] - cam.x, p.base[1] - cam.y,
-            p.base[2] - p.base[0], p.base[3] - p.base[1]);
+          strokeBuildingArea(p, cam);
         }
       }
     } else {
@@ -3972,7 +4654,7 @@ function draw() {
         ctx.fillStyle = "rgba(0,0,0,.65)";
         ctx.fillRect(sx - 34, sy - 54, 68, 15);
         ctx.fillStyle = "#ff8a8a";
-        ctx.fillText("🔫 dono", sx, sy - 43);
+        ctx.fillText(trText("🔫 dono"), sx, sy - 43);
       }
       if (!u.dead && (u.bricks || 0) > 0) {
         // símbolozinho da pedra na mão sobre a cabeça (Diego): desenho
@@ -4068,7 +4750,7 @@ function draw() {
         ctx.fillText("🏆", gx, gy); }
       ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
       ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(gx - 34, gy + 8, 68, 15);
-      ctx.fillStyle = "#ffd76a"; ctx.fillText("🏆 a taça", gx, gy + 19);
+      ctx.fillStyle = "#ffd76a"; ctx.fillText(trText("🏆 a taça"), gx, gy + 19);
     }
   }
   // van-prisão do spawn da polícia (sem prop no mapa): sprite MEbus
@@ -4087,7 +4769,7 @@ function draw() {
       const vRect = vanSpriteRect(v);
       const vCx = vRect ? (vRect[0] + vRect[2]) / 2 - cam.x : vx;
       const vTop = vRect ? vRect[1] - cam.y : vy - 49;
-      const showRescue = !v[4] && myPrisonerInVan(vi);
+      const showRescue = !v[4] && vanRescueLabelVisible(vi, performance.now());
       if (showRescue) drawVanRescueLabel(vCx, vTop - 4);
       if (!v[4] && v[2] < v[3])
         drawBuildingHpBar(vCx, showRescue ? vTop - 4 - VAN_LABEL_H - 8
@@ -4129,9 +4811,11 @@ function draw() {
       ctx.restore();
     }
   }
-  // texto flutuante sobre os bares capturados (acima de prédios/unidades)
+  // rótulo do bar capturado junto ao cursor/dedo (Diego 21:28)
   const labelNow = performance.now();
   for (const l of pubLabels) drawPubFloatLabel(l.idx, l.p, l.pub, labelNow);
+  // 0.8.11 refeita (Diego): valor do caixa só no hover/toque longo
+  drawBuildingCashLabel(labelNow);
 
   // overlay C / depurador: lojas e bares (camadas) e sem acesso marcado
   if (game.showCollision || game.debugOpen) {
@@ -4151,7 +4835,7 @@ function draw() {
             : p.t === "weapon" ? "rgba(255,159,67,.95)"
             : "rgba(255,215,106,.9)";
           ctx.lineWidth = 1.5;
-          ctx.strokeRect(bx0, by0, bx1 - bx0, by1 - by0);
+          strokeBuildingArea(p, cam);
           ctx.fillStyle = "#fff";
           ctx.fillRect(p.door[0] - cam.x - 2, p.door[1] - cam.y - 2, 4, 4);
           continue;
@@ -4162,10 +4846,12 @@ function draw() {
       const bx1 = p.base[2] - cam.x, by1 = p.base[3] - cam.y;
       if (bx1 < 0 || bx0 > W || by1 < 0 || by0 > H) continue;
       ctx.strokeStyle = "#ff2fd6"; ctx.lineWidth = 2;
-      ctx.strokeRect(bx0, by0, bx1 - bx0, by1 - by0);
+      const areaPoly = strokeBuildingArea(p, cam);
       ctx.beginPath();
-      ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by1);
-      ctx.moveTo(bx0, by1); ctx.lineTo(bx1, by0);
+      ctx.moveTo(areaPoly[0][0] - cam.x, areaPoly[0][1] - cam.y);
+      ctx.lineTo(areaPoly[2][0] - cam.x, areaPoly[2][1] - cam.y);
+      ctx.moveTo(areaPoly[3][0] - cam.x, areaPoly[3][1] - cam.y);
+      ctx.lineTo(areaPoly[1][0] - cam.x, areaPoly[1][1] - cam.y);
       ctx.stroke();
       ctx.fillStyle = "rgba(0,0,0,.65)";
       ctx.fillRect((bx0 + bx1) / 2 - 42, by0 - 18, 84, 15);
@@ -4223,32 +4909,8 @@ function draw() {
       Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
   }
   drawVictoryArrow(now); // 0.8.9: seta "vitória" na área-objetivo
-  // feed: horizontal = caixa no lado direito, meio da tela (Diego);
-  // vertical = caixa no TOPO, centrada (0.8.1), longe dos botões touch
-  // que ficam embaixo. Texto quebra em no máximo 340px.
-  ctx.textAlign = "left"; ctx.font = "13px sans-serif";
-  game.feed = game.feed.filter(f => now - f.t < 7000);
-  const feedBoxW = Math.min(340, Math.max(200, W - 24));
-  const feedLines = [];
-  for (const f of game.feed) {
-    let line = "";
-    for (const word of f.text.split(" ")) {
-      const trial = line ? line + " " + word : word;
-      if (ctx.measureText(trial).width > feedBoxW - 16 && line) { feedLines.push(line); line = word; }
-      else line = trial;
-    }
-    if (line) feedLines.push(line);
-  }
-  if (feedLines.length) {
-    const lh = 17, boxH = feedLines.length * lh + 12;
-    const { boxX, boxY } = feedBoxPosition(feedBoxW, boxH);
-    ctx.fillStyle = "rgba(0,0,0,.55)";
-    ctx.fillRect(boxX, boxY, feedBoxW, boxH);
-    ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1;
-    ctx.strokeRect(boxX + .5, boxY + .5, feedBoxW - 1, boxH - 1);
-    ctx.fillStyle = "#e4e6ea";
-    feedLines.forEach((line, i) => ctx.fillText(line, boxX + 8, boxY + 18 + i * lh));
-  }
+  /* 0.8.11 refeita (Diego): sem caixa de notificações na tela —
+     sistema de notificações fica para depois. */
   drawMinimap(units);
 }
 function drawMinimap(units) {
@@ -4352,8 +5014,9 @@ cv.addEventListener("mousemove", e => {
   game.hoverBrick = game.on ? brickAt(p.x + game.cam.x, p.y + game.cam.y) : null;
   game.hoverPub = game.on ? pubHoverAt(p.x + game.cam.x, p.y + game.cam.y) : null;
   game.hoverWeapon = game.on ? weaponHoverAt(p.x + game.cam.x, p.y + game.cam.y) : null;
-  cv.style.cursor = game.on && game.sel.size &&
-    vanAtPoint(p.x + game.cam.x, p.y + game.cam.y) !== null
+  game.hoverBuilding = game.on ? buildingCashAt(p.x + game.cam.x, p.y + game.cam.y) : null;
+  game.hoverVan = game.on ? vanAtPoint(p.x + game.cam.x, p.y + game.cam.y) : null;
+  cv.style.cursor = game.on && game.sel.size && game.hoverVan !== null
     ? "pointer" : "";
   if (game.radial) radialHoverAt(p.x, p.y);
   if (game.drag) {
@@ -4362,10 +5025,11 @@ cv.addEventListener("mousemove", e => {
   }
 });
 cv.addEventListener("mouseleave", () => {
-  game.mouse.in = false; game.hoverBrick = null; game.hoverPub = null; game.hoverWeapon = null; game.hoverWeapon = null;
+  game.mouse.in = false; game.hoverBrick = null; game.hoverPub = null;
+  game.hoverWeapon = null; game.hoverBuilding = null; game.hoverVan = null;
 });
 /* pub sob o mouse: área do gráfico do prédio (bb) ou da porta — é o
-   "botão" sobre o qual o texto flutuante + seta aparecem no hover */
+   "botão" sobre o qual o rótulo junto ao cursor aparece no hover */
 function pubHoverAt(wx, wy) {
   if (!game.map) return null;
   let idx = -1, found = null;
@@ -4373,7 +5037,8 @@ function pubHoverAt(wx, wy) {
     if (p.t !== "pub") continue;
     idx++;
     const bb = p.bb || p.base;
-    if (bb && wx >= bb[0] && wx <= bb[2] && wy >= bb[1] && wy <= bb[3])
+    if (bb && wx >= bb[0] && wx <= bb[2] && wy >= bb[1] && wy <= bb[3] &&
+        !onSidewalkInFront(p, wx, wy))
       found = idx;
     else if (p.door && Math.hypot(p.door[0] - wx, (p.door[1] - wy) * 2) <= 34)
       found = idx;
@@ -4387,7 +5052,8 @@ function weaponHoverAt(wx, wy) {
     if (p.t !== "weapon") continue;
     idx++;
     const bb = p.bb || p.base;
-    if (bb && wx >= bb[0] && wx <= bb[2] && wy >= bb[1] && wy <= bb[3])
+    if (bb && wx >= bb[0] && wx <= bb[2] && wy >= bb[1] && wy <= bb[3] &&
+        !onSidewalkInFront(p, wx, wy))
       found = idx;
     else if (p.door && Math.hypot(p.door[0] - wx, (p.door[1] - wy) * 2) <= 34)
       found = idx;
@@ -4410,8 +5076,7 @@ function pubShopAt(wx, wy) {
   let foundPub = null, foundShop = null, foundWeapon = null;
   let pubAccess = true, shopAccess = true, weaponAccess = true;
   for (const p of game.map.props) {
-    if (!p.base || wx < p.base[0] || wx > p.base[2] ||
-        wy < p.base[1] || wy > p.base[3]) {
+    if (!buildingAreaContains(p, wx, wy)) {
       if (p.t === "pub") pubIdx++;
       if (isShopProp(p)) shopIdx++;
       if (p.t === "weapon") weaponIdx++;
@@ -4470,12 +5135,18 @@ function openShopRadial(shopIdx, unitIds, run, sx, sy, weapon) {
       b.title = brickState.reason;
       b.setAttribute("aria-label", "Jogar tijolo");
     }
+    if (b.dataset.radial === "loot") {
+      b.title = "Assaltar: quebrar, entrar e saquear";
+      b.setAttribute("aria-label", "Assaltar");
+    }
   });
   sfx.uiClick();
   return game.radial;
 }
-/* Radial do pub (segurar): saquear €, quebrar sem saquear e
-   tijolo — mesmos botões da loja (Diego, 20 dez 2026). */
+/* Radial do pub (segurar): "roubar" €, quebrar sem saquear e
+   tijolo — mesmos botões da loja (Diego, 20 dez 2026). Diego
+   (21 dez 21:30): bar só é saqueado pela opção "roubar"; entrar
+   não mexe no caixa e quebrar/tijolo não transfere o caixa. */
 function openPubRadial(pubIdx, unitIds, run, sx, sy) {
   const menu = $("radialMenu");
   const brickState = brickRadialState(pubIdx, unitIds, false);
@@ -4489,6 +5160,10 @@ function openPubRadial(pubIdx, unitIds, run, sx, sy) {
   document.querySelectorAll("[data-radial]").forEach(b => {
     b.classList.remove("hover");
     b.hidden = ["chant", "rave", "breakIn"].includes(b.dataset.radial);
+    if (b.dataset.radial === "loot") {
+      b.title = "Roubar: quebrar, entrar e saquear o bar";
+      b.setAttribute("aria-label", "Roubar");
+    }
     if (b.dataset.radial === "brick") {
       b.disabled = !brickState.enabled;
       b.title = brickState.reason;
@@ -4606,7 +5281,8 @@ function chooseRadial(action) {
   closeShopRadial();
   const cmdT = action === "loot" ? "loot" : action === "breakIn" ? "breakIn"
     : action === "thrash" ? "thrashShop" : "brickShop";
-  if (isPub) sendCommand({ t: cmdT, units, pub: shop, run, viaMenu: true });
+  if (isPub) sendCommand({ t: cmdT, units, pub: shop, run, viaMenu: true,
+                           rob: action === "loot" });
   else sendCommand({ t: cmdT, units, shop, run, weapon: !!weapon });
   if (isPub) { game.selPub = shop; game.selShop = game.selWeapon = null; }
   else if (weapon) { game.selWeapon = shop; game.selPub = game.selShop = null; }
@@ -5056,24 +5732,44 @@ cv.addEventListener("touchstart", e => {
   const wx = p.x + game.cam.x, wy = p.y + game.cam.y;
   const { pub, pubAccess, shop, shopAccess, weapon, weaponAccess } = pubShopAt(wx, wy);
   const brick = brickAt(wx, wy);
-  const onVan = vanAtPoint(wx, wy) !== null;
+  const vanIdx = vanAtPoint(wx, wy);
+  const onVan = vanIdx !== null;
+  const cashHit = buildingCashAt(wx, wy);
+  const pubHover = pubHoverAt(wx, wy);
   const sel = [...game.sel];
   game.touchHold = { x: p.x, y: p.y, lastX: p.x, lastY: p.y,
-                     pub, shop, weapon, brick, timer: null, opened: false,
-                     panned: false };
-  if (!onVan && (brick !== null || sel.length)) {
+                     pub, shop, weapon, brick, cashHit, timer: null,
+                     opened: false, panned: false };
+  if (onVan && myPrisonerInVan(vanIdx)) {
+    // toque longo na van mostra o aviso de resgate (Diego 21:23),
+    // sem atacar ao soltar; toque curto continua atacando a van
     showHoldHint(p.x, p.y);
     game.touchHold.timer = setTimeout(() => {
       if (!game.touchHold || game.touchHold.panned) return;
       game.touchHold.opened = true; hideHoldHint();
+      game.touchVan = { idx: vanIdx, until: performance.now() + 2500 };
+    }, HOLD_MS);
+  } else if (!onVan && (brick !== null || sel.length || cashHit || pubHover !== null)) {
+    showHoldHint(p.x, p.y);
+    game.touchHold.timer = setTimeout(() => {
+      if (!game.touchHold || game.touchHold.panned) return;
+      game.touchHold.opened = true; hideHoldHint();
+      // toque longo em prédio mostra o caixa por ~2,5 s (Diego);
+      // com seleção o radial abre junto, como antes
+      if (cashHit) game.touchCash = Object.assign({}, cashHit,
+        { sx: p.x, sy: p.y, until: performance.now() + 2500 });
+      // toque longo no bar mostra "Clique para abrir" (Diego 21:23)
+      if (pubHover !== null) game.touchPub =
+        { idx: pubHover, sx: p.x, sy: p.y,
+          until: performance.now() + 2500 };
       if (brick !== null) openBrickRadial(brick, sel, game.touchRun, p.x, p.y);
-      else if (weapon !== null && weaponAccess)
+      else if (sel.length && weapon !== null && weaponAccess)
         openShopRadial(weapon, sel, game.touchRun, p.x, p.y, true);
-      else if (pub !== null && pubAccess)
+      else if (sel.length && pub !== null && pubAccess)
         openPubRadial(pub, sel, game.touchRun, p.x, p.y);
-      else if (shop !== null && shopAccess)
+      else if (sel.length && shop !== null && shopAccess)
         openShopRadial(shop, sel, game.touchRun, p.x, p.y, false);
-      else openChantRadial(sel, p.x, p.y);
+      else if (sel.length) openChantRadial(sel, p.x, p.y);
     }, HOLD_MS);
   }
 }, { passive: true });
@@ -5313,6 +6009,7 @@ function applyDataState() {
 
 /* arranque */
 sfx.setMenuMusic(true); // 0.8.1: menu inicial com música (toca após o 1º gesto/decode)
+applyLanguage(currentLang, { save: false }); // navegador ou escolha salva
 applyDataState();
 buildShirtGrid();
 buildEmblemGrid();

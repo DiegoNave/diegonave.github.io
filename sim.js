@@ -35,7 +35,7 @@
     bulch:     { name: "Bulch",     atk: 10,  def: 25, spd: 2.0, hardcore: true,  price: 500, cons: 30, stam: 0.5 },
     supporter: { name: "Supporter", atk: 3,   def: 0,  spd: 2.6, hardcore: false, price: 100, cons: 1, stam: 1.0 },
     suit:      { name: "Suit",      atk: 2.5, def: 0,  spd: 2.0, hardcore: true,  price: 5000, cons: 1, stam: 0.6 }, // tipo 4 (0.8.11)
-    skin:      { name: "Skin",      atk: 7,   def: 0,  spd: 2.6, hardcore: false, price: 100, cons: 20, stam: 0.8 }, // tipo 8; Attack stub no original
+    skin:      { name: "Skin",      atk: 7,   def: 0,  spd: 2.6, hardcore: false, price: 100, cons: 20, stam: 0.8 }, // tipo 8; Attack stub no original; REMOVIDO do jogo por hora (Diego, 21 dez 2026 22:25: sem foto/sprite no original) — tipo mantido só p/ unidade já existente não quebrar
     chick:     { name: "Chick",     atk: 2,   def: 0,  spd: 2.8, hardcore: false, price: 500, cons: 1, stam: 0.6 }, // U011; preço/dano/stamina 0,6 decifrados (0.8.10)
     police:    { name: "Polícia",   atk: 5,   def: 30, spd: 2.6, hardcore: false, price: 800, cons: 30, stam: 1.4 }, // stamina 1,4 decifrada (0.8.10) // NPC: não comprável (Diego, 21 dez 2026; substitui a regra €800 dele)
     // riot squad: atk/def/cons/stamina decifrados (5/35%/33/0,8)
@@ -163,7 +163,7 @@
      estoque) e reposição capa em 10/tipo. Estoque inicial por
      fase é serializado e NÃO fechou: inicial 5/tipo e reposição
      +1/tipo a cada 60 s são PALPITE rotulado (mecanismo é o dado). */
-  const PUB_STOCK_KINDS = ["rat", "raver", "hool", "biker", "bulch", "skin"]; // tipo 8 = skin (0.8.11)
+  const PUB_STOCK_KINDS = ["rat", "raver", "hool", "biker", "bulch"]; // skin (tipo 8) fora por hora (Diego, 21 dez 2026 22:25)
   const PUB_STOCK_START = 5, PUB_STOCK_CAP = 10, PUB_STOCK_RESTOCK_S = 60;
   const BEER_DEFAULT = 50, BEER_STEP = 50, BEER_MAX = 500;
   // Fatores confirmados (slot +0x174 por classe): chick 2,0 e
@@ -1016,6 +1016,25 @@
       get embeddedLines() { return embedded; } };
   }
 
+  /* Caixa inicial variado por setor (Diego 21 dez 2026 21:23-21:24:
+     "as lojas tinham um valor variado no começo e depois ia somando",
+     "separado por setores, umas areas rendiam mais", todos os mapas).
+     Nos arquivos e' 1 seco sem valor de area (pesquisa 4.1) — memoria
+     dele vira regra, faixas/pesos sao CALIBRACAO rotulada. wealth e
+     sector vem do build (setor real do KnowledgeMap). Variacao
+     deterministica por hash mapId+propId (MP concorda). Compras de
+     inocente somam 10-55 integral (confirmado), sem teto. */
+  const CASH_RANGE = { home:[30,90], misc:[50,140], pdept:[50,140],
+    shop:[90,320], pub:[120,380], weapon:[200,600], dope:[180,520],
+    sex:[180,520], hotel:[160,480] };
+  function initialMoney(mapId, prop, kind) {
+    const r = CASH_RANGE[kind] || CASH_RANGE.misc;
+    const w = prop && prop.wealth !== undefined ? prop.wealth : 0.5;
+    let h = 2166136261; const key = String(mapId) + ":" + (prop && prop.id);
+    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const variation = 0.85 + ((h >>> 0) % 1000) / 1000 * 0.30;
+    return Math.max(1, Math.round((r[0] + (r[1] - r[0]) * w) * variation));
+  }
   const newParams = cash => ({ moneySpend: 0, lootHome: 0, lootShop: 0,
     lootPub: 0, lootWeap: 0, lootDope: 0, lootSex: 0, thingTrashed: 0,
     carsTrashed: 0, burgles: 0, scoreOffset: -50 * cash });
@@ -1067,16 +1086,17 @@
       // cenário, não domina/saqueia/recruta (build: access_metrics).
       pubs: map.props.filter(p => p.t === "pub").map((p, i) => ({
         idx: i, propId: p.id, x: p.door[0], y: p.door[1], ax: p.ax, ay: p.ay,
+        sector: p.sector, wealth: p.wealth, money0: initialMoney(map.id, p, "pub"),
         access: p.access !== false,
         owner: null, capBy: null, cap: 0, recruitAt: 0,
         // estoque finito por tipo (inicial palpite, cap 10 confirmado)
         stock: Object.fromEntries(PUB_STOCK_KINDS.map(k => [k, PUB_STOCK_START])),
         stockT: PUB_STOCK_RESTOCK_S,
-        money: 1, supporterBeer: 0, beerAmount: BEER_DEFAULT, state: "intact",
+        money: initialMoney(map.id, p, "pub"), supporterBeer: 0, beerAmount: BEER_DEFAULT, state: "intact",
         // saque/quebra do pub (menu ao segurar, Diego 20 dez 2026):
         // hp 100, armor 0,8 confirmado; caixa = money
         kind: "pub", label: "Pub", hp: SHOP_HP, maxHp: SHOP_HP,
-        armor: 0.8, broken: false, loot: 1, // armor pub 0,8 confirmado (50 golpes) totalLoot: 1,
+        armor: 0.8, broken: false, loot: initialMoney(map.id, p, "pub"), totalLoot: initialMoney(map.id, p, "pub"), // armor pub 0,8 confirmado (50 golpes)
         occupant: null, repairT: 0,
       })),
       // lojas comerciais + prédios genéricos (casa/prédio/dope/
@@ -1090,10 +1110,11 @@
           return {
             idx: i, propId: p.id, x: p.door[0], y: p.door[1],
             ax: p.ax, ay: p.ay, kind, label: bs.label,
+            sector: p.sector, wealth: p.wealth, money0: initialMoney(map.id, p, kind),
             access: p.access !== false,
             isWeapon: false,
             hp: SHOP_HP, maxHp: SHOP_HP, armor: bs.armor,
-            broken: false, loot: 1, money: 1, totalLoot: 1, state: "intact", repairT: 0,
+            broken: false, loot: initialMoney(map.id, p, kind), money: initialMoney(map.id, p, kind), totalLoot: initialMoney(map.id, p, kind), state: "intact", repairT: 0,
             occupant: null, // time com gente dentro saqueando
             ownerUnit: null, ownerAlert: false, service: kind === "dope" || kind === "sex",
           };
@@ -1102,8 +1123,9 @@
       // times podem estar dentro ao mesmo tempo comprando
       weaponShops: map.props.filter(p => p.t === "weapon").map((p, i) => ({
         idx: i, propId: p.id, x: p.door[0], y: p.door[1], ax: p.ax, ay: p.ay,
+        sector: p.sector, wealth: p.wealth, money0: initialMoney(map.id, p, "weapon"),
         access: p.access !== false, isWeapon: true,
-        hp: WEAPON_SHOP_HP, maxHp: WEAPON_SHOP_HP, armor: WEAPON_SHOP_ARMOR, broken: false, loot: 1, money: 1, totalLoot: 1, state: "intact", repairT: 0, occupant: null,
+        hp: WEAPON_SHOP_HP, maxHp: WEAPON_SHOP_HP, armor: WEAPON_SHOP_ARMOR, broken: false, loot: initialMoney(map.id, p, "weapon"), money: initialMoney(map.id, p, "weapon"), totalLoot: initialMoney(map.id, p, "weapon"), state: "intact", repairT: 0, occupant: null,
         ownerUnit: null, ownerAlert: false, upgraded: new Set(),
       })),
     };
@@ -1237,6 +1259,42 @@
         u.inn = { phase: "walk", t: st.rng() * 4, tx: null, ty: null, shop: null };
       }
     }
+    // MasterMind Patrol por setor (fases 1-3, tabelas confirmadas
+    // pesquisa mecanicas 3.2-3.4): primeiros policiais da fase
+    // patrulham os centroides dos setores da rota. Program/cordao
+    // segue posto fixo atual; Avoid/Clear/Contain sem gerador lido.
+    if (st.story && map.sectors) {
+      const routes = { st1: [[5,11,36,12,14,1,2],[5,11,36,12,14,1,2]],
+        st2: [[19,20,6],[19,20,6],[26,28]],
+        st3: [[20]] }[map.id] || [];
+      const cops = st.units.filter(u => u.owner === "police" && u.kind === "police");
+      routes.forEach((route, i) => {
+        if (cops[i]) cops[i].patrolRoute = route
+          .map(sec => map.sectors[String(sec)])
+          .filter(Boolean).map(c => [c[0], c[1]]);
+      });
+    }
+    // Trafego fase 8 HLHighwayTraffic CONFIRMADO (6 pistas, carros
+    // pre-colocados por id, WarpZ some 19fr no meio, StopTraffic
+    // aos 4400fr). Carro cenario, nao pilotavel (regra Diego).
+    st.traffic = [];
+    if (st.story && map.id === "st8") {
+      const lanes = [
+        [146,-3,5,-1,145,112,[557,571,593,603,611,619,633,645,661]],
+        [150,-3,5,3,145,118,[553,565,573,585,595,601,607,623,639,653,663]],
+        [154,-3,5,7,145,126,[361,575,587,597,613,621,631,649,667]],
+        [16,146,1,150,12,404,[561,569,579,581,591,605,615,629,643,651,657]],
+        [20,146,1,150,16,396,[567,589,617,625,637,647,659]],
+        [24,146,1,150,24,388,[577,583,599,609,627,635,641,655,665]],
+      ];
+      for (const [sx,sy,ori,ex,ey,travel,ids] of lanes)
+        for (const id of ids) {
+          const prop = map.props.find(q => q.id === id);
+          if (prop) st.traffic.push({ propId:id, x:prop.ax, y:prop.ay,
+            sx:sx*20, sy:sy*10, ex:ex*20, ey:ey*10, ori, travel,
+            hidden:false, done:false });
+        }
+    }
     return st;
   }
 
@@ -1268,10 +1326,19 @@
   }
   const totalScore = (st, pl) => {
     const q = pl.params || newParams(pl.cash || 0);
-    return Math.floor(pl.cash) * SCORE.money + q.moneySpend * SCORE.money +
+    let score = Math.floor(pl.cash) * SCORE.money + q.moneySpend * SCORE.money +
       q.lootHome * SCORE.home + q.lootShop * SCORE.shop +
       q.lootPub * SCORE.pub + (q.lootWeap + q.lootDope + q.lootSex) * SCORE.special +
       q.thingTrashed * SCORE.thing + q.carsTrashed * SCORE.car + q.scoreOffset;
+    // ScoreTriggerLvl4 CONFIRMADO: +1.000.000 por Target quebrado, so
+    // eq1. Lista [300 posto,80/42 villas,204 pub delegacia] HIPOTESE
+    // forte (nao serializada nos packs; pesquisa briefing 5.1).
+    if (st && st.story && st.map && st.map.id === "st4" && pl.id === "p1") {
+      const all=[...st.shops,...st.weaponShops,...st.pubs];
+      score += [300,80,42,204].filter(id=>{
+        const x=all.find(y=>y.propId===id); return x&&x.broken;}).length*1000000;
+    }
+    return score;
   };
   const unitById = (st, id) => st.units.find(u => u.id === id);
   const aliveHardcore = (st, pid) =>
@@ -1801,7 +1868,11 @@
       shop.hp = 0;
       shop.broken = true; shop.state = "trashed";
       shop.repairT = REPAIR_S;
-      takeMoney(st, shop, by);
+      // Diego (21:30): bar quebrado NÃO é saqueado — sem TakeMoney
+      // no golpe; o caixa fica no bar até a opção "roubar" entrar
+      // e transferir (insidePub/lootingPub). Loja comum segue fiel.
+      if (shop.kind === "pub") shop.loot = Math.floor(shop.money || 0);
+      else takeMoney(st, shop, by);
       if (shop.kind === "pub") {
         shop.owner = null; shop.cap = 0; shop.capBy = null;
         shop.occupant = null;
@@ -1900,6 +1971,7 @@
       if (kind === "chick") return { ok: false, error: "garota de programa só no bordel, não no bar" };
       if (kind === "police" || kind === "riot") return { ok: false, error: "polícia não é unidade que dá pra comprar" };
       if (kind === "suit") return { ok: false, error: "suit só se contrata no hotel" };
+      if (kind === "skin") return { ok: false, error: "skin fora do jogo por hora" }; // Diego, 21 dez 2026 22:25
       if (!pub || !TYPES[kind] || kind === "innocent" || kind === "owner" || kind === "riot") return { ok: false, error: "recrutamento inválido" };
       if (!pub.access) return { ok: false, error: "pub sem acesso (fachada sobreposta) — não dá para dominar nem recrutar" };
       if (pub.owner !== playerId) return { ok: false, error: "o pub não é seu" };
@@ -2427,10 +2499,14 @@
       const shop = shopOf(st, cmd);
       if (!shop) return { ok: false, error: "prédio inválido" };
       const isPub = cmd.pub !== undefined && cmd.pub !== null;
-      // Diego (21 dez 2026): clique/toque simples no pub = entrar,
-      // nunca quebrar; saquear/quebrar só pela opção do menu radial.
-      if (isPub && !cmd.viaMenu)
-        return { ok: false, error: "pub: clique simples entra; saquear/quebrar só pela opção do menu (segurar)" };
+      // Diego (21 dez 2026 21:30): clique/toque simples no pub =
+      // entrar, nunca saquear/quebrar. Saquear SÓ pela opção
+      // "roubar" do menu radial (cmd.rob); quebrar/tijolo pelo menu
+      // quebra sem saquear — o caixa fica no bar.
+      if (isPub && cmd.t === "loot" && !cmd.rob)
+        return { ok: false, error: "bar só é saqueado pela opção roubar do menu (segurar)" };
+      if (isPub && cmd.t !== "loot" && !cmd.viaMenu)
+        return { ok: false, error: "pub: clique simples entra; quebrar só pela opção do menu (segurar)" };
       if (isPub) shop.loot = Math.floor(shop.money || 0);
       const shopLabel = cmd.weapon ? "loja de armas"
         : isPub ? "pub" : (shop.label || "loja").toLowerCase();
@@ -3004,13 +3080,25 @@
         return;
       }
       if (!inn.shop) {
+        // mecanismo confirmado: sorteia predio do mapa (exceto banco);
+        // ponderacao por riqueza do setor e' a regra de Diego (area
+        // rica recebe mais visitas e rende mais), rotulada.
         const spots = [...st.shops.filter(x => x.access && x.state === "intact"),
           ...st.weaponShops.filter(x => x.access && x.state === "intact"),
-          ...st.pubs.filter(x => x.access)]
-          .sort((a, b) => dist2(u.x, u.y, a.x, a.y) - dist2(u.x, u.y, b.x, b.y))
-          .slice(0, 8);
+          ...st.pubs.filter(x => x.access && x.state === "intact")];
         if (!spots.length) { u.state = "idle"; return; }
-        inn.shop = spots[Math.floor(st.rng() * spots.length)];
+        let total = 0;
+        const weights = spots.map(x => {
+          const w = (0.35 + 1.65 * (x.wealth ?? 0.5)) /
+            (1 + dist2(u.x, u.y, x.x, x.y) / 600);
+          total += w; return w;
+        });
+        let roll = st.rng() * total;
+        inn.shop = spots[spots.length - 1];
+        for (let i = 0; i < spots.length; i++) {
+          roll -= weights[i];
+          if (roll <= 0) { inn.shop = spots[i]; break; }
+        }
         u.path = [];
       }
       const shop = inn.shop;
@@ -3023,7 +3111,7 @@
       if (shop.loot !== undefined) { shop.loot = shop.money; shop.totalLoot = Math.max(shop.totalLoot || 1, shop.loot); }
       st.events.push({ t: "buy", x: shop.x, y: shop.y, by: "innocent",
         kind: "innocent", amount, gain: Math.round(gain * 100) / 100, unit: u.id });
-      inn.phase = "buy"; inn.t = 6 + st.rng() * 8; // ritmo de compra: palpite
+      inn.phase = "buy"; inn.t = 12 + st.rng() * 7; // timer confirmado 0,93/0,06 ~= 15,5s pos-compra
       return;
     }
     if (u.insideCar !== null && u.insideCar !== undefined) {
@@ -3197,6 +3285,7 @@
         const player = playerById(st, u.owner);
         const take = Math.floor(pub.money || 0);
         pub.money = 0; pub.loot = 0; pub.state = "trashed";
+        pub.broken = true; pub.hp = Math.min(pub.hp, 0);
         pub.repairT = REPAIR_S; pub.owner = null; pub.cap = 0; pub.capBy = null;
         if (player) player.cash += take;
         st.events.push({ t: "loot", x: pub.x, y: pub.y, by: u.owner,
@@ -3451,6 +3540,12 @@
         // Memória de crime: agressor lembrado vira alvo.
         const agg=u.lastAttackerId?unitById(st,u.lastAttackerId):null;
         if(agg&&!agg.dead&&!isInside(agg)&&st.time-(u.lastAttackAt||-99)<30){u.order={t:"attack",target:agg.id,run:true};}
+        else if(u.patrolRoute&&u.patrolRoute.length){
+          u.patrolIdx=u.patrolIdx||0;
+          const dest=u.patrolRoute[u.patrolIdx%u.patrolRoute.length];
+          if(dist2(u.x,u.y,dest[0],dest[1])<=50){u.patrolIdx++;u.path=[];}
+          else goTo(dest[0],dest[1],false);
+        }
         else{
           const anchor=u.home;
           const slot=(u.id%7)-3;
@@ -3660,7 +3755,9 @@
         // conversão ao entrar: dono anterior sai, pub vira da torcida
         exitAllFromPub(st, pub);
         pub.owner = u.owner; pub.cap = 0; pub.capBy = null;
-        pub.money = 0; pub.loot = 0; // perder dono esvazia caixa (fiel); converter não pontua
+        // Diego (21:30): entrar/converter NÃO mexe no caixa — só a
+        // opção "roubar" saqueia. (Antes zerava aqui: bug do €0.)
+        pub.loot = Math.floor(pub.money || 0);
         st.events.push({ t: "pub", x: pub.x, y: pub.y, by: u.owner });
       }
       u.insidePub = pub.idx;
@@ -3703,6 +3800,232 @@
      jogador dentro das células do setor; hooligan preso (na van)
      ou inconsciente (down) é IGNORADO na condição — não trava a
      vitória. Progresso vai no snapshot. */
+  /* Textos originais da Historia (0.8.11 refeita): nome oficial
+     MNSLVLN, curto MNSINF, briefing MNSINFBRF (= narracao BRFlvl,
+     conferido nos .m13) e checklist MNO por vinkje — CONFIRMADO,
+     transcricao literal do Hooligans.x13 guardada em
+     STORY_TEXT_EN; STORY_TEXT e a traducao pt-BR pedida por
+     Diego em 21 dez 2026 22:05, exibida na interface. O texto
+     curto da missao 1 (tutorial/F8) foi removido nos dois
+     idiomas a pedido de Diego em 21 dez 2026 22:14. */
+  const STORY_TEXT = {
+    "1": {
+      "title": "Rumo à Holanda",
+      "short": "",
+      "objectives": [
+        "Leva pelo menos 1 líder e 10 dos teus homens para dentro do estádio"
+      ],
+      "briefing": "TÁ AÍ? .. É O COMEÇO DA TEMPORADA E ESSA MISSÃO É BEM SIMPLES. CHEGA NO ESTÁDIO E ASSISTE AO JOGO. AGORA, SE PRECISAR DE GRANA, TU PODE QUEBRAR E SAQUEAR LOJAS E ENCHER A CARA DE CERVEJA NO BAR MAIS PERTO, ENTENDEU? A POLÍCIA TEM UM ESQUADRÃO DE CHOQUE ESPERANDO POR VOCÊS, MAS NADA PRA SE PREOCUPAR, NÉ? TEM DUAS ENTRADAS PRO ESTÁDIO E UMA TORCIDINHA ESPERANDO TUA CHEGADA. LEVA UM LÍDER E 10 HOMENS PRA DENTRO DO ESTÁDIO."
+    },
+    "2": {
+      "title": "Frenesi na França",
+      "short": "Tua chegada à França chamou a atenção dos hooligans rivais. Eles devem estar aprontando alguma coisa…",
+      "objectives": [
+        "Garante que o ônibus dos jogadores chegue bem ao hotel"
+      ],
+      "briefing": "AINDA BÊBADO? ISSO AQUI É A FRANÇA, MAS TEM UM PEQUENO PROBLEMA. ALÉM DELES BEBEREM VINHO AQUI EM VEZ DE CERVEJA, ALGUNS DOS CARAS FORAM PRESOS PELA POLÍCIA. O ÔNIBUS DOS JOGADORES DO TEU TIME TÁ A CAMINHO, MAS A TORCIDA RIVAL TÁ FAZENDO ARRUAÇA NAS RUAS E EM VOLTA DO HOTEL ONDE TEUS JOGADORES TÃO HOSPEDADOS. SE TU NÃO TOMAR CUIDADO, TEU TIME PODE FICAR COM MEDO E NÃO DORMIR DIREITO. SE ISSO ACONTECER, O JOGO DE AMANHÃ TÁ PRATICAMENTE PERDIDO. GARANTE QUE O ÔNIBUS DOS JOGADORES CHEGUE AO HOTEL SEM UM ARRANHÃO. BELEZA, CARA, BELEZA MESMO."
+    },
+    "3": {
+      "title": "Contidos na Inglaterra",
+      "short": "Grande parte da tua torcida tá detida numa área de contenção no terminal da balsa. Teu grupo pegou outro caminho, então vamos reagrupar e pegar o próximo trem pra fora daqui.",
+      "objectives": [
+        "Liberta o grupo detido",
+        "Destrói o bar da praça",
+        "Leva os dois líderes vivos até a estação de trem"
+      ],
+      "briefing": "DEUS SALVE A RAINHA… E A NOSSA TORCIDA! ISSO AQUI É A INGLATERRA. MAIS UM PROBLEMÃO TENTADOR PRA TU RESOLVER. TU VIAJOU SEPARADO DO RESTO, SÓ POR PRECAUÇÃO. E VALEU A PENA, COM CERTEZA. A POLÍCIA PRENDEU O PRIMEIRO GRUPO DOS TEUS HOMENS ASSIM QUE ELES DESCERAM DA BALSA. O SEGUNDO GRUPO NA BALSA TAMBÉM VAI SER PRESO, TU TEM QUE BOTAR UM FIM NESSA LOUCURA. TU VAI SER DEIXADO NA ENTRADA E VAI TER UMA PEQUENA EQUIPE CONTIGO. NÃO SEI COMO, MAS LIBERTA TEUS LÍDERES E CHEGA NA ESTAÇÃO DE TREM DA CIDADE. AQUELE TREM É TUA ÚNICA SAÍDA DAQUI SEM SER PRESO! FAZ ISSO, CARA!"
+    },
+    "4": {
+      "title": "Violência na Cidade",
+      "short": "Os tempos mudaram… Ano passado tu perdeu a batalha aqui, agora, este ano, faz eles pagarem por isso.",
+      "objectives": [
+        "Causa pelo menos 4.000.000 de euros de prejuízo à cidade",
+        "Destrói o posto de gasolina",
+        "Destrói a mansão dos dois lados",
+        "Destrói o bar ao lado da delegacia",
+        "Garante a tomada dos dois bares da praça principal"
+      ],
+      "briefing": "VINGANÇA.. É UMA COISA DOCE, NÉ? ANO PASSADO ELES PODEM TER TE DADO UMA SURRA, MAS ESTE ANO TU TÁ AQUI PRA ACERTAR AS CONTAS. A CIDADE NÃO SABE QUE TUA TORCIDA TÁ AQUI EM PESO. ELES DESTRUÍRAM TEU TERRITÓRIO ANO PASSADO. TU PRECISA DE TROCO! DESTRÓI O POSTO DE GASOLINA!… DESTRÓI A MANSÃO!… QUEBRA AQUELE BAR AO LADO DA DELEGACIA E GARANTE A POSSE DE DOIS BARES NA PRAÇA CENTRAL. TUA VINGANÇA VAI ESTAR COMPLETA QUANDO TU PASSAR DA MARCA DE 4 MILHÕES DE EUROS DE PREJUÍZO À CIDADE."
+    },
+    "5": {
+      "title": "Flor de Droga",
+      "short": "Esses holandeses sabem cuidar de uma fazenda! Ah, não tem nada como o cheiro de “flores” de manhã!",
+      "objectives": [
+        "Destrói a fazenda de drogas quebrando pelo menos 16 das estufas",
+        "Garante que o ônibus não seja quebrado",
+        "Foge limpo com teu ônibus"
+      ],
+      "briefing": "DROGA FAZ MAL, NÉ? BOM, JÁ QUE TU TÁ NA HOLANDA, VAMOS FAZER UM FAVOR AO GOVERNO HOLANDÊS. NA VOLTA DE UM JOGO FORA, TU RECEBEU UMA INFORMAÇÃO SOBRE UMA FAZENDA DE DROGAS DESSA TORCIDA HOLANDESA PODEROSA. FICAVA NO CAMINHO, ENTÃO QUE SE DANE, POR QUE NÃO FAZER UMA VISITA, HEIN? DESTRÓI A FAZENDA DE DROGAS E FOGE COM TEU ÔNIBUS. UM SERVIÇO BEM FÁCIL, ENTRA E SAI…"
+    },
+    "6": {
+      "title": "Fortaleza na Alemanha",
+      "short": "4 a 0! Teu time perdeu o jogo por 4 a 0! A única coisa que pode aliviar essa dor é muita cerveja e pancadaria!",
+      "objectives": [
+        "Destrói dois bares na praça central",
+        "Foge de bonde para o norte com pelo menos 20 dos teus homens"
+      ],
+      "briefing": "VIVA A ALEMANHA! MAIS UMA RODADA PRO TEU TIME NO CAMPEONATO DA EUROLIGA. TU PERDEU O JOGO POR 4 A 0 PRA AQUELES DESGRAÇADOS! TU DECIDIU SAIR DO ESTÁDIO ANTES DO FIM DO JOGO E ALIVIAR TEUS SENTIMENTOS MAIS PROFUNDOS. DESTRÓI DOIS BARES NA PRAÇA CENTRAL E FOGE DE BONDE PARA O NORTE. LEMBRA! TU SAIU ANTES DO FIM DO JOGO, ENTÃO VAI TER UM TEMPO ANTES DA TORCIDA DELES COMEMORAR A VITÓRIA NA CIDADE…"
+    },
+    "7": {
+      "title": "Explosões Italianas",
+      "short": "Tu vai ter que se organizar de verdade pra conseguir isso! Com uma ajudinha, a Itália vai entrar numa situação bem “explosiva”, por assim dizer…",
+      "objectives": [
+        "Consegue o dinheiro dos ingressos",
+        "Leva o dinheiro até o bordel",
+        "Garante que o bordel esteja seguro o tempo todo",
+        "Pega os ingressos no bordel com um dos teus líderes",
+        "Leva os dois líderes até a lancha"
+      ],
+      "briefing": "SEM INGRESSO À VENDA, HEIN? MAS NINGUÉM IMPEDE VOCÊS DE ASSISTIR A UM JOGO IMPORTANTE DESSE, NÉ? ELES PODEM NÃO VENDER INGRESSO DO JEITO NORMAL, MAS TU E TUA TORCIDA FORAM PRA ITÁLIA E DESCOBRIRAM QUE, NO MERCADO NEGRO, DAVA PRA CONSEGUIR UMAS CENTENAS DE INGRESSOS. AGORA TU PRECISA DE GRANA PRA PAGAR ISSO, NÉ? O ÚNICO JEITO DE CONSEGUIR ESSA GRANA RÁPIDO É ROUBAR O BANCO LOCAL. ENTÃO ROUBA O BANCO AQUI E, ANTES DE SER PRESO OU ASSALTADO PELA TORCIDA LOCAL, CHEGA NO CAMBISTA LÁ! TU VEIO, TU VENCEU… TU ASSISTIU AO JOGO…"
+    },
+    "8": {
+      "title": "Sem Gasolina",
+      "short": "Que lugar estranho pra encontrar teus amigos, hein? Isso não é uma parada qualquer e certamente não é hora de descansar…",
+      "objectives": [
+        "Dá uma lição nos líderes rivais que eles nunca vão esquecer",
+        "Limpa a área de todos os rivais",
+        "Garante que os líderes inimigos não sejam presos"
+      ],
+      "briefing": "BOM, BOM, BOM. GRANA NO BOLSO E A CAMINHO DAS FÉRIAS… BOM TRABALHO. AGORA ESCUTA AQUI, TU RECEBEU UMA LIGAÇÃO DE UMA TORCIDA RIVAL LOCAL. ELES QUERIAM ENCONTRAR VOCÊS PRA UMA PEQUENA REUNIÃO. ELES TÃO NUM POSTO DE GASOLINA ESPERANDO POR VOCÊS, PRA ACERTAR AS CONTAS DE UMA VEZ POR TODAS. DETONA OS LÍDERES DELES E DÁ UM TRABALHO DAQUELES PRA ELES, SEU FRACO."
+    },
+    "9": {
+      "title": "Férias, Enfim",
+      "short": "Ainda não é hora de pegar sol… Mostra pro mundo que as Costas são teu território!",
+      "objectives": [
+        "Aguenta firme por 20 minutos",
+        "Controla 3 bares depois de 20 minutos",
+        "Garante que tua torcida SEMPRE controle 2 bares"
+      ],
+      "briefing": "É FÉRIAS! AAAH…. A PRAIA, AS MINAS E CERVEJA, EM ORDEM ALEATÓRIA. TU SE INSTALOU NUMA FAIXA DA PRAIA ONDE VEM FESTEJANDO NAS ÚLTIMAS SEMANAS. TU TEM SE COMPORTADO E TUDO, MAS DO NADA A TORCIDA LOCAL COMEÇOU A MEXER CONTIGO. ELES TIVERAM QUE SOLTAR OS CACHORROS E TÃO SE PREPARANDO PRA UMA BATALHA TOTAL. AGUENTA FIRME POR PELO MENOS 20 MINUTOS E, NO FIM, AINDA CONTROLA TRÊS BARES. GARANTE QUE TU SEMPRE CONTROLE PELO MENOS DOIS, TÁ.."
+    },
+    "10": {
+      "title": "A Vingança da Cidade",
+      "short": "É a final e eles tão tentando começar o jogo sem ti e sem tua torcida. Não dá pra deixar isso acontecer, né?",
+      "objectives": [
+        "Atrapalha o rival no caminho até o estádio pra não ficar em menor número durante o jogo",
+        "Leva 100 homens pra dentro do estádio antes que a presença deles chegue a 150…"
+      ],
+      "briefing": "TU CONSEGUIU INGRESSOS PRA FINAL, A PRIMEIRA FINAL DO TEU TIME EM 60 ANOS! TU TÁ COM UMA EQUIPE BOA CONTIGO, MAS A CIDADE TÁ TOMADA POR TORCEDORES DA OUTRA TORCIDA. TU NÃO QUER FICAR EM MENOR NÚMERO DURANTE ESSE JOGO, NÉ? ATRAPALHA A OUTRA TORCIDA NO CAMINHO E GARANTE QUE PELO MENOS 100 HOMENS TEUS ENTREM NO ESTÁDIO, ANTES QUE A PRESENÇA DELES CHEGUE A 150!"
+    },
+    "11": {
+      "title": "Pegue o Que É Seu",
+      "short": "Surpresa, surpresa… Eles podem ter vencido a final, mas não venceram a guerra! Pegue o que é seu!",
+      "objectives": [
+        "Rouba a taça",
+        "Garante que a taça chegue bem ao carro de fuga em frente ao bar"
+      ],
+      "briefing": "ELES ENTREGARAM A FINAL.. TU NÃO FICOU COM A TAÇA.. SEUS INÚTEIS… AGORA TU TEM QUE RESOLVER ISSO. TU VEIO AQUI PRA VENCER A TAÇA E TU VAI VENCER. O PLANO É SIMPLES. ROUBA A TAÇA E CHEGA NO CARRO DE FUGA. TU VAI VIRAR UMA LENDA HOOLIGAN SE CONSEGUIR. É O ÚNICO JEITO DE GARANTIR QUE TUA TORCIDA VOLTE PRA CASA COM A TAÇA. FRACASSAR NÃO É UMA OPÇÃO. HOOLIGANS PARA SEMPRE!"
+    }
+  };
+  const STORY_TEXT_EN = {
+    "1": {
+      "title": "Going Dutch",
+      "short": "",
+      "objectives": [
+        "Get at least 1 leader and 10 of your men into the stadium"
+      ],
+      "briefing": "YOU THERE? .. IT IS THE BEGINNING OF THE SEASON AND THIS MISSION IS QUITE SIMPLE. GET TO THE STADIUM AND WATCH THE GAME. NOW, IF YOU NEED MONEY, YOU CAN TRASH AND LOOT SHOPS AND YOU CAN GET TOTALLY WANKERED ON BEER AT THE NEAREST PUB, KNOW WHAT I MEAN? THE COPS HAVE GOT A RIOT SQUAD WAITING FOR YOU GEEZERS, BUT NOTHING TO GET WORRIED ABOUT, IS IT? THERE ARE TWO ENTRANCES TO THE STADIUM AND A SMALL FIRM IS WAITING FOR YOUR ARRIVAL. GET ONE LEADER AND 10 MEN INTO THE STADIUM."
+    },
+    "2": {
+      "title": "Frenzy in France",
+      "short": "Your arrival in France has stirred up the attention of the opposing hooligans. They must be up to something…",
+      "objectives": [
+        "Make sure the players bus arrives safely at the hotel"
+      ],
+      "briefing": "STILL PISSED? THIS IS FRANCE BUT THERE IS A SLIGHT PROBLEM. NOW, BESIDES THE FACT THAT THEY DRINK WINE HERE INSTEAD OF BEER, SOME OF THE GEEZERS HAVE BEEN ARRESTED BY THE FILTH. YOUR TEAM'S PLAYERS BUS IS ON ITS WAY BUT THE OPPOSING FIRM IS RIOTING ON THE STREETS AND AROUND THE HOTEL YOUR PLAYERS ARE STAYING IN. NOW, IF YOU DON'T WATCH OUT YOUR TEAM MIGHT GET SCARED AND NOT SLEEP TOO WELL. IF THAT HAPPENS TOMORROWS [sic] MATCH WILL BE AS GOOD AS LOST. MAKE SURE THE PLAYERS BUS GETS TO THE HOTEL UNHARMED. TIDY MAN, REAL TIDY."
+    },
+    "3": {
+      "title": "Contained in England",
+      "short": "A large part of your firm is being held at a containment area at the ferry terminal. Your group took another route, so let's regroup and take the next train out of here.",
+      "objectives": [
+        "Free the contained group",
+        "Destroy the pub on the square",
+        "Get both leaders into the train station alive"
+      ],
+      "briefing": "GOD SAVE THE QUEEN…AND OUR FIRM! THIS IS ENGLAND. ANOTHER TEMPTING PROBLEM TO BE SOLVED BY YOU. YOU TRAVELLED SEPERATELY [sic] FROM THE REST, JUST AS A PRECAUTION. AND IT PAYED [sic] OFF FOR SURE. NOW, THE COPS ARRESTED THE FIRST GROUP OF YOUR MEN JUST AS THEY GOT OFF THE FERRY. THE SECOND LOT ON THE FERRY IS GONNA GET NICKED AS WELL, YOU HAVE TO PUT A STOP TO THIS MADNESS. YOU'LL BE DROPPED OFF AT THE ENTRANCE AND YOU'LL HAVE A SMALL CREW WITH YOU. I DON'T KNOW HOW, BUT FREE YOUR RINGLEADERS AND MAKE IT TO THE TRAINSTATION IN TOWN. THAT TRAIN IS YOUR ONLY WAY TO GET OUT OF HERE WITHOUT GETTING NICKED! DO IT MAN!"
+    },
+    "4": {
+      "title": "City Violence",
+      "short": "Times have changed… Last year you lost the battle here, now this year make 'em pay for that.",
+      "objectives": [
+        "Get at least 4.000.000 Euro in damages to the town",
+        "Destroy the gasstation",
+        "Destroy the villa on both sides",
+        "Destroy the pub next to the police station",
+        "Make sure you take over the two pubs on the main square"
+      ],
+      "briefing": "REVENGE.. IS A SWEET THING, AIN'T IT? LAST YEAR THEY MIGHT HAVE KICKED YOUR ASS, BUT THIS YEAR YOU ARE HERE TO SETTLE. THE CITY IS UNAWARE THAT YOUR FIRM IS HERE IN NUMBERS. THEY ANNIHILATED YOUR MANOR LAST YEAR. YOU NEED PAYBACK! DESTROY THE GASSTATION! [sic]… DESTROY THE VILLA!… SMASH UP THAT PUB NEXT TO THE POLICE STATION AND MAKE SURE YOU POSSES [sic] TWO PUBS ON THE CENTRAL SQUARE. YOUR REVENGE WILL BE COMPLETE WHEN YOU EXCEED THE 4 MILLION EURO MARK IN DAMAGES TO THE TOWN."
+    },
+    "5": {
+      "title": "Flower Dope",
+      "short": "Them Dutchies know how to run a farm! Aah, there's nothing like the smell of \"flowers\" in the morning!",
+      "objectives": [
+        "Destroy the drugsfarm by trashing at least 16 of the glasshouses",
+        "Make sure the bus doesn't get trashed",
+        "Make a clean getaway with your bus"
+      ],
+      "briefing": "DRUGS ARE BAD FOR YOU, RIGHT? WELL, SINCE YOU'RE IN HOLLAND, LET'S DO THE DUTCH GOVERNMENT A FAVOR. ON THE WAY BACK FROM AN AWAY GAME YOU GOT SOME INFO ABOUT A DRUGFARM OF THIS BIG SHOT DUTCH FIRM. IT WAS ON ROUTE, SO WHAT THE HELL, WHY NOT PAY THEM A VISIT EH? DESTROY THE DRUGS FARM AND GET AWAY WITH YOUR BUS. A NICE AND EASY IN AND OUT JOB…"
+    },
+    "6": {
+      "title": "Stronghold in Germany",
+      "short": "4-0! Your team lost the match 4-0! The only thing that can ease that pain is a whole lotta beer and brawling!",
+      "objectives": [
+        "Destroy two pubs on the central square",
+        "Get away with the tram to the north with at least 20 of your men"
+      ],
+      "briefing": "VIVA DEUTSCHLAND! ANOTHER ROUND FOR YOUR TEAM IN THE EUROLEAGUE CHAMPIONSHIPS. YOU LOST THE GAME 4-0 TO THOSE BASTARDS! YOU DECIDED TO LEAVE THE STADIUM BEFORE THE END OF THE GAME AND RELIEVE YOUR INNERMOST FEELINGS. DESTROY TWO PUBS ON THE CENTRAL SQUARE AND GET AWAY WITH A TRAM TO THE NORTH. REMEMBER! YOU LEFT BEFORE THE END OF THE GAME, SO YOU GONNA HAVE SOME TIME BEFORE THEIR FIRM CELEBRATES IT'S [sic] VICTORY IN TOWN…"
+    },
+    "7": {
+      "title": "Italian Blowups",
+      "short": "You will have to get real organised to pull this one off! With a little help, Italy will be in for quite an 'explosive' situation so to say…",
+      "objectives": [
+        "Get the money for the tickets",
+        "Take the money to the brothel",
+        "Make sure the brothel is safe at all times",
+        "Collect the tickets in the brothel with one of your leaders",
+        "Get both leaders to the speedboat"
+      ],
+      "briefing": "NO TICKETS FOR SALE, EH? BUT NOBODY KEEPS YOU GEEZERS FROM AN IMPORTANT MATCH LIKE THIS ONE, NOW DO THEY? THEY MIGHT NOT SELL TICKETS THE NORMAL WAY, BUT YOU AND YOUR FIRM WENT TO ITALY, GOT SOME INFO THAT ON THE BLACKMARKET, YOU COULD GET A COUPLE OF HUNDERED [sic] TICKETS. NOW, YOU NEED SOME DOUGH TO COVER THAT, DON'T YA? THE ONLY WAY TO GET THAT KIND OF BREAD QUICKLY, IS TO ROB THE LOCAL BANK. SO, ROB THE BANK HERE AND BEFORE YOU GET ARRESTED OR MUGGED BY THE LOCAL FIRM, GET TO THE TOUT OVERTHERE! YOU CAME, YOU WON … YOU WATCHED THE GAME…"
+    },
+    "8": {
+      "title": "Low on Gas",
+      "short": "Such a strange place to meet your friends, eh? This is no ordinary pitstop and certainly no time to rest…",
+      "objectives": [
+        "Teach the opponent leaders a lesson they will never forget",
+        "Clear the area of all opponents",
+        "Make sure the enemy leaders are not arrested"
+      ],
+      "briefing": "WELL, WELL, WELL. MONEY IN YOUR POCKET AND ON YOUR WAY FOR A HOLIDAY… GOOD JOB. NOW LISTEN 'ERE, YOU GOT A PHONECALL FROM A LOCAL OPPOSING FIRM. THEY WANTED TO MEET YOU GUYS FOR A LITTLE GET-TOGETHER. THEY'RE AT A GASSTATION [sic] WAITING FOR YOU GEEZERS, TO SETTLE THE SCORE ONCE AND FOR ALL. WHUP THEIR LEADERS AND GIVE THEM A GOOD RUN FOR THEIR MONEY, SLAG."
+    },
+    "9": {
+      "title": "Vacation at Last",
+      "short": "No time for tanning yet… Let the world know the Costas are your territory!",
+      "objectives": [
+        "Stand firm for 20 minutes",
+        "Have control over 3 pubs after 20 minutes",
+        "Make sure your firm ALWAYS controls 2 pubs"
+      ],
+      "briefing": "IT'S A HOLIDAY! AAAH…. THE BEACH, THE BIRDS AND BEER IN RANDOM ORDER. YOU HAVE TAKEN TO A STRIP ON THE BEACH WHERE YOU HAVE BEEN PARTYING THESE LAST WEEKS. YOU HAVE BEEN NICE AND ALL BUT OUT OF NOWHERE THE LOCAL FIRM STARTED MESSING ABOUT WITH YOU. THEY HAD TO SEND IN THE DOGS AND ARE PREPARING FOR A FULL OUT BATTLE. STAND FIRM FOR AT LEAST 20 MINUTES AND AT THE END STILL HAVE CONTROL OVER THREE PUBS. MAKE SURE YOU ALWAYS CONTROL AT LEAST TWO THOUGH.."
+    },
+    "10": {
+      "title": "The City's Revenge",
+      "short": "The finals and they are trying to start the match without you and your firm. Can't let that now happen, can you?",
+      "objectives": [
+        "Hinder the opponent on its way to the stadium to avoid being out numbered during the match",
+        "Get 100 men into the stadium before their presence reaches 150…"
+      ],
+      "briefing": "YOU GOT TICKETS FOR THE FINAL GAME, THE FIRST FINAL IN 60 YEARS FOR YOUR TEAM! YOU GOT A NICE CREW WITH YOU, BUT THE TOWN IS OVERRUN BY SUPPORTERS FROM THE OTHER FIRM. YOU DON'T WANNA BE OUTNUMBERED DURING THAT MATCH NOW DO YOU? HINDER THE OTHER FIRM ON THEIR WAY AND MAKE SURE YOU GET AT LEAST 100 MEN INTO THE STADIUM, BEFORE THEIR PRESENCE REACHES 150!"
+    },
+    "11": {
+      "title": "Take What Is Yours",
+      "short": "Surprise, surprise… They may have won the finals, but they haven't won the war! Get what is yours!",
+      "objectives": [
+        "Steal the cup",
+        "Make sure you get the cup safely to the getaway car in front of the pub"
+      ],
+      "briefing": "THEY BLEW THE FINALS.. YOU DIDN'T GET THE CUP.. WANKERS… NOW YOU HAVE TO SOLVE IT. YOU CAME HERE TO WIN THE CUP AND YOU WILL. THE PLAN IS SIMPLE. STEAL THE CUP AND MAKE IT TO THE GETAWAY CAR. YOU WILL BECOME A HOOLIGAN LEGEND IF YOU SUCCEED. IT IS THE ONLY WAY TO MAKE SURE YOUR FIRM COMES HOME WITH THE CUP. FAILURE IS NOT AN OPTION. HOOLIGANS FOREVER!"
+    }
+  };
   const areaCounted = u => u.owner === "p1" && !u.dead &&
     u.down <= 0 && (u.insideVan === null || u.insideVan === undefined);
   function storyProgressArea(st, obj) {
@@ -3719,20 +4042,32 @@
     ((st.map.objective&&st.map.objective.bbox&&u.x>=st.map.objective.bbox[0]&&u.x<=st.map.objective.bbox[2]&&u.y>=st.map.objective.bbox[1]&&u.y<=st.map.objective.bbox[3])||
      (st.map.objective&&st.map.objective.cells&&st.map.objective.cells.some(c=>Math.floor(u.x/CW)===c[0]&&Math.floor(u.y/CH)===c[1])))).length;
   function storyChecklist(st){
-    const q=paramsOf(st,"p1"), ph=phaseOf(st), pubs=st.pubs.filter(x=>x.owner==="p1").length;
-    const items=[
-      ["Saquear loja",lootCount(q)>0],["Dominar pub",pubs>0],
-      ["Líderes vivos",st.units.some(u=>u.owner==="p1"&&u.kind==="leader"&&!u.dead)],
-    ];
-    if(ph===1)items.push(["Cantar (tutorial)",!!st._chantAt],["Trem do jogador",!!st._trainArrived],["Trem rival",!!st._rivalTrain]);
-    if(ph===2)items.push(["Área de fuga",storyProgressArea(st,st.map.objective).cur>0],["Ônibus",!!st._busArrived]);
-    if(ph===4)items.push(["Score 1M",totalScore(st,playerById(st,"p1"))>999999],["Score 4M",totalScore(st,playerById(st,"p1"))>3999999]);
-    if(ph===5)items.push(["5 prédios",lootCount(q)>4],["16 lojas",q.lootShop>15]);
-    if(ph===6||ph===10)items.push(["Estádio",stadiumCount(st,"p1")>(ph===6?19:99)]);
-    if(ph===7)items.push(["Suit",st.units.some(u=>u.owner==="p1"&&u.kind==="suit"&&!u.dead)],["Loot do banco",!!st._bankLoot]);
-    if(ph===9)items.push(["3 pubs",pubs>2]);
-    if(ph===11)items.push(["Taça com jogador",!!(st.cup&&unitById(st,st.cup.holder)&&unitById(st,st.cup.holder).owner==="p1")]);
-    return items.map(([text,done])=>({text,done:!!done}));
+    // Checklist original MNO (textos confirmados); done mapeado dos
+    // vinkjes/triggers (pesquisa briefing 4). Itens "make sure" sem
+    // vinkje lido nascem ligados = HIPOTESE rotulada.
+    const q=paramsOf(st,"p1"), ph=phaseOf(st);
+    const pubs=st.pubs.filter(x=>x.owner==="p1").length;
+    const leaders=st.units.filter(u=>u.owner==="p1"&&u.kind==="leader"&&!u.dead).length;
+    const broken=id=>{const x=[...st.shops,...st.weaponShops,...st.pubs].find(y=>y.propId===id);return !!(x&&x.broken);};
+    const pubOwner=id=>{const x=st.pubs.find(y=>y.propId===id);return x&&x.owner;};
+    const area=st.map.objective?storyProgressArea(st,st.map.objective):{cur:0,target:0};
+    const sc=playerById(st,"p1")?totalScore(st,playerById(st,"p1")):0;
+    const done={
+      1:[area.target>0&&area.cur>=area.target],
+      2:[!!st._busArrived],
+      3:[!!st._containedFree,broken(238)||pubOwner(238)===null&&!!st._pub238,leaders>=2&&area.cur>=Math.min(2,area.target)],
+      4:[sc>3999999,broken(300),broken(80)&&broken(42),broken(204),pubOwner(10)==="p1"&&pubOwner(266)==="p1"],
+      5:[q.lootShop>15,!(st.buses[0]&&st.buses[0].broken),!!st._busEscape],
+      6:[q.lootPub>1,st.time>=624&&stadiumCount(st,"p1")>19],
+      7:[!!st._bankMoneyZero,!!st._ticketman,!(st.shops.find(x=>x.propId===716)||{}).broken,!!st._bankLoot,leaders>=2&&area.target>0&&area.cur>=area.target],
+      8:[!st.units.some(u=>u.owner==="p2"&&u.kind==="leader"&&!u.dead),aliveHardcore(st,"p2")<1,true],
+      9:[st.time>=1195&&pubs>2,st.time>=1195&&pubs>2,pubs>=2||st.storyPubsPeak<2],
+      10:[stadiumCount(st,"p2")<=149,stadiumCount(st,"p1")>99],
+      11:[!!(st.cup&&unitById(st,st.cup.holder)&&unitById(st,st.cup.holder).owner==="p1"),
+          !!(st.cup&&unitById(st,st.cup.holder)&&unitById(st,st.cup.holder).owner==="p1"&&unitById(st,st.cup.holder).x<240&&unitById(st,st.cup.holder).y<180)],
+    }[ph]||[];
+    const texts=(STORY_TEXT[ph]&&STORY_TEXT[ph].objectives)||[];
+    return texts.map((text,i)=>({text,done:!!done[i]}));
   }
   function storyProgress(st) {
     const obj = st.map.objective || {};
@@ -3811,18 +4146,66 @@
       if(!st._rivalTrain&&st.time>=base+359){st._rivalTrain=true;spawnGroup("p2",["leader","leader","bulch","bulch","bulch","bulch","biker","biker","biker","biker","hool","hool","hool","hool","rat","rat","rat","rat","rat","rat","raver","raver","raver","raver","raver"],st.map.spawns[1]||st.map.spawns[0],9);st.events.push({t:"train",x:(st.map.spawns[1]||st.map.spawns[0]).x,y:(st.map.spawns[1]||st.map.spawns[0]).y,by:"p2"});}
     }
     if(ph0===2&&!st._busArrived&&st.time>=618){st._busArrived=true;st.events.push({t:"bus",x:st.map.objective.center?st.map.objective.center[0]:0,y:st.map.objective.center?st.map.objective.center[1]:0,by:"p1"});}
-    if((ph0===6||ph0===10)&&!st._tramDone&&st.time>=(ph0===6?5100:4600)){st._tramDone=true;spawnGroup("p1",ph0===6?["supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter","raver","rat","biker","bulch","hool","raver","rat"]:["leader","bulch","biker","raver","rat","hool","raver","rat","biker","supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter"],st.map.spawns[0],9);st.events.push({t:"tram",x:st.map.spawns[0].x,y:st.map.spawns[0].y,by:"p1"});}
+    // Tram CONFIRMADO (pesquisa mecanicas 2.2): tempos em frames
+    // (5100fr=423s, 4600fr=382s; antes comparava segundos e nunca
+    // chegava), composicao exata com Leader, rival fase6 t4000fr
+    // repete 1000fr 3x, vazio t7500fr so visual. Spawn no stop
+    // (adaptacao: veiculo Vehicle023-tram ja e' prop do mapa).
+    if(ph0===6){
+      if(!st._tramDone&&st.time>=5100*0.083){st._tramDone=true;spawnGroup("p1",["leader","supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter","raver","rat","biker","bulch","hool","raver","rat"],{x:37*20,y:39*10},9);st.events.push({t:"tram",x:37*20,y:39*10,by:"p1"});}
+      st._tramRival=st._tramRival||0;
+      while(st._tramRival<3&&st.time>=(4000+st._tramRival*1000)*0.083){spawnGroup("p2",["bulch","bulch","biker","supporter","raver","rat","hool","raver","rat","hool","supporter","supporter","supporter"],{x:40*20,y:30*10},9);st.events.push({t:"tram",x:40*20,y:30*10,by:"p2"});st._tramRival++;}
+      if(!st._tramEmpty&&st.time>=7500*0.083){st._tramEmpty=true;st.events.push({t:"tram",x:37*20,y:39*10,by:"p1"});}
+    }
+    if(ph0===10&&!st._tramDone&&st.time>=4600*0.083){st._tramDone=true;spawnGroup("p1",["leader","bulch","biker","raver","rat","hool","raver","rat","biker","supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter"],{x:150*20,y:100*10},9);st.events.push({t:"tram",x:150*20,y:100*10,by:"p1"});}
     if(ph0===8&&!st._mantaReinf&&aliveHardcore(st,"p2")<4){st._mantaReinf=true;spawnGroup("p2",["leader","bulch","biker","hool","raver","rat","raver","leader","bulch","bulch","biker","raver","hool","rat"],st.map.spawns[1]||st.map.spawns[0],9);}
     if(ph0===9){const waves=[[1800,16],[3600,17],[5400,21],[7200,10],[9000,20]];st._waves=st._waves||0;while(st._waves<waves.length&&st.time>=waves[st._waves][0]){spawnGroup("p2",Array.from({length:waves[st._waves][1]},(_,i)=>["hool","rat","raver","biker","bulch"][i%5]),st.map.spawns[1]||st.map.spawns[0],9);st._waves++;}}
     if(ph0===11&&!st.cup){const c=st.nav.snap(st.map.map_px[0]/2,st.map.map_px[1]/2);st.cup={x:c[0]*CW+CW/2,y:c[1]*CH+CH/2,holder:null};}
     if(ph0===7){
+      // Banco/ticketman CONFIRMADO (pesquisa mecanicas 1.4): loot e'
+      // flag no portador, nao dinheiro. Suit entra no banco 309 ->
+      // portador + Riot x50; caixa zerado arma entrega; Suit dentro
+      // do bordel 716 -> 2160fr -> ticketman anda de (200,182) ao
+      // bordel; ticketman no retangulo arma lideres; lider dentro do
+      // bordel vira portador; 2 lideres no setor 10 = vitoria.
+      const bankProp=st.map.props.find(x=>x.id===309);
+      const sex=st.shops.find(x=>x.propId===716)||st.shops.find(x=>x.kind==="sex");
       const suit=st.units.find(u=>u.owner==="p1"&&u.kind==="suit"&&!u.dead);
-      const hotel=st.shops.find(x=>x.kind==="hotel");
-      if(suit&&hotel&&!st._bankSuitIn&&dist2(suit.x,suit.y,hotel.x,hotel.y)<70){st._bankSuitIn=st.time;st.events.push({t:"bank",x:hotel.x,y:hotel.y,by:"p1"});}
-      if(st._bankSuitIn&&!st._ticketman&&st.time>=st._bankSuitIn+180){st._ticketman=true;const sex=st.shops.find(x=>x.kind==="sex");if(sex)st.addUnit("innocent","suit",sex.x+20,sex.y+10,0);}
-      const sex=st.shops.find(x=>x.kind==="sex");
-      if(st._ticketman&&sex&&!st._bankLoot&&st.units.some(u=>u.owner==="p1"&&u.kind==="leader"&&!u.dead&&dist2(u.x,u.y,sex.x,sex.y)<70))st._bankLoot=true;
-      if(suit&&suit.dead)lose=true;
+      if(suit&&bankProp&&!st._bankCarrier&&dist2(suit.x,suit.y,bankProp.ax,bankProp.ay)<110){
+        st._bankCarrier=suit.id; st._bankMoneyZero=true;
+        st.events.push({t:"bank",x:bankProp.ax,y:bankProp.ay,by:"p1"});
+        // escalacao confirmada Riot x50 (2x25); spawn perto do banco
+        for(let i=0;i<50;i++){const c=st.nav.snap(bankProp.ax+(i%10-5)*26,bankProp.ay+60+Math.floor(i/10)*16);
+          const r=st.addUnit("police","riot",c[0]*CW+CW/2,c[1]*CH+CH/2,0); r.home=[r.x,r.y];}
+      }
+      const carrier=st._bankCarrier?unitById(st,st._bankCarrier):null;
+      if(carrier&&carrier.dead)lose=true;
+      if(carrier&&!carrier.dead&&carrier.y>25*10&&!st._bankPolice4){st._bankPolice4=true;
+        for(let i=0;i<4;i++){const c=st.nav.snap(carrier.x+(i-2)*30,carrier.y+40);
+          const r=st.addUnit("police","police",c[0]*CW+CW/2,c[1]*CH+CH/2,0);r.home=[r.x,r.y];}}
+      if(carrier&&sex&&!st._bankSuitIn&&carrier.insideService===sex.idx)st._bankSuitIn=st.time;
+      if(st._bankSuitIn&&!st._ticketman&&st.time>=st._bankSuitIn+2160*0.083){
+        st._ticketman=true;
+        const c=st.nav.snap(200*20,182*10);
+        const tm=st.addUnit("innocent","suit",c[0]*CW+CW/2,c[1]*CH+CH/2,0);
+        tm.ticketman=true; st._ticketmanId=tm.id; st._bankCarrier=tm.id;
+        if(sex)tm.order={t:"move",x:sex.x,y:sex.y,run:false};
+        st.events.push({t:"ticketman",x:tm.x,y:tm.y,by:"p1"});
+        // rival ataca o bordel apos 720fr (Destroy 0,50)
+        st._bankRivalAt=st.time+720*0.083;
+      }
+      if(st._bankRivalAt&&!st._bankRival&&st.time>=st._bankRivalAt){st._bankRival=true;
+        if(sex)for(let i=0;i<12;i++){const c=st.nav.snap(sex.x+(i%6-3)*30,sex.y+90+Math.floor(i/6)*18);
+          const r=st.addUnit("p2",["hool","rat","raver","biker","bulch"][i%5],c[0]*CW+CW/2,c[1]*CH+CH/2,9);
+          r.order={t:"thrash",shop:sex.idx,pub:false,slot:i,run:true};}}
+      const tm=st._ticketmanId?unitById(st,st._ticketmanId):null;
+      if(tm&&tm.dead&&!st._bankLoot)lose=true;
+      if(tm&&!tm.dead&&sex&&!st._ticketArrived&&tm.x>192*20&&tm.y>162*10&&tm.y<166*10)st._ticketArrived=true;
+      if(st._ticketArrived&&sex&&!st._bankLoot){
+        const leaderIn=st.units.find(u=>u.owner==="p1"&&u.kind==="leader"&&!u.dead&&u.insideService===sex.idx);
+        if(leaderIn){st._bankLoot=true;st._bankCarrier=leaderIn.id;}
+      }
+      if(sex&&sex.broken&&!st._bankLoot)lose=true;
     }
     if (false && obj.train_timer) {
       st._trainArrived = true;
@@ -3885,7 +4268,7 @@
        Não se aplica ao MP (storyStep só roda na História). */
     const phaseNum = phaseOf(st);
     const q1=paramsOf(st,"p1");
-    if(phaseNum===4){const sc=totalScore(st,playerById(st,"p1"));const pubsOk=st.pubs.filter(x=>x.owner==="p1").length>=2;win=sc>3999999&&pubsOk&&lootCount(q1)>=4;}
+    if(phaseNum===4){const sc=totalScore(st,playerById(st,"p1"));const pubsOk=[10,266].every(id=>{const x=st.pubs.find(y=>y.propId===id);return x&&x.owner==="p1";});const all=[...st.shops,...st.weaponShops,...st.pubs];const targetsOk=[300,80,42,204].every(id=>{const x=all.find(y=>y.propId===id);return x&&x.broken;});win=sc>3999999&&pubsOk&&targetsOk;}
     if(phaseNum===5){win=lootCount(q1)>4&&q1.lootShop>15;}
     if(phaseNum===6){win=q1.lootPub>1&&st.time>=624&&stadiumCount(st,"p1")>19;}
     if(phaseNum===7){const area=storyProgressArea(st,obj);win=!!st._bankLoot&&area.target>0&&area.cur>=area.target;}
@@ -4389,6 +4772,18 @@
           shop.state = "intact";
         continue;
       }
+      if (!Number.isFinite(shop.hp)) shop.hp = 0;
+      // Diego (21:47): depois de roubar e reformar, o bar tem que
+      // voltar a funcionar. Quem ficou dentro sem estar saqueando
+      // (ou morto lá dentro) não pode segurar o reparo para sempre:
+      // bar quebrado expulsa quem não está no saque.
+      if (shop.kind === "pub") {
+        for (const u of st.units) {
+          if (u.insidePub !== shop.idx) continue;
+          if (u.dead) { u.insidePub = null; u.lootingPub = false; }
+          else if (!u.lootingPub) { exitPub(st, u); u.order = null; u.state = "idle"; }
+        }
+      }
       const insideHere = shop.kind === "pub" ? insidePubUnits(st, shop.idx)
         : shop.isWeapon ? insideLootWeaponUnits(st, shop.idx)
         : insideUnits(st, shop.idx);
@@ -4398,8 +4793,25 @@
       shop.repairT = Math.max(0, (shop.maxHp - shop.hp) / (0.07 * LOGIC_FPS_REAL));
       if (shop.hp >= shop.maxHp) {
         shop.state = "intact"; shop.broken = false; shop.hp = shop.maxHp;
-        shop.loot = 1; shop.money = 1; shop.totalLoot = 1;
+        // pub quebrado sem "roubar": caixa continua lá depois do
+        // reparo (Diego 21:30); roubado/esvaziado volta a €1.
+        if (!(shop.kind === "pub" && (shop.money || 0) > 1)) {
+          // reparo volta a 50% do caixa inicial daquele predio
+          // (calibracao da regra de Diego; original voltava ao config)
+          const back = Math.max(1, Math.round((shop.money0 || 2) / 2));
+          shop.loot = back; shop.money = back; shop.totalLoot = back;
+        } else {
+          shop.loot = Math.floor(shop.money);
+          shop.totalLoot = Math.max(shop.totalLoot || 1, shop.loot);
+        }
         shop.ownerAlert = false; shop.ownerUnit = null; shop.occupant = null;
+        shop.repairT = 0;
+        if (shop.kind === "pub") {
+          // reformado = neutro e utilizável de novo: entrar converte,
+          // recrutar e roubar outra vez (Diego 21:47)
+          shop.owner = null; shop.cap = 0; shop.capBy = null;
+          shop.recruitAt = 0;
+        }
         if (shop.upgraded) shop.upgraded.clear();
         st.events.push({ t: "repaired", x: shop.x, y: shop.y, shop: shop.idx, weapon: !!shop.isWeapon });
       }
@@ -4468,6 +4880,28 @@
           st.cup.holder = best.id;
           st.events.push({ t: "cupPickup", x: best.x, y: best.y, by: best.owner });
         }
+      }
+    }
+    // trafego fase 8: anda inicio->destino no tempo travel (frames),
+    // some 19fr no meio (WarpZ), recicla; apos StopTraffic (4400fr)
+    // nao renasce, termina o trajeto e some.
+    if (st.traffic && st.traffic.length) {
+      const stopped = st.time >= 4400 * 0.083;
+      for (const car of st.traffic) {
+        if (car.done) { car.hidden = true; continue; }
+        const dx = car.ex - car.x, dy = car.ey - car.y;
+        const d = Math.hypot(dx, dy * 2);
+        const total = Math.hypot(car.ex - car.sx, (car.ey - car.sy) * 2) || 1;
+        const speed = total / (car.travel * 0.083);
+        if (d <= Math.max(speed * dt, 4)) {
+          if (stopped) { car.done = true; car.hidden = true; }
+          else { car.x = car.sx; car.y = car.sy; }
+          continue;
+        }
+        car.x += dx / d * speed * dt;
+        car.y += dy / d * speed * dt / 2;
+        const prog = 1 - d / total;
+        car.hidden = prog > 0.5 && prog < 0.5 + 19 / car.travel;
       }
     }
     if (storyStep(st)) return;
@@ -4572,6 +5006,7 @@
         c.owner, Math.ceil(c.hp),
         st.units.filter(u => u.insideCar === c.idx && !u.dead).length]),
       pushes: st.pushes.map(b => [Math.round(b.x), Math.round(b.y)]),
+      traffic: (st.traffic || []).map(c => [c.propId, Math.round(c.x), Math.round(c.y), c.hidden ? 1 : 0]),
       vans: st.vans.map(v => [Math.round(v.x), Math.round(v.y),
         Math.max(0, Math.ceil(v.hp)), v.maxHp, v.broken ? 1 : 0,
         vanPrisoners(st, v.idx).length, v.propId]),
@@ -4615,7 +5050,7 @@
   }
 
   const api = {
-    TYPES, GROUP, PUB_INCOME, PUB_CAPTURE_S, PUB_RADIUS, PUB_CAPACITY,
+    TYPES, GROUP, STORY_TEXT, STORY_TEXT_EN, initialMoney, PUB_INCOME, PUB_CAPTURE_S, PUB_RADIUS, PUB_CAPACITY,
     PUB_STOCK_KINDS, PUB_STOCK_START, PUB_STOCK_CAP, PUB_STOCK_RESTOCK_S,
     BEER_DEFAULT, BEER_STEP, BEER_MAX, BEER_FACTOR,
     BEER_DECAY, BEER_FEAR_CUT, BEER_ANGER_GAIN, BEER_CONS_DRAIN,

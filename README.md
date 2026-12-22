@@ -9,6 +9,131 @@ número/regra já decifrado; regras de Diego intactas (chick só no
 bordel, polícia/riot não compráveis e NPC não selecionável,
 movimento a 0,5×, tela limpa, etc.).
 
+## 0.8.11 refeita (21 dez 2026 22:25, skin fora do jogo por hora)
+- Diego: "vamos remover ele do jogo por hora" (skin sem foto/
+  sprite no original, quadrado preto no recrutamento). Fora da
+  grade do bar e do estoque do pub; comando recruit com
+  kind:"skin" recusado na simulação sem debitar. O tipo continua
+  nos dados internos só para unidade skin já existente numa
+  partida/save não quebrar.
+
+## 0.8.11 refeita (21 dez 2026 22:15, botões do menu traduzíveis)
+- Os 5 botões do menu (TORCIDA/HISTÓRIA/BRIGA MP/OPÇÕES/SOBRE)
+  eram imagem com o texto desenhado e não mudavam com o idioma.
+  Agora a imagem é só o fundo (forma + ícone, sem texto, gerada
+  assim em build/build_mp.py) e o rótulo é texto HTML por cima
+  (.menuBtnLabel, mesma posição/tamanho/cor do texto antigo),
+  traduzindo pelo seletor: Firm/Story/MP Brawl/Options/About.
+  Conferidos os outros botões-imagem: título (nome do jogo) e
+  artes de painel são decorativos/originais, sem botão com texto.
+
+## 0.8.11 refeita (21 dez 2026 22:14, briefing da missão 1)
+- Removido, a pedido de Diego, o texto curto da missão 1
+  ("A primeira partida da temporada! Um tutorial rápido… Para
+  pular o tutorial, aperta F8…") e o equivalente em inglês.
+  Título, objetivos e briefing longo da fase 1 ficam como estão;
+  as outras fases não mudam.
+
+## 0.8.11 refeita (21 dez 2026 22:02-22:04, área diagonal dos estabelecimentos)
+- Prints do bar Koude Hartjes + lojas: os retângulos verde/amarelos
+  ultrapassavam a linha ciano da frente diagonal e a calçada em
+  frente às vitrines (magenta) contava como estabelecimento.
+  Área clicável, hover, contorno do depurador e seleção recortados
+  na diagonal isométrica (base limitada à aresta frontal dir 1/7,
+  mesma do polígono de colisão), em todos os estabelecimentos com
+  esse desenho, em todos os mapas. A colisão já era diagonal
+  (map.coll) e a calçada já era andável (92% das amostras magenta
+  andáveis no nav; fileira do print na fase 1: 99%) — o quadrado
+  era clique/contorno.
+- Euro do caixa só nas áreas amarelas (térreo/vitrine), não no
+  prédio inteiro acima; porta continua valendo.
+- Emblema da torcida flutuando um pouco acima da região do bar
+  (20 px acima de onde estava).
+
+## 0.8.11 refeita (21 dez 2026 22:05-22:06, idioma pt-BR/inglês)
+- Títulos, textos curtos, objetivos (checklist) e briefings das
+  11 fases da História traduzidos para português-BR na interface
+  ("OBJETIVOS DA MISSÃO"), a pedido de Diego. A transcrição
+  literal do original em inglês continua guardada em
+  `STORY_TEXT_EN` (sim.js).
+- Seletor de idioma em Opções (setas, como os outros seletores):
+  português-BR e inglês original nos menus, briefings e avisos
+  (inclusive rótulos do canvas: caixa, em reforma, clique para
+  abrir, van, vitória). Estrutura pronta para espanhol/outras
+  línguas (`LANGUAGES` + dicionário `I18N` em app.js).
+- Primeira abertura segue o idioma do navegador
+  (`navigator.language`); a escolha no seletor fica salva
+  (`menuOptions.lang`) e vence o navegador nas próximas aberturas.
+
+## 0.8.11 refeita (21 dez 2026 21:58, "Em reforma" nas lojas)
+- Mesmo padrão do bar: hover/toque longo em loja/prédio saqueável
+  ou loja de armas quebrados/em reparo mostra "Em reforma" junto
+  ao cursor/dedo, empilhado acima do caixa. Loja intacta não
+  mostra; o bar continua pelo rótulo próprio, sem duplicar.
+
+## 0.8.11 refeita (21 dez 2026 21:47, bar roubado/reformado)
+- Depois de roubar e o bar ser reformado, volta neutro e utilizável:
+  entrar de novo converte, recrutar e roubar outra vez funcionam
+  (ciclo completo testado). Painel do bar neutro/rival ganhou
+  "Entrar com a seleção" (antes era beco sem saída sem botão, com
+  texto antigo de capturar pela porta); bar em reforma mostra
+  "Em reforma" no hover/toque longo e o botão fica desabilitado.
+  Reparo não fica mais segurado por quem ficou dentro sem saquear.
+
+## 0.8.11 refeita (21 dez 2026 21:19-21:24, adiantar mecanicas)
+- Briefing/checklist originais: nomes oficiais MNSLVLN, curto MNSINF,
+  briefing MNSINFBRF (= narracao dos .m13 BRFlvl, transcrita) e
+  MISSION OBJECTIVES MNO por vinkje; exibido em pt-BR
+  desde 21 dez 2026 22:05 (original EN em STORY_TEXT_EN).
+- Caixa inicial variado por setor em TODOS os mapas (regra de Diego:
+  valor variado no comeco, separado por setores, areas ricas rendem
+  mais, depois soma compras). Nos arquivos e' 1 seco sem valor de
+  area — faixas/pesos sao CALIBRACAO rotulada; sector/wealth do
+  build (setor real do KnowledgeMap), variacao deterministica por
+  hash, reparo a 50% do inicial, inocente espera ~15,5s (timer
+  confirmado) e prefere area rica. Entrar/converter bar NAO zera o
+  caixa; dono pode quebrar/roubar o proprio bar pelo menu.
+- Suit com sprite/retrato originais U004/ifup04 (atlas regenerado);
+  skin provado sem sprite proprio (U000/ifup08 default do original).
+- Tram fases 6/10 corrigido (frames, nao segundos; composicao exata
+  com Leader, rival fase 6 3x, vazio); banco fase 7 maquina de
+  estados (portador/ticketman anda, Riot x50, Police x4, rival ataca
+  bordel, derrotas); trafego fase 8 (6 pistas, WarpZ, StopTraffic);
+  patrulha policial por setores fases 1-3 (MasterMind Patrol).
+- Score fase 4 +1M/target (formula confirmada; lista de alvos
+  hipotese forte rotulada). Estoque inicial pub segue calibracao
+  (inicial nao existe nos arquivos; teto 10 confirmado).
+- Ficou: MasterMind completo fases 4-11/Program fino, Avoid/Clear/
+  Contain/Backup sem gerador lido, listas Targets/Stadions nao
+  serializadas, InterfaceMsg/lmsg sem texto.
+
+## 0.8.11 refeita (21 dez 2026, pedido de Diego 21:17)
+- Valor do caixa do prédio (loja/casa/prédio, pub, loja de armas)
+  aparece só ao passar o mouse por cima (PC) e no toque longo
+  (celular, ~2,5 s acima do dedo; com seleção o radial abre junto).
+  Sem hover/toque nada aparece (tela limpa); prédio sem acesso não
+  mostra; valor lido do snapshot a cada frame (atualiza ao vivo).
+- Mesmo padrão (21:23) para "Clique para abrir" do bar e para o
+  aviso "destrua a van / para libertar unidade": só no hover do
+  mouse ou no toque longo (~2,5 s); sem hover/toque nada aparece.
+  Sprite inteiro da van continua clicável; toque curto ataca.
+- "Clique para abrir" do bar junto ao cursor (21:28): aparece no
+  lugar do mouse ao passar sobre o bar (empilhado logo acima do
+  rótulo do caixa; no celular, junto ao dedo do toque longo).
+  Removidos a seta longa até a porta e o texto sobre o prédio.
+- Bar só saqueia pela opção "roubar" (21:30): clique/toque
+  simples entra e converter o bar NÃO zera nem mexe no caixa
+  (bug: caixa ia pra €0 ao entrar). Quebrar/tijolo pelo menu
+  quebra sem transferir o caixa — ele fica no bar, inclusive
+  depois do reparo; só "roubar" (radial ao segurar, trava
+  `rob` na simulação) quebra, entra e transfere o caixa.
+  Dono pode quebrar/roubar o próprio bar (21:34), como no original.
+- Notificações removidas (21:25): sem caixa do lado direito no
+  horizontal, sem caixa no topo no vertical e sem linha de aviso
+  no painel lateral (chatLog) — `feed()` virou no-op e as chamadas
+  ficam como pontos de aviso. Sistema de notificações fica para
+  depois, quando Diego mandar. Chat entre jogadores continua.
+
 ## 0.8.11 (21 dez 2026, liberada por Diego)
 - Score fiel por parâmetros (começa 0; kill/conversão/beer 0; gastar neutro; renda pub MP neutra).
 - Economia: caixa nasce €1, compra inocente integral, TakeMoney no golpe que quebra, reparo máquina de estados ~120s caixa €1, estoque pub com skin, supporter loyalty/deserção/seguir líder/sem controle direto.

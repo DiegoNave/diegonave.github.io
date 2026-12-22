@@ -782,13 +782,13 @@
    "pubs": 3,
    "shops": 13,
    "pubs_accessible": 2,
-   "shops_accessible": 11,
+   "shops_accessible": 13,
    "weapons": 1,
    "cars": 0,
    "vehicles_scenario": 31,
    "weapons_accessible": 1,
    "buildings": 37,
-   "buildings_accessible": 19,
+   "buildings_accessible": 22,
    "footprint_cells": 701,
    "footprint_blocked": 238,
    "footprint_walkable": 0,
@@ -1556,10 +1556,10 @@
    "objective": "area"
   }
  ],
- "atlas_frames": 5511,
+ "atlas_frames": 5770,
  "atlas_size": [
   4096,
-  3917
+  3952
  ],
  "shirts": 24,
  "emblems": 22,
@@ -1627,7 +1627,9 @@
     "police": "data/hud/portrait-police.png",
     "riot": "data/hud/portrait-riot.png",
     "owner": "data/hud/portrait-owner.png",
-    "chick": "data/hud/portrait-chick.png"
+    "chick": "data/hud/portrait-chick.png",
+    "suit": "data/hud/portrait-suit.png",
+    "skin": "data/hud/portrait-skin.png"
    },
    "icons": {
     "brick": "data/hud/icon-brick.png",
@@ -1670,9 +1672,11 @@
    "ifup01.bmp",
    "ifup02.bmp",
    "ifup03.bmp",
+   "ifup04.bmp",
    "ifup05.bmp",
    "ifup06.bmp",
    "ifup07.bmp",
+   "ifup08.bmp",
    "ifup09.bmp",
    "ifup10.bmp",
    "ifup11.bmp",
@@ -1691,6 +1695,8 @@
    "rat",
    "raver",
    "riot",
+   "skin",
+   "suit",
    "supporter"
   ],
   "icons": [

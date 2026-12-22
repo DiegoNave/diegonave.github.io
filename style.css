@@ -762,13 +762,19 @@ body[data-layout="vertical"] #mapGrid.mapList .mapCard .meta{font-size:15px}
 .radialRave{font-size:20px;line-height:1}
 .radialChant{left:38px;top:38px}
 
-/* prints verticais de Diego (18 dez 2026): botão-pílula já traz o
-   texto desenhado no sprite — o rótulo em texto duplicava ao lado
-   (TORCIDA TORCIDA). Rótulo só aparece se a imagem falhar. */
-.menuBtn{padding:0 10px}
-.menuBtnLabel{position:absolute;inset:0;display:flex;align-items:center;
-  justify-content:center;opacity:0}
-.menuBtn:has(.menuBtnImgNormal[hidden]) .menuBtnLabel{opacity:1}
+/* Botões do menu (Diego, 21 dez 2026 22:15): a imagem é só o fundo
+   (forma + ícone, sem texto desenhado) e o rótulo é texto HTML por
+   cima, na mesma posição/tamanho do texto antigo do sprite
+   (x=128/526, fonte 40/526 da largura), para traduzir com o seletor
+   de idioma. Sem imagem (alfa só-código) o rótulo continua visível
+   sobre o fundo em gradiente do botão. */
+.menuBtn{padding:0 10px;container-type:inline-size}
+.menuBtnLabel{position:absolute;left:24.3%;top:50%;transform:translateY(-50%);
+  z-index:3;opacity:1;color:rgb(70,70,74);white-space:nowrap;
+  font-family:"Arial Narrow","Liberation Sans Narrow","Noto Sans Condensed",Arial,sans-serif;
+  font-weight:700;letter-spacing:.01em;line-height:1;
+  font-size:clamp(13px,1.9vw,24px);font-size:7.6cqw}
+.menuBtn[aria-pressed="true"] .menuBtnLabel{color:rgb(12,12,14)}
 body[data-layout="vertical"] .menuBtn{padding:0 6px}
 /* seletores de camisa/emblema: miniaturas pequenas, lista inteira
    na tela; no vertical vira folha suspensa no rodapé, sem corte */

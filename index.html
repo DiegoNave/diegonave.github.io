@@ -155,7 +155,7 @@ document.addEventListener("error", function (e) {
                  As 11 fases jogáveis contra a torcida rival da CPU, com os objetivos dos gatilhos originais.</p>
               <div class="arrowRow">
                 <button type="button" id="storyPrev" class="arrowBtn" aria-label="Missão anterior">◀</button>
-                <div id="storyPick" class="arrowPick"><img id="storyPickImg" alt="" data-fallback-hide><span id="storySelectedLabel">1. Going Dutch</span></div>
+                <div id="storyPick" class="arrowPick"><img id="storyPickImg" alt="" data-fallback-hide><span id="storySelectedLabel">1. Rumo à Holanda</span></div>
                 <button type="button" id="storyNext" class="arrowBtn" aria-label="Próxima missão">▶</button>
               </div>
               <p id="storyBriefing" class="storyBriefing" role="status"></p>
@@ -381,6 +381,9 @@ document.addEventListener("error", function (e) {
               </label>
               </div><div>
               <h3>Jogo</h3>
+              <label>Idioma
+                <span class="arrowRow arrowRowSmall"><button type="button" class="arrowBtn" data-arrow-for="optLanguage" data-arrow-dir="-1" aria-label="Anterior">◀</button><span class="arrowPick"><span id="optLanguageLabel"></span><select class="arrowHiddenSelect" aria-hidden="true" tabindex="-1" id="optLanguage"><option value="pt-BR" selected>Português (BR)</option><option value="en">English</option></select></span><button type="button" class="arrowBtn" data-arrow-for="optLanguage" data-arrow-dir="1" aria-label="Seguinte">▶</button></span>
+              </label>
               <label class="check">
                 <input type="checkbox" id="optCollision">
                 Mostrar overlay de colisão ao entrar na partida (tecla C alterna)
