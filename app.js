@@ -23,10 +23,27 @@ const SHIRTS = HAS_DATA ? MP_SHIRTS : Array.from({ length: 24 }, (_, i) => ({
   id: i, name: "Camisa " + (i + 1) + " (dados não gerados)", img: "",
   primary: "#8f1218", secondary: "#ffffff",
 }));
-const EMBLEMS = HAS_DATA ? MP_EMBLEMS : Array.from({ length: 22 }, (_, i) => ({
+/* Emblemas: 22 originais + 61 escudos de torcidas brasileiras enviados
+   por Diego (21 dez 2026), separados nas categorias das imagens dele:
+   União Dedo pro Alto, União Punho Cruzado, Lado A, Lado B e
+   União Punho Colado (data/emblems_br.js, build/extract_br_emblems.py).
+   Índices 0-21 continuam os originais; 22-82 os brasileiros; o
+   aleatório é a opção seguinte ao último (83). */
+const EMBLEM_ORIGINALS = HAS_DATA ? MP_EMBLEMS : Array.from({ length: 22 }, (_, i) => ({
   id: i, name: "Emblema " + (i + 1) + " (dados não gerados)",
   file: "team" + String(i).padStart(2, "0") + ".bmp", img: "",
 }));
+const EMBLEM_BR = HAS_DATA && typeof MP_EMBLEMS_BR !== "undefined" &&
+  Array.isArray(MP_EMBLEMS_BR) ? MP_EMBLEMS_BR : [];
+const EMBLEMS = [
+  ...EMBLEM_ORIGINALS.map(e => ({ ...e, category: "Originais" })),
+  ...EMBLEM_BR.map((e, i) => ({ ...e, id: EMBLEM_ORIGINALS.length + i })),
+];
+const EMBLEM_RANDOM = EMBLEMS.length; // opção aleatório, depois do último
+const EMBLEM_CATEGORIES = [...new Set(EMBLEMS.map(e => e.category))];
+const emblemAt = i => EMBLEMS[i] || EMBLEMS[0];
+const emblemCategoryIndices = cat =>
+  EMBLEMS.map((e, i) => e.category === cat ? i : -1).filter(i => i >= 0);
 const SPR = HAS_DATA ? MP_SPRITES : { frames: [], anims: {} };
 const sfx = new AUDIO.SfxPlayer({ sounds: HAS_DATA ? MP_SFX : {} }); // SFX + canto em loop (0.8.0) + audioloop só no menu (0.8.1)
 /* Vista do mapa em pixels CSS (= pixels do mundo, sprites 1:1): muda com
@@ -39,6 +56,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let mode = "solo";                 // solo | host | client
 let myShirt = 0;
 let myEmblem = 0;
+let myEmblemCategory = "Originais";
 let host = null;                   // NET.HostSession (solo/host)
 let client = null;                 // NET.ClientSession (client)
 let myId = "p1";
@@ -70,7 +88,7 @@ let ready = false;
    nesta sessão (voltar ao lobby e reentrar no mapa mantém) e só voltam
    depois de recarregar importando o arquivo exportado. A chave antiga
    de localStorage é removida para nenhuma edição velha ressuscitar. */
-const GAME_VERSION = "0.8.8";
+const GAME_VERSION = "0.8.11";
 const DEBUG_STORAGE_KEY = "hooligans_mp_debug_lines_v1";
 try {
   if (typeof localStorage !== "undefined" && localStorage.removeItem)
@@ -231,7 +249,20 @@ function cycleShirt(d) {
 }
 function cycleEmblem(d) {
   if (!HAS_DATA || !EMBLEMS.length) return;
-  myEmblem = (myEmblem + d + EMBLEMS.length + 1) % (EMBLEMS.length + 1); // 23ª = aleatório
+  // setas trocam dentro da categoria; aleatório fica no fim dos Originais
+  const slots = emblemCategoryIndices(myEmblemCategory);
+  if (myEmblemCategory === "Originais") slots.push(EMBLEM_RANDOM);
+  let pos = slots.indexOf(myEmblem);
+  if (pos < 0) pos = 0;
+  myEmblem = slots[(pos + d + slots.length) % slots.length];
+  buildEmblemGrid(); syncProfile(); sfx.uiClick();
+}
+function cycleEmblemCategory(d) {
+  if (!HAS_DATA || !EMBLEM_CATEGORIES.length) return;
+  const i = Math.max(0, EMBLEM_CATEGORIES.indexOf(myEmblemCategory));
+  myEmblemCategory =
+    EMBLEM_CATEGORIES[(i + d + EMBLEM_CATEGORIES.length) % EMBLEM_CATEGORIES.length];
+  myEmblem = emblemCategoryIndices(myEmblemCategory)[0];
   buildEmblemGrid(); syncProfile(); sfx.uiClick();
 }
 function cycleMap(d) {
@@ -245,6 +276,8 @@ if ($("shirtPrev")) $("shirtPrev").onclick = () => cycleShirt(-1);
 if ($("shirtNext")) $("shirtNext").onclick = () => cycleShirt(1);
 if ($("emblemPrev")) $("emblemPrev").onclick = () => cycleEmblem(-1);
 if ($("emblemNext")) $("emblemNext").onclick = () => cycleEmblem(1);
+if ($("emblemCatPrev")) $("emblemCatPrev").onclick = () => cycleEmblemCategory(-1);
+if ($("emblemCatNext")) $("emblemCatNext").onclick = () => cycleEmblemCategory(1);
 if ($("mapPrev")) $("mapPrev").onclick = () => cycleMap(-1);
 if ($("mapNext")) $("mapNext").onclick = () => cycleMap(1);
 
@@ -339,10 +372,17 @@ function buildEmblemGrid() {
     return;
   }
   const emblemRandom = myEmblem >= EMBLEMS.length;
+  if (!emblemRandom) myEmblemCategory = EMBLEMS[myEmblem].category;
+  const catName = $("emblemCatName");
+  if (catName) catName.textContent = myEmblemCategory + " · " +
+    (EMBLEM_CATEGORIES.indexOf(myEmblemCategory) + 1) + "/" +
+    EMBLEM_CATEGORIES.length;
+  const slots = emblemCategoryIndices(myEmblemCategory);
+  if (myEmblemCategory === "Originais") slots.push(EMBLEM_RANDOM);
   $("emblemName").textContent = emblemRandom
-    ? "🎲 Aleatório · 23/23 (sorteia ao começar)"
-    : EMBLEMS[myEmblem].name + " (" + EMBLEMS[myEmblem].file + ") · " +
-      (myEmblem + 1) + "/" + (EMBLEMS.length + 1);
+    ? "🎲 Aleatório · " + slots.length + "/" + slots.length + " (sorteia ao começar)"
+    : EMBLEMS[myEmblem].name + " · " + EMBLEMS[myEmblem].category + " · " +
+      (slots.indexOf(myEmblem) + 1) + "/" + slots.length;
   const emblemPickImg = $("emblemPickImg");
   if (emblemPickImg) { emblemPickImg.hidden = emblemRandom; if (!emblemRandom) emblemPickImg.src = EMBLEMS[myEmblem].img; }
   if (typeof updateProfilePreview === "function") updateProfilePreview();
@@ -358,7 +398,7 @@ $("inTeam").addEventListener("change", syncProfile);
    Torcida (I.D.), História (Season), Briga MP (Riot), Opções e Sobre
    (no lugar do Exit, sem sair). Abertura do jogo cai sempre em
    Torcida (0.8.1, sem lembrar a última aba); voltar ao lobby após
-   partida continua caindo em Briga MP. */
+   partida volta ao modo de onde saiu (História/Briga MP, 0.8.9). */
 const PROFILE_STORAGE_KEY = "hooligans_mp_profile_v1";
 const OPTIONS_STORAGE_KEY = "hooligans_mp_options_v1";
 let menuPanel = "torcida";
@@ -477,7 +517,7 @@ function updateProfilePreview() {
 function saveProfile() {
   try {
     if (typeof localStorage !== "undefined")
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile()));
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ ...profile(), emblemV: 2 }));
   } catch (e) { /* sem persistência neste contexto */ }
 }
 function loadSavedProfile() {
@@ -493,7 +533,9 @@ function loadSavedProfile() {
     if (Number.isInteger(saved.shirt) && saved.shirt >= 0 && saved.shirt <= SHIRTS.length)
       myShirt = saved.shirt;
     if (Number.isInteger(saved.emblem) && saved.emblem >= 0 && saved.emblem <= EMBLEMS.length)
-      myEmblem = saved.emblem;
+      // perfil antigo: 22 era o aleatório (hoje 22 é o 1º escudo BR)
+      myEmblem = saved.emblemV !== 2 && saved.emblem === 22 && EMBLEMS.length > 22
+        ? EMBLEM_RANDOM : saved.emblem;
     return true;
   } catch (e) { return false; }
 }
@@ -742,11 +784,11 @@ function playerListHtml(players, removable) {
       .map((t, i) => '<span class="tag' + (i === 1 && p.ready ? " ready" : "") + '">' + t + "</span>").join(" ");
     const rm = removable && !p.host
       ? '<button data-remove="' + p.id + '" title="Remover">✕</button>' : "";
-    return "<li><img class=\"emblem\" src=\"" + EMBLEMS[p.emblem || 0].img + "\" alt=\"\">" +
+    return "<li><img class=\"emblem\" src=\"" + emblemAt(p.emblem || 0).img + "\" alt=\"\">" +
       "<img src=\"" + SHIRTS[p.shirt].img + "\" alt=\"\">" +
       '<div class="who"><b></b><span>' +
       (p.shirtRandom ? "🎲 camisa aleatória" : SHIRTS[p.shirt].name) + " · " +
-      (p.emblemRandom ? "🎲 emblema aleatório" : EMBLEMS[p.emblem || 0].name) +
+      (p.emblemRandom ? "🎲 emblema aleatório" : emblemAt(p.emblem || 0).name) +
       "</span></div>" + tags + rm + "</li>";
   }).join("");
 }
@@ -876,7 +918,7 @@ function ensureHost() {
       if (ev.t === "shirtChanged")
         lobbyMsg("Camisa repetida: " + ev.player.name + " ficou com " + SHIRTS[ev.to].name + ".");
       if (ev.t === "emblemChanged")
-        lobbyMsg("Emblema repetido: " + ev.player.name + " ficou com " + EMBLEMS[ev.to].name + ".");
+        lobbyMsg("Emblema repetido: " + ev.player.name + " ficou com " + emblemAt(ev.to).name + ".");
       renderHostLobby();
     },
   });
@@ -1814,6 +1856,10 @@ function enterGame(map, players, debugLines) {
   sfx.stopChant(); sfx.stopRave(); // canto/rave da partida anterior não vaza
   sfx.setMenuMusic(false); // 0.8.1: missão/partida SEM música (só menu)
   game.initialCamCentered = false; // 1º snapshot centra na própria torcida
+  /* 0.8.9 (Diego): voltar ao lobby volta para a última tela/modo de
+     onde saiu — História volta ao modo História, multiplayer ao
+     Briga MP (substitui cair na tela inicial/Torcida). */
+  game.returnPanel = map.story ? "historia" : "briga";
   game.on = true; game.map = map; game.players = players;
   game.snap = game.snapPrev = null; game.sel.clear();
   game.selPub = game.selShop = game.selWeapon = null; game.overShown = false;
@@ -1835,6 +1881,7 @@ function enterGame(map, players, debugLines) {
     : storedDebugLines(map.id), false);
   if (menuOptions.debugger) toggleDebugger(true);
   $("lobby").hidden = true; $("game").hidden = false; $("overlay").hidden = true;
+  hideConfirmBack();
   syncTouchBarVisibility();
   resizeCanvas(); // vista = palco real (tela menos placar/HUD), antes do spawn
   $("chatLog").innerHTML = "";
@@ -1845,11 +1892,7 @@ function enterGame(map, players, debugLines) {
   game.cam.y = clamp(sp.y - H / 2, 0, Math.max(0, map.map_px[1] - H));
   mapImg(map); mapImg(map, true);
   game.selCar = null; game.pushPending = null;
-  if (map.story && map.objective)
-    feed("História — " + map.title + ": " + map.objective.text);
-  else
-    feed("Last Man Standing em " + map.title + ". Domine pubs (300/min), recrute e elimine os hardcore rivais.");
-  feed("🚗 Direito no carro bronze coloca a seleção dentro (só ele é pilotável; o resto é cenário); esquerdo nele seleciona, direito no chão dirige, E desembarca. Bulch empurra o container verde (direito nele, depois direito no destino).");
+  // 0.8.9 (Diego): sem notificações de abertura — tela limpa
   cv.focus();
 }
 function messageLine(text) {
@@ -1915,6 +1958,7 @@ function clearGameScreen() {
   $("debugPanel").hidden = true;
   game.acc = 0; game.overShown = false; game.mini = null;
   $("overlay").hidden = true;
+  hideConfirmBack();
   syncTouchBarVisibility();
   $("chatInput").value = ""; $("chatInput").hidden = true;
   $("chatLog").innerHTML = "";
@@ -1932,8 +1976,12 @@ function clearGameScreen() {
   $("lobby").hidden = false;
 }
 function showLobbyAfterReturn(message) {
+  const panel = game.returnPanel || "briga";
   clearGameScreen();
-  setMenuPanel("briga");
+  // 0.8.9 (Diego): voltar para a última tela/modo de onde saiu —
+  // História -> modo História, multiplayer -> Briga MP. (Substitui
+  // o comportamento anterior de cair na tela inicial/Torcida.)
+  setMenuPanel(panel);
   setMode(mode); // painéis corretos + sala preservada (host/solo) ou cliente
   if (mode === "client") {
     if (client && client.lobby) renderClientLobby();
@@ -1976,8 +2024,25 @@ function returnToLobby() {
   host.returnToLobby(); // broadcast returnLobby + onEvent mostra a sala aqui
   showLobbyAfterReturn("Partida encerrada — todos voltaram à sala. Clientes precisam marcar pronto de novo.");
 }
-$("btnBack").onclick = returnToLobby;
-$("btnBackGame").onclick = returnToLobby;
+/* 0.8.9 (Diego): antes de voltar, confirmação — "voltar ao lobby
+   cancela a partida atual, continuar?" Sim/Não. Não = continua
+   jogando; Sim = volta ao modo de onde saiu. */
+function requestReturnToLobby() {
+  sfx.uiClick();
+  const box = $("confirmBack");
+  if (!box) { returnToLobby(); return; }
+  box.hidden = false;
+  const no = $("btnBackNo");
+  if (no && no.focus) no.focus();
+}
+function hideConfirmBack() { const box = $("confirmBack"); if (box) box.hidden = true; }
+$("btnBack").onclick = requestReturnToLobby;
+$("btnBackGame").onclick = requestReturnToLobby;
+$("btnBackYes").onclick = () => { hideConfirmBack(); returnToLobby(); };
+$("btnBackNo").onclick = () => {
+  sfx.uiClick(); hideConfirmBack();
+  if (game.on) cv.focus();
+};
 
 /* ---------------- depurador F2 (paleta + linha de colisão) ----------------
    Igual ao depurador do single-player, mas a ferramenta desenha uma
@@ -2307,79 +2372,12 @@ function pushSnap(snap) {
   }
   for (const ev of snap.events || []) {
     sfx.playEvent(ev, camCenter()); // host e clientes ouvem os eventos da simulação
-    if (ev.t === "kill" && ev.victim !== "police") {
-      const by = game.players.find(p => p.id === ev.by);
-      const vic = game.players.find(p => p.id === ev.victim);
-      if (by && vic) feed(by.team + " derrubou um " + SIM.TYPES[ev.kind].name + " de " + vic.team + ".");
-    } else if (ev.t === "pub") {
-      const by = game.players.find(p => p.id === ev.by);
-      if (by) feed(by.team + " dominou um pub (+300/min).");
-    } else if (ev.t === "eliminated") {
-      const p = game.players.find(x => x.id === ev.player);
-      if (p) feed(p.team + " foi eliminado (sem hardcore vivos).");
-    else if (ev.t === "chant" && ev.by === myId)
-      feed("🎵 Cantando! Lealdade dos supporters sobe perto do líder.");
-    else if (ev.t === "weaponOwner")
-      feed("🔫 O dono da loja de armas saiu defendendo com espingarda!");
-    } else if (ev.t === "shopBroken")
-      feed(ev.weapon ? "Loja de armas quebrada — saqueie lá dentro (cuidado com o dono)!"
-                     : "Uma loja foi quebrada — entre e saqueie lá dentro!");
-    else if (ev.t === "enterShop" && ev.by === myId)
-      feed("Suas unidades entraram na loja e estão saqueando lá dentro.");
-    else if (ev.t === "loot" && ev.by === myId)
-      feed("Saque concluído: +€" + (ev.amount || 0) + " no caixa da torcida.");
-    else if (ev.t === "lootDone") feed("Caixa levado inteiro — saqueadores saíram.");
-    else if (ev.t === "repaired") feed("🔧 Prédio reparado e reaberto.");
-    else if (ev.t === "cupPickup") { const by = game.players.find(x => x.id === ev.by);
-      feed("🏆 " + (by ? by.team : "Alguém") + " pegou a taça!"); }
-    else if (ev.t === "cupSteal") { const by = game.players.find(x => x.id === ev.by);
-      feed("🏆 " + (by ? by.team : "Alguém") + " roubou a taça no contato!"); }
-    else if (ev.t === "cupDrop") feed("🏆 A taça caiu no chão!");
-    else if (ev.t === "turretEnter" && ev.by === myId)
-      feed("🧱 Em torre de tijolos: parado arremessando. Direito fora da área para sair.");
-    else if (ev.t === "enterService" && ev.by === myId)
-      feed("💊 Dentro do estabelecimento — clique nele para usar o serviço e sair.");
-    else if (ev.t === "arrested") {
-      const vic = game.players.find(p => p.id === ev.victim);
-      feed("🚔 " + (vic ? vic.team : "Alguém") + " teve um " +
-        (SIM.TYPES[ev.kind] ? SIM.TYPES[ev.kind].name : ev.kind) +
-        " preso" + (ev.van >= 0 ? " na van (" + ev.prisoners + " preso(s)) — quebre a van para libertar!" : "!"));
-    } else if (ev.t === "rave" && ev.by === myId)
-      feed("🪩 Rave! O raver dança com o estéreo — mover/parar para a música.");
-    else if (ev.t === "eliminated" && ev.reason === "allArrested") {
-      const vic = game.players.find(p => p.id === ev.player);
-      feed("🚔 Todos os hooligans de " + (vic ? vic.team : "uma torcida") +
-        " foram presos — ninguém livre para resgatar. Game over!");
-    } else if (ev.t === "vanBroken")
-      feed("🚐 Van da polícia quebrada — " + ev.freed + " preso(s) libertado(s)!");
-    else if (ev.t === "teargas")
-      feed("Gás lacrimogêneo do riot squad — sai da nuvem!");
-    else if (ev.t === "serviceOwner")
-      feed("🔫 O dono saiu defendendo com espingarda!");
-    else if (ev.t === "buyPills" && ev.by === myId)
-      feed("💊 Líder com " + ev.pills + " pílula(s). Selecione o líder + colegas e use Dar dope.");
-    else if (ev.t === "giveDope" || ev.t === "dopeUp")
-      feed("💊 Dope aplicado em " + ev.amount + " unidade(s) (+dano/velocidade, palpite).");
-    else if (ev.t === "hireChick" && ev.by === myId)
-      feed("💋 Chick contratada — direito num inimigo para flirtar/distrair.");
-    else if (ev.t === "flirt")
-      feed("💋 Flirt! O alvo ficou apaixonado/distraído.");
-    else if (ev.t === "restore" && ev.by === myId)
-      feed("💋 Saúde restaurada no bordel (stamina sofreu).");
-    else if (ev.t === "enterWeapon" && ev.by === myId)
-      feed("🔫 Dentro da loja de armas — clique nela para comprar e sair.");
-    else if (ev.t === "buyWeapon") {
-      const by = game.players.find(p => p.id === ev.by);
-      if (by && SIM.TYPES[ev.kind] && SIM.WEAPONS[ev.kind])
-        feed("🔫 " + by.team + ": " + SIM.TYPES[ev.kind].name + " com " +
-          SIM.WEAPONS[ev.kind].name + " nível " + (Number(ev.level) || 1) + ".");
-    }
-    if (ev.t === "buyWeapon" || ev.t === "explosion")
-      game.markers.push({ x: ev.x, y: ev.y, t: performance.now(),
-        text: ev.t === "explosion" ? "💥" : "🔫 nv" + (Number(ev.level) || 1) });
-    if (["kill", "pub", "loot", "recruit"].includes(ev.t))
-      game.markers.push({ x: ev.x, y: ev.y, t: performance.now(),
-        text: ev.t === "loot" ? "+" + ev.amount : ev.t === "pub" ? "PUB!" : ev.t === "recruit" ? "novo!" : "✕" });
+    /* 0.8.9 (Diego: "vamos remover essas informações da tela, o jogo
+       está muito poluido, não quero mais notificações do que
+       aconteceu"): sem feed de eventos (derrubou, preso, saque...)
+       nem marcadores flutuantes de acontecimento. Só o som fica.
+       Retorno das ações do próprio jogador (erros/instruções) e o
+       rótulo da van com unidade dele presa continuam. */
   }
   if (snap.story && snap.story.progress) {
     const txt = "★ " + snap.story.progress.text;
@@ -2428,7 +2426,7 @@ function sendCommand(cmd) {
 /* HUD dentro do jogo (layout original): líderes no canto superior
    esquerdo, dinheiro+minimapa, infobox com retratos/contexto e
    mensagens/chat + FRAGS/#UNITS. Retratos ifup* originais. */
-const portraitSrc = kind => "data/hud/portrait-" + kind + ".png";
+const portraitSrc = kind => "data/hud/portrait-" + ({skin:"hool",suit:"owner"}[kind]||kind) + ".png"; // skin sem sprite/retrato original
 const led4 = n => String(Math.max(0, Math.min(9999, Number(n) || 0))).padStart(4, "0");
 /* Prédio/casa/loja genérica saqueável (Diego): t="building" entra na mesma
    lista de estado das lojas (snap.shops), na ordem dos props. */
@@ -2570,7 +2568,7 @@ function updateHud(snap) {
     const s = snap.players.find(x => x.id === p.id) ||
       { alive: 0, eliminated: false, cash: 0, frags: 0 };
     return '<div class="chip' + (s.eliminated ? " dead" : "") + '" style="border-color:' +
-      SHIRTS[p.shirt].primary + '"><img class="emblem" src="' + EMBLEMS[p.emblem || 0].img + '" alt="">' +
+      SHIRTS[p.shirt].primary + '"><img class="emblem" src="' + emblemAt(p.emblem || 0).img + '" alt="">' +
       '<img src="' + SHIRTS[p.shirt].img + '" alt="">' +
       '<span class="n"></span><span>€' + (Number(s.cash) || 0) + " · " +
       (snap.mode === "strategic"
@@ -2677,6 +2675,18 @@ $("weaponPopup").addEventListener("mousedown", e => e.stopPropagation());
 $("weaponPopup").addEventListener("contextmenu", e => {
   e.preventDefault(); e.stopPropagation();
 });
+/* 0.8.9 (Diego): recruta comprado no bar vai para o líder
+   específico selecionado. Líder selecionado = líder vivo meu na
+   seleção, todos do mesmo grupo (retrato/tecla do grupo seleciona
+   líder+grupo). Nenhum líder ou líderes de grupos diferentes
+   (selecionar todos) = nenhum específico -> comportamento atual. */
+function selectedLeader(units) {
+  const leaders = (units || viewUnits()).filter(u =>
+    u.owner === myId && u.kind === "leader" && !u.dead && game.sel.has(u.id));
+  if (!leaders.length) return null;
+  const groups = new Set(leaders.map(u => u.group));
+  return groups.size === 1 ? leaders[0] : null;
+}
 function renderPubPanel(box, snap, idx, visualW) {
   const pub = snap.pubs[idx];
   const me = snap.players.find(x => x.id === myId);
@@ -2699,11 +2709,13 @@ function renderPubPanel(box, snap, idx, visualW) {
     game.sel.has(u.id) && u.owner === myId && !u.dead &&
     u.insideShop === null && u.insideWeapon === null &&
     u.insideLootWeapon === null && u.insidePub === null);
+  const recruitLeader = selectedLeader(allUnits);
   const pubMoney = pub && pub[4] !== undefined ? Number(pub[4]) || 0 : 0;
   const supporterBeer = pub && pub[5] !== undefined ? Number(pub[5]) || 0 : 0;
   const insideCount = pub && pub[6] !== undefined ? Number(pub[6]) || 0
     : insideMine.length;
   const capacity = pub && pub[7] ? Number(pub[7]) : SIM.PUB_CAPACITY;
+  const stock = pub && pub[12] ? pub[12] : null; // estoque por tipo
   const beerAmount = box._beerAmount || (pub && pub[8]) || SIM.BEER_DEFAULT;
   const nearMine = prop ? allUnits.filter(u =>
     u.owner === myId && !u.dead && u.insideShop === null &&
@@ -2760,14 +2772,27 @@ function renderPubPanel(box, snap, idx, visualW) {
       "sozinho e fica mais bravo e menos medroso (original); Beer não " +
       "reduz dano. Capacidade " + capacity +
       " também é palpite.</p>" +
+      '<p class="hint recruitLeaderHint">' + (recruitLeader
+        ? "Recrutas vão para o <b>líder " + (recruitLeader.group + 1) +
+          "</b> (selecionado)."
+        : "Selecione um líder (retrato/tecla do grupo) e os recrutas " +
+          "vão para ele.") + "</p>" +
       '<div class="row recruitGrid">' +
       Object.entries(SIM.TYPES)
-        .filter(([k]) => k !== "innocent" && k !== "owner" && k !== "riot")
-        .map(([k, t]) => '<button data-recruit="' + k + '" title="' + t.name +
-          " €" + t.price + '" aria-label="Recrutar ' + t.name + '"' +
-          (cash < t.price ? " disabled" : "") +
-          '><img src="' + portraitSrc(k) + '" alt="' + t.name +
-          '"><span>€' + t.price + "</span></button>")
+        // chick fora do bar (só no bordel) e polícia/riot fora de
+        // qualquer compra (Diego, 21 dez 2026)
+        .filter(([k]) => k !== "innocent" && k !== "owner" && k !== "riot" && k !== "chick" && k !== "police" && k !== "suit")
+        .map(([k, t]) => {
+          const n = stock && SIM.PUB_STOCK_KINDS.includes(k)
+            ? Number(stock[k]) || 0 : null;
+          return '<button data-recruit="' + k + '" title="' + t.name +
+            " €" + t.price + (n !== null ? " · estoque " + n : "") +
+            '" aria-label="Recrutar ' + t.name + '"' +
+            (cash < t.price || n === 0 ? " disabled" : "") +
+            '><img src="' + portraitSrc(k) + '" alt="' + t.name +
+            '"><span>€' + t.price +
+            (n !== null ? " · " + n : "") + "</span></button>";
+        })
         .join("") + "</div>";
   }
   html += '</div><div class="pubVisual"><span>AAAH... VAMOS TOMAR UMA CERVEJA?</span></div></div>';
@@ -2777,7 +2802,9 @@ function renderPubPanel(box, snap, idx, visualW) {
      só textos/disabled mudam — os botões são os mesmos elementos. */
   const sig = [idx, pub && pub[0], pub && pub[3], disputed, state,
     insideMine.map(u => u.id + ":" + Math.round((u.beer || 0) * 100)).join(","),
-    selectedOutside.length, supporterBeer, pubMoney].join("|");
+    selectedOutside.length, supporterBeer, pubMoney,
+    stock ? SIM.PUB_STOCK_KINDS.map(k => stock[k]).join(",") : "",
+    recruitLeader ? recruitLeader.id : ""].join("|");
   box._nearMine = nearMine;
   box._insideMine = insideMine;
   box._selectedOutside = selectedOutside;
@@ -2791,7 +2818,9 @@ function renderPubPanel(box, snap, idx, visualW) {
       : capturing ? "“disputado por " + capturing.team + "”" : "“pub livre”";
     box.querySelectorAll("[data-recruit]").forEach(b => {
       const t = SIM.TYPES[b.dataset.recruit];
-      if (t) b.disabled = cash < t.price;
+      const n = stock && SIM.PUB_STOCK_KINDS.includes(b.dataset.recruit)
+        ? Number(stock[b.dataset.recruit]) || 0 : null;
+      if (t) b.disabled = cash < t.price || n === 0;
     });
     return;
   }
@@ -2878,10 +2907,15 @@ function renderPubPanel(box, snap, idx, visualW) {
   box.querySelectorAll("[data-recruit]").forEach(b => b.onclick = () => {
     sfx.uiClick();
     const t = SIM.TYPES[b.dataset.recruit];
-    const r = sendCommand({ t: "recruit", pub: idx, kind: b.dataset.recruit });
+    // líder lido no clique (seleção pode ter mudado com o popup aberto)
+    const leader = selectedLeader();
+    const cmd = { t: "recruit", pub: idx, kind: b.dataset.recruit };
+    if (leader) cmd.leader = leader.id;
+    const r = sendCommand(cmd);
     feedback(r && r.ok === false
       ? "Não deu para recrutar: " + r.error
-      : "Recrutando " + (t ? t.name : b.dataset.recruit) + "…");
+      : "Recrutando " + (t ? t.name : b.dataset.recruit) +
+        (leader ? " para o líder " + (leader.group + 1) : "") + "…");
   });
 }
 /* popup ao vivo: dinheiro/renda/recrutamento atualizam a cada snapshot;
@@ -2939,7 +2973,9 @@ function renderWeaponPanel(box, snap, idx) {
       if (w) b.disabled = cash < w.price[u.weapon] || broken || alert;
     });
     box.querySelectorAll("[data-buy-ammo]").forEach(b => {
-      b.disabled = cash < SIM.AMMO_COST || broken || alert;
+      const u = insideMine.find(x => x.id === Number(b.dataset.buyAmmo));
+      const reload = u && SIM.ammoReloadCost(u);
+      b.disabled = !reload || cash < reload.total || broken || alert;
     });
     return;
   }
@@ -2981,10 +3017,13 @@ function renderWeaponPanel(box, snap, idx) {
           " (dano " + w.dmg[u.weapon] + ')">' + w.name + " nv" +
           (u.weapon + 1) + " €" + w.price[u.weapon] + "</button>";
       else if (w) html += '<span class="status">nível máximo</span>';
-      if (w && w.ammoMax && u.weapon >= 1 && u.ammo < w.ammoMax)
+      const reload = SIM.ammoReloadCost(u);
+      if (w && reload && reload.missing > 0)
         html += '<button data-buy-ammo="' + u.id + '"' +
-          (cash < SIM.AMMO_COST || broken || alert ? " disabled" : "") +
-          ">Munição €" + SIM.AMMO_COST + "</button>";
+          (cash < reload.total || broken || alert ? " disabled" : "") +
+          ' title="Recarga por bala faltante (original)">' +
+          "Munição €" + reload.total + " (" + reload.missing +
+          "×€" + reload.per + ")</button>";
       html += "</div>";
     }
     html += '<div class="row">';
@@ -3113,7 +3152,7 @@ function renderRecruit(snap) {
           insideMine.length + ' sua(s) dentro' +
           (shop[8] === 1 ? ' · <b>dono defendendo</b>' : ' · direito simples entra, segurar abre radial') +
           (isDope ? (leader ? ' · líder com <b>' + leader.pills + ' pílula(s)</b>' : ' · leve um líder (€' + SIM.PILL_COST + '/pílula)')
-                  : ' · chick €' + SIM.TYPES.chick.price + ', restaurar €' + SIM.RESTORE_COST + ' (palpite)') + '</span>' +
+                  : ' · chick €' + SIM.TYPES.chick.price + ', restaurar €' + SIM.RESTORE_COST) + '</span>' +
           '<button data-enter-service="1">Entrar com a seleção</button>';
         if (isDope && leader) html += '<button data-buy-pills="1">1 pílula €' + SIM.PILL_COST + '</button><button data-buy-pills="5">5 pílulas €' + SIM.PILL_COST * 5 + '</button><button data-dope-up="1">💊 Dopar quem está dentro</button>';
         if (!isDope && insideMine.length) html += '<button data-hire-chick="1">💋 Contratar chick €' + SIM.TYPES.chick.price + '</button>' +
@@ -3127,6 +3166,13 @@ function renderRecruit(snap) {
         on("[data-hire-chick]", () => sendCommand({ t: "hireChick", shop: idx }));
         on("[data-restore]", b => sendCommand({ t: "restore", unit: Number(b.dataset.restore), shop: idx }));
         on("[data-leave-service]", () => sendCommand({ t: "leaveService", units: insideMine.map(u => u.id), shop: idx }));
+        return;
+      }
+      const propH = propByIndex("shop", game.selShop);
+      if (propH && propH.kind === "hotel" && !shop[1]) {
+        box.innerHTML = '<span class="status"><b>HOTEL</b> · Suit €' + SIM.TYPES.suit.price + ' (só aqui)</span>' +
+          '<button data-hire-suit="1">Contratar suit €' + SIM.TYPES.suit.price + '</button>';
+        const b=box.querySelector("[data-hire-suit]"); if(b)b.onclick=()=>sendCommand({t:"hireSuit",shop:game.selShop});
         return;
       }
       box.innerHTML = '<span class="status"><b>' + buildingLabel(propByIndex("shop", game.selShop)).toUpperCase() + '</b> · Caixa: <b>€' + loot +
@@ -3231,7 +3277,7 @@ function viewUnits() {
     const stam = u[23] === undefined ? 100 : Math.max(0, Math.min(100, Number(u[23]) || 0));
     const down = !!u[24];
     const insideService = u[25] === undefined || u[25] < 0 ? null : u[25];
-    const pills = Math.max(0, Number(u[26]) || 0), dopeT = Math.max(0, Number(u[27]) || 0), charmT = Math.max(0, Number(u[28]) || 0);
+    const pills = Math.max(0, Number(u[26]) || 0), dopeLvl = Math.max(0, Number(u[27]) || 0), charmT = Math.max(0, Number(u[28]) || 0);
     const insideVan = u[29] === undefined || u[29] < 0 ? null : u[29];
     const inside = insideShop !== null || insideWeapon !== null ||
       insideLootWeapon !== null || insidePub !== null || insideCar !== null || insideService !== null || insideVan !== null;
@@ -3239,7 +3285,7 @@ function viewUnits() {
              x: inside ? u[3] : x, y: inside ? u[4] : y,
              hp: u[5], state: u[6], dir: u[7], fr: u[8], run: !!u[9], group: u[10],
              dead: u[6] === "dead", insideShop, insideWeapon, insideLootWeapon,
-             insidePub, insideCar, insideService, insideVan, pills, dopeT, charmT, beer, loyalty, turret, weapon, ammo, bricks, cons, stam, down, hasCup: !!u[30],
+             insidePub, insideCar, insideService, insideVan, pills, dopeLvl, charmT, beer, loyalty, turret, weapon, ammo, bricks, cons, stam, down, hasCup: !!u[30],
              atkMove: ["P", "K", "F"].includes(u[31]) ? u[31] : null,
              fear: Math.max(0, Math.min(1, Number(u[32]) || 0)),
              anger: Math.max(0, Math.min(1, Number(u[33]) || 0)) };
@@ -3272,7 +3318,7 @@ const ACTIONS = {
   rave: ["X", "C"],
 };
 function unitFrame(u) {
-  const A = SPR.anims[u.kind] || (u.kind === "innocent" ? SPR.anims.supporter : null);
+  const A = SPR.anims[u.kind] || (u.kind === "innocent"||u.kind==="skin" ? SPR.anims.supporter : u.kind==="suit" ? (SPR.anims.suit||SPR.anims.owner) : null);
   if (!A) return null;
   let acts = ACTIONS[u.state] || ["S"];
   if (u.state === "walk" && u.run) acts = ["R", "W"];
@@ -3298,17 +3344,27 @@ function unitFrame(u) {
 function playableBricks(map) {
   return (map && map.bricks ? map.bricks : []).filter(b => b.playable !== false);
 }
-function drawPubEmblem(ownerId, dx, dy, alpha) {
+/* 0.8.9 (Diego): logo da torcida maior sobre o bar dominado,
+   flutuando suave (sobe/desce). Só apresentação local: o relógio
+   é o do desenho (performance.now), sem tocar simulação/snapshot. */
+const PUB_EMBLEM_SIZE = 56;
+function drawPubEmblem(ownerId, dx, dy, alpha, now, phase) {
   const emblem = emblemOf(ownerId);
   const im = emblem !== null ? emblemImgs[emblem] : null;
   if (!im || !im.complete || !im.naturalWidth) return;
-  const size = 34;
+  const size = PUB_EMBLEM_SIZE;
+  const t = now === undefined ? performance.now() : now;
+  const bob = Math.sin(t / 520 + (phase || 0) * 1.7) * 5;
   ctx.save();
   ctx.globalAlpha = alpha === undefined ? 1 : alpha;
-  ctx.fillStyle = "rgba(0,0,0,.38)";
-  ctx.beginPath(); ctx.ellipse(dx, dy + 3, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
+  // sombra fica no prédio e encolhe quando a logo sobe
+  const lift = (5 - bob) / 10; // 0 embaixo, 1 no topo da flutuação
+  ctx.fillStyle = "rgba(0,0,0," + (0.38 - lift * 0.14).toFixed(3) + ")";
+  ctx.beginPath();
+  ctx.ellipse(dx, dy + 5, 20 - lift * 5, 6 - lift * 1.5, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(im, dx - size / 2, dy - size + 4, size, size);
+  ctx.drawImage(im, dx - size / 2, dy - size + 4 + bob, size, size);
   ctx.restore();
 }
 
@@ -3398,6 +3454,119 @@ function drawPubFloatLabel(idx, p, pub, now) {
   ctx.restore();
 }
 
+/* 0.8.9 (Diego): unidade do JOGADOR presa -> van mostra
+   "destrua a van / para libertar unidade" (duas linhas). Sem
+   unidade dele dentro, van sem rótulo (tela limpa). */
+function myPrisonerInVan(vanIdx) {
+  return viewUnits().some(u => u.owner === myId && u.insideVan === vanIdx);
+}
+/* 0.8.9 refeita (Diego, 21 dez 2026 19:41, print das duas vans):
+   "o botão da van pode ser maior? faça com que o sprite inteiro
+   seja um botão clicavel". Aviso maior (fonte 15, caixa 196x50,
+   era 12/~140x34) e área clicável = retângulo INTEIRO do sprite
+   (bb do prop / frame do atlas, 79x70) + o próprio aviso — antes
+   era um círculo de raio 78 em volta da âncora (y*2), que deixava
+   o topo e os cantos do sprite fora do clique. */
+const VAN_LABEL_W = 196, VAN_LABEL_H = 50;
+function vanSpriteRect(v) {
+  if (!v || v[4]) return null; // quebrada: não é mais botão
+  if (v[6] !== null && v[6] !== undefined && game.map) {
+    const prop = game.map.props.find(q =>
+      (q.t === "van" || q.t === "bus") && q.id === v[6]);
+    if (prop && prop.bb) {
+      const ox = v[0] - prop.ax, oy = v[1] - prop.ay;
+      return [prop.bb[0] + ox, prop.bb[1] + oy,
+              prop.bb[2] + ox, prop.bb[3] + oy];
+    }
+  }
+  const vf = SPR.vanFrame, frame = vf && SPR.frames[vf[0]];
+  if (frame) return [v[0] + vf[1], v[1] + vf[2],
+                     v[0] + vf[1] + frame[2], v[1] + vf[2] + frame[3]];
+  return [v[0] - 69, v[1] - 49, v[0] + 10, v[1] + 21]; // 79x70
+}
+function vanLabelRect(v, vi) {
+  const r = vanSpriteRect(v);
+  if (!r || !myPrisonerInVan(vi)) return null;
+  const cx = (r[0] + r[2]) / 2;
+  return [cx - VAN_LABEL_W / 2, r[1] - 4 - VAN_LABEL_H,
+          cx + VAN_LABEL_W / 2, r[1] - 4];
+}
+/* van sob o ponto (sprite inteiro ou aviso); vans sobrepostas:
+   vale a de centro mais perto do clique */
+function vanAtPoint(wx, wy) {
+  const list = game.snap && game.snap.vans ? game.snap.vans : [];
+  let best = null, bd = Infinity;
+  list.forEach((v, i) => {
+    const r = vanSpriteRect(v);
+    if (!r) return;
+    const inSprite = wx >= r[0] - 4 && wx <= r[2] + 4 &&
+                     wy >= r[1] - 4 && wy <= r[3] + 4;
+    let hit = inSprite;
+    if (!hit) { // aviso: só confere preso se o ponto cai na caixa
+      const cx = (r[0] + r[2]) / 2;
+      if (wx >= cx - VAN_LABEL_W / 2 && wx <= cx + VAN_LABEL_W / 2 &&
+          wy >= r[1] - 4 - VAN_LABEL_H && wy <= r[1] - 4)
+        hit = !!vanLabelRect(v, i);
+    }
+    if (!hit) return;
+    const dd = Math.hypot((r[0] + r[2]) / 2 - wx, (r[1] + r[3]) / 2 - wy);
+    if (dd < bd) { bd = dd; best = i; }
+  });
+  return best;
+}
+function drawVanRescueLabel(cx, topY) {
+  const lines = ["destrua a van", "para libertar unidade"];
+  ctx.save();
+  ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center";
+  const w = VAN_LABEL_W, h = VAN_LABEL_H, cy = topY - h / 2;
+  ctx.fillStyle = "rgba(10,10,12,.82)";
+  ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+  ctx.strokeStyle = "#ff9f43"; ctx.lineWidth = 2;
+  ctx.strokeRect(cx - w / 2, cy - h / 2, w, h);
+  ctx.fillStyle = "#ffd76a";
+  ctx.fillText(lines[0], cx, cy - 3);
+  ctx.fillText(lines[1], cx, cy + 17);
+  ctx.restore();
+}
+/* 0.8.9 (Diego): área de vitória com seta apontando "vitória",
+   igual à seta dos bares (rótulo flutuante + seta laranja
+   quicando até o centro da área). Sem quadrado desenhado. */
+function drawVictoryArrow(now) {
+  const obj = game.map && game.map.objective;
+  if (!obj || (obj.type !== "area" && obj.type !== "busarea")) return;
+  const center = obj.center || (obj.bbox
+    ? [(obj.bbox[0] + obj.bbox[2]) / 2, (obj.bbox[1] + obj.bbox[3]) / 2]
+    : null);
+  if (!center) return;
+  const cam = game.cam;
+  const tipX = center[0] - cam.x, tipY0 = center[1] - cam.y;
+  if (tipX < -90 || tipX > W + 90 || tipY0 < -40 || tipY0 > H + 120) return;
+  const bob = Math.sin(now / 450) * 3;
+  const cy = Math.max(16, tipY0 - 74 + bob);
+  ctx.save();
+  ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+  const text = "vitória";
+  const w = ctx.measureText(text).width + 18, h = 21;
+  ctx.fillStyle = "rgba(10,10,12,.74)";
+  ctx.fillRect(tipX - w / 2, cy - h / 2, w, h);
+  ctx.strokeStyle = "#ff9f43"; ctx.lineWidth = 1.5;
+  ctx.strokeRect(tipX - w / 2, cy - h / 2, w, h);
+  ctx.fillStyle = "#ffd76a";
+  ctx.fillText(text, tipX, cy + 4.5);
+  const bounce = Math.abs(Math.sin(now / 280)) * 5;
+  const tipY = tipY0 - 10 + bounce;
+  const topY = cy + h / 2 + 3;
+  ctx.strokeStyle = "#ffb25e"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(tipX, topY); ctx.lineTo(tipX, tipY - 12); ctx.stroke();
+  ctx.fillStyle = "#ffb25e";
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.lineTo(tipX - 7, tipY - 12);
+  ctx.lineTo(tipX + 7, tipY - 12);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 /* render */
 const MINI = { w: 168, h: 0 };
 /* Barra de vida do prédio atacado (Hp 1.0 original = 100 aqui):
@@ -3429,6 +3598,19 @@ function drawBuildingHpBar(cx, topY, hp, maxHp) {
 const BRIDGE_DECK_POLYGONS = {
   st1: [[710, 1280], [2560, 355], [2560, 455], [910, 1280]],
 };
+/* 0.8.9 (Diego, 21 dez 2026 18:52, print da fase 2): os 5 prédios
+   marcados "casa/loja sem acesso" (ids 169, 170, 158, 161, 6) viraram
+   acessíveis — pegada liberada nas colisões embutidas da st2 — e a
+   unidade fica transparente ao cruzar a pegada, igual à ponte. */
+const TRANSPARENT_ZONE_POLYGONS = {
+  st2: [
+    [[150, 746], [232, 706], [192, 686], [110, 726]],
+    [[230, 705], [311, 665], [271, 645], [190, 685]],
+    [[770, 706], [850, 746], [890, 726], [810, 686]],
+    [[850, 746], [930, 786], [970, 766], [890, 726]],
+    [[1191, 567], [1290, 607], [1330, 587], [1231, 547]],
+  ],
+};
 const BRIDGE_UNIT_ALPHA = 0.45;
 function pointInPolygon(px, py, poly) {
   let inside = false;
@@ -3441,7 +3623,9 @@ function pointInPolygon(px, py, poly) {
 }
 function underBridgeDeck(map, x, y) {
   const poly = map && BRIDGE_DECK_POLYGONS[map.id];
-  return !!poly && pointInPolygon(x, y, poly);
+  if (poly && pointInPolygon(x, y, poly)) return true;
+  const zones = map && TRANSPARENT_ZONE_POLYGONS[map.id];
+  return !!zones && zones.some(z => pointInPolygon(x, y, z));
 }
 /* Posição da caixa de notificações (feed): vertical no topo centrada
    (0.8.1, sem cobrir os botões touch de baixo); horizontal à direita
@@ -3635,15 +3819,14 @@ function draw() {
           if (p.t === "car") dynLabel = "🚗" + (d[5] ? " ×" + d[5] : "") +
             (game.selCar === idx ? " · direito dirige · E sai" : "");
           /* 0.8.7 (Diego): sem rótulo "bulch empurra" sobre o container */
-          if (p.t === "bus") {
-            // fase 1 (Diego): os dois HLTMEBus são as vans-prisão
-            const v = (snap.vans || []).find(q => q[6] === p.id);
-            dynLabel = v ? (v[4] ? "🚐 van quebrada"
-              : "🚐 presos: " + v[5] + " · vida " + v[2])
-              : "🚌 vida " + d[2];
+          // 0.8.9 (Diego): van sem rótulo de presos/vida (tela
+          // limpa); só "destrua a van / para libertar unidade"
+          // quando há unidade do jogador presa nela
+          if (p.t === "bus" || p.t === "van") {
+            const vi = (snap.vans || []).findIndex(q => q[6] === p.id);
+            const v = vi >= 0 ? snap.vans[vi] : null;
+            if (v && !v[4] && myPrisonerInVan(vi)) dynLabel = "vanRescue";
           }
-          if (p.t === "van") dynLabel = d[4] ? "🚐 van quebrada"
-            : "🚐 presos: " + d[5] + " · vida " + d[2];
           // van quebrada: sprite destruído original V020T (Diego)
           const brokenVan = p.t === "van" ? d[4]
             : p.t === "bus" ? ((snap.vans || []).find(q => q[6] === p.id) || [])[4]
@@ -3652,7 +3835,10 @@ function draw() {
         }
       }
       for (const [f, lx, ly] of layers) blitFrame(ctx, f, p.ax + ox + lx - cam.x, p.ay + oy + ly - cam.y, null, null);
-      if (dynLabel) {
+      if (dynLabel === "vanRescue") {
+        drawVanRescueLabel((p.bb[0] + p.bb[2]) / 2 + ox - cam.x,
+                           p.bb[1] + oy - cam.y - 4);
+      } else if (dynLabel) {
         ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
         const lx2 = p.ax + ox - cam.x, ly2 = p.bb[1] + oy - cam.y - 6;
         ctx.fillStyle = "rgba(0,0,0,.6)";
@@ -3666,9 +3852,9 @@ function draw() {
         // emblema em cima do prédio, na fachada superior (Diego)
         const ex = (p.bb[0] + p.bb[2]) / 2 - cam.x;
         const ey = p.bb[1] - cam.y + Math.min(64, (p.bb[3] - p.bb[1]) * 0.32);
-        if (pub[0]) drawPubEmblem(pub[0], ex, ey + 34);
+        if (pub[0]) drawPubEmblem(pub[0], ex, ey + 34, undefined, performance.now(), it.pub);
         else if (pub[2] > 0 && pub[1])
-          drawPubEmblem(pub[1], ex, ey + 34, 0.35 + 0.65 * Math.min(1, pub[2]));
+          drawPubEmblem(pub[1], ex, ey + 34, 0.35 + 0.65 * Math.min(1, pub[2]), performance.now(), it.pub);
         if (pub[2] > 0 && pub[1]) {
           ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(dx - 18, dy - 42, 36, 6);
           ctx.fillStyle = SHIRTS[shirtOf(pub[1])].primary;
@@ -3888,20 +4074,25 @@ function draw() {
   // van-prisão do spawn da polícia (sem prop no mapa): sprite MEbus
   // original do atlas (SPR.vanFrame) + presos/vida; direito nela quebra
   if (snap && snap.vans) {
-    for (const v of snap.vans) {
-      if (v[6] !== null && v[6] !== undefined) continue; // prop já desenhado
+    snap.vans.forEach((v, vi) => {
+      if (v[6] !== null && v[6] !== undefined) return; // prop já desenhado
       const vx = v[0] - cam.x, vy = v[1] - cam.y;
-      if (vx < -90 || vx > W + 90 || vy < -90 || vy > H + 40) continue;
+      if (vx < -90 || vx > W + 90 || vy < -90 || vy > H + 40) return;
       const vf = v[4] && SPR.vanFrameBroken ? SPR.vanFrameBroken : SPR.vanFrame;
       if (vf) blitFrame(ctx, vf[0], vx + vf[1], vy + vf[2], null, null);
       else { ctx.fillStyle = "#dfe6ee"; ctx.fillRect(vx - 34, vy - 26, 68, 26);
         ctx.fillStyle = "#2456a6"; ctx.fillRect(vx - 34, vy - 16, 68, 7); }
-      ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-      const label = v[4] ? "🚐 van quebrada" : "🚐 presos: " + v[5] + " · vida " + v[2];
-      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(vx - 58, vy - 62, 116, 15);
-      ctx.fillStyle = "#fff"; ctx.fillText(label, vx, vy - 51);
-      if (!v[4] && v[2] < v[3]) drawBuildingHpBar(vx, vy - 66, v[2], v[3]);
-    }
+      // 0.8.9: só o rótulo de resgate, e só com unidade minha presa;
+      // centrado no sprite, barra de vida acima dele quando aparece
+      const vRect = vanSpriteRect(v);
+      const vCx = vRect ? (vRect[0] + vRect[2]) / 2 - cam.x : vx;
+      const vTop = vRect ? vRect[1] - cam.y : vy - 49;
+      const showRescue = !v[4] && myPrisonerInVan(vi);
+      if (showRescue) drawVanRescueLabel(vCx, vTop - 4);
+      if (!v[4] && v[2] < v[3])
+        drawBuildingHpBar(vCx, showRescue ? vTop - 4 - VAN_LABEL_H - 8
+                                          : vTop - 8, v[2], v[3]);
+    });
   }
   // nuvens de gás lacrimogêneo do riot: fumaça de partículas
   // (0.8.2, Diego achou o círculo chapado feio; sugeriu partículas
@@ -4031,6 +4222,7 @@ function draw() {
     ctx.strokeRect(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1),
       Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
   }
+  drawVictoryArrow(now); // 0.8.9: seta "vitória" na área-objetivo
   // feed: horizontal = caixa no lado direito, meio da tela (Diego);
   // vertical = caixa no TOPO, centrada (0.8.1), longe dos botões touch
   // que ficam embaixo. Texto quebra em no máximo 340px.
@@ -4160,6 +4352,9 @@ cv.addEventListener("mousemove", e => {
   game.hoverBrick = game.on ? brickAt(p.x + game.cam.x, p.y + game.cam.y) : null;
   game.hoverPub = game.on ? pubHoverAt(p.x + game.cam.x, p.y + game.cam.y) : null;
   game.hoverWeapon = game.on ? weaponHoverAt(p.x + game.cam.x, p.y + game.cam.y) : null;
+  cv.style.cursor = game.on && game.sel.size &&
+    vanAtPoint(p.x + game.cam.x, p.y + game.cam.y) !== null
+    ? "pointer" : "";
   if (game.radial) radialHoverAt(p.x, p.y);
   if (game.drag) {
     game.drag.x1 = p.x; game.drag.y1 = p.y;
@@ -4240,8 +4435,8 @@ const RADIAL_CENTERS = {
   brick: [-38, -33], loot: [0, 0], thrash: [-33, 32], breakIn: [33, -33],
 };
 function brickRadialState(shopIdx, unitIds, weapon) {
-  // Pedra na mão (Diego): só apedreja quem coletou a pedra na pilha/torre
-  // (1 por boneco; jogou, acabou). Sem pedra, botão desabilitado.
+  // Pedra na mão (Diego): só apedreja quem entrou na torre e saiu
+  // com a pedra (1 por boneco; jogou, acabou). Sem pedra, desabilitado.
   const selected = viewUnits().filter(u =>
     unitIds.includes(u.id) && u.owner === myId && !u.dead &&
     u.insideShop === null && u.insideWeapon === null && u.insideLootWeapon === null && u.insidePub === null);
@@ -4249,7 +4444,7 @@ function brickRadialState(shopIdx, unitIds, weapon) {
     return { enabled: false, reason: "Selecione uma unidade" };
   if (!selected.some(u => (u.bricks || 0) > 0))
     return { enabled: false,
-      reason: "Sem pedra na mão — pegue uma na pilha/torre de tijolos" };
+      reason: "Sem pedra na mão — clique na torre de tijolos e saia com uma pedra" };
   return { enabled: true, reason: "Jogar pedra (consome a pedra na mão)" };
 }
 function openShopRadial(shopIdx, unitIds, run, sx, sy, weapon) {
@@ -4458,11 +4653,12 @@ cv.addEventListener("mousedown", e => {
 });
 /* Inocente não é selecionável (Diego, 20 dez 2026): clique/toque,
    caixa de seleção, selecionar todas e grupos nunca o incluem. */
-/* Polícia/riot NPC (owner "police") nunca selecionável (Diego,
-   21 dez 2026); polícia recrutada no pub (€800, regra dele) é do
-   jogador e selecionável normalmente. */
+/* Polícia/riot são NPC e não são compráveis (Diego, 21 dez 2026;
+   substitui a regra anterior de polícia recrutável a €800):
+   nunca selecionáveis, em nenhum caminho. */
 const isSelectableUnit = u => !!u && u.owner === myId &&
-  u.kind !== "innocent" && u.owner !== "innocent" &&
+  u.kind !== "innocent" && u.kind !== "police" && u.kind !== "riot" && u.kind !== "supporter" &&
+  u.owner !== "innocent" &&
   u.owner !== "police" && u.owner !== "shopowner" && !u.dead;
 const HOLD_MS = 400; // limiar único: curto = ordem, segurar = menu
 function showHoldHint(x, y) {
@@ -4509,13 +4705,7 @@ function orderAt(p, run, immediate) {
     feed("🟩 Container verde: agora clique direito no destino para o bulch empurrar.");
     return;
   }
-  const vanList = game.snap && game.snap.vans ? game.snap.vans : [];
-  let vanAt = null, vanBd = 78;
-  vanList.forEach((v, i) => {
-    if (v[4]) return;
-    const dd = Math.hypot(v[0] - wx, (v[1] - wy) * 2);
-    if (dd < vanBd) { vanBd = dd; vanAt = i; }
-  });
+  const vanAt = vanAtPoint(wx, wy); // sprite inteiro + aviso = botão
   if (vanAt !== null && sel.length) {
     sendCommand({ t: "attackVan", units: sel, van: vanAt, run });
     feed("🚐 Quebrando a van da polícia para libertar os presos!");
@@ -4688,6 +4878,19 @@ cv.addEventListener("mouseup", e => {
     units.forEach(u => { if (u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1) game.sel.add(u.id); });
   } else {
     const wx = d.x0 + game.cam.x, wy = d.y0 + game.cam.y;
+    // van é botão (Diego): esquerdo no sprite inteiro/aviso com
+    // seleção manda quebrar; Shift+clique continua selecionando
+    const vanClick = !d.shift ? vanAtPoint(wx, wy) : null;
+    if (vanClick !== null) {
+      if (game.sel.size) {
+        sendCommand({ t: "attackVan", units: [...game.sel],
+                      van: vanClick, run: false });
+        feed("🚐 Quebrando a van da polícia para libertar os presos!");
+      } else feed("Selecione unidades primeiro para quebrar a van.");
+      updateSelInfo(allMine);
+      if (game.snap) renderRecruit(game.snap);
+      return;
+    }
     const mine = units.sort((a, b) =>
       Math.hypot(a.x - wx, (a.y - wy) * 2) - Math.hypot(b.x - wx, (b.y - wy) * 2))[0];
     if (mine && Math.hypot(mine.x - wx, (mine.y - wy) * 2) < 24) {
@@ -4757,6 +4960,12 @@ cv.addEventListener("dblclick", () => {
 function touchTapAt(p) {
   const wx = p.x + game.cam.x, wy = p.y + game.cam.y;
   if (debugCanvasMouse(0, wx, wy)) return "debug";
+  // van é botão (Diego): toque no sprite inteiro/aviso ataca
+  if (vanAtPoint(wx, wy) !== null) {
+    if (game.sel.size) { orderAt(p, game.touchRun, true); return "order"; }
+    feed("Selecione unidades primeiro para quebrar a van.");
+    return "van";
+  }
   const mine = viewUnits().filter(u => isSelectableUnit(u) &&
     u.insideShop === null && u.insideWeapon === null && u.insidePub === null)
     .sort((a, b) => Math.hypot(a.x - wx, (a.y - wy) * 2) -
@@ -4847,11 +5056,12 @@ cv.addEventListener("touchstart", e => {
   const wx = p.x + game.cam.x, wy = p.y + game.cam.y;
   const { pub, pubAccess, shop, shopAccess, weapon, weaponAccess } = pubShopAt(wx, wy);
   const brick = brickAt(wx, wy);
+  const onVan = vanAtPoint(wx, wy) !== null;
   const sel = [...game.sel];
   game.touchHold = { x: p.x, y: p.y, lastX: p.x, lastY: p.y,
                      pub, shop, weapon, brick, timer: null, opened: false,
                      panned: false };
-  if (brick !== null || sel.length) {
+  if (!onVan && (brick !== null || sel.length)) {
     showHoldHint(p.x, p.y);
     game.touchHold.timer = setTimeout(() => {
       if (!game.touchHold || game.touchHold.panned) return;
@@ -4943,7 +5153,7 @@ function updateSelInfo(units) {
     const t = SIM.TYPES[u.kind], w = SIM.WEAPONS[u.kind];
     if (!t) return "?";
     return t.name + (u.kind === "leader" && u.pills ? " 💊" + u.pills : "") +
-      (u.dopeT > 0 ? " 💊dopado" : "") + (u.charmT > 0 ? " 💋" : "") + (w && u.weapon > 0
+      (u.dopeLvl > 0 ? " 💊dopado" : "") + (u.charmT > 0 ? " 💋" : "") + (w && u.weapon > 0
       ? " 🔫" + w.name + " nv" + u.weapon +
         (w.ammoMax ? " (" + u.ammo + "/" + w.ammoMax + " munição)" : "")
       : "");

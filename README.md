@@ -1,5 +1,311 @@
 # Hooligans — variante multiplayer P2P LAN/Internet (engine_mp)
 
+**Versão 0.8.11** — tarefas pendentes da auditoria do Logix
+(Diego aprovou implementar na ordem de prioridade, 21 dez 2026;
+rodada 1 em `~/workspace/proactivity/logix_audit/ANALISE.md` §2/§6.1,
+rodada 2 em `~/workspace/proactivity/logix_dig_0810/ANALISE.md`),
+local, sem upload (Diego sobe manualmente). Só correções de
+número/regra já decifrado; regras de Diego intactas (chick só no
+bordel, polícia/riot não compráveis e NPC não selecionável,
+movimento a 0,5×, tela limpa, etc.).
+
+## 0.8.11 (21 dez 2026, liberada por Diego)
+- Score fiel por parâmetros (começa 0; kill/conversão/beer 0; gastar neutro; renda pub MP neutra).
+- Economia: caixa nasce €1, compra inocente integral, TakeMoney no golpe que quebra, reparo máquina de estados ~120s caixa €1, estoque pub com skin, supporter loyalty/deserção/seguir líder/sem controle direto.
+- Suit €5000 só hotel, skin €100 no pub (sem sprite original: visual emprestado rotulado; build mapeia U004/U000).
+- História: trem jogador/rival por canto, checklist, objetivos score/estádio/banco/taça/ônibus/tram/reforços no que coube (adaptações rotuladas no texto da fase).
+- CPU/polícia: Defend/retaliação CPU, patrulha/cordão, memória de crime, CPU por objetivo e cerveja; aggro/protect inventados removidos.
+- Dano ao Manta/carsTrashed, thingTrashed, burgle rat, nível arma por fase, van Hp100/capacidade20, flirt 30/45/60 ticks.
+- ATENÇÃO Diego: caixa €1 fiel reverte calibração 0.8.6 (caixa cheio) — conferir se saque parece quebrado de novo.
+- Ficou: textos checklist/briefing, placeholders ScoreTrigger targets/stadions, banco/ticketman fino, tráfego/tram visual, MasterMind completo por setor, estoque inicial pub, ritmo inocentes.
+
+Rodada 2 (escavação Logix/exe):
+- **Desmaio por Cons (CONFIRMADO):** cai com Cons ≤5, acorda com
+  Cons ≥50, regen +0,1 ponto/frame de lógica (≈1,2/s), sem atraso
+  e **sem cura de Hp ao acordar** — saiu o timer fixo de 8 s e o
+  levantar com Cons cheia/stamina 20/emoções metade (isso era o
+  restore do bordel, aplicado errado). Desmaiado por dano fica
+  ~37–41 s caído. Tropeço de bêbado (PlanOut) é separado e curto:
+  Fall por tipo + 4 Out ≈0,75–1,25 s, levanta com o que tinha.
+- **Restore do bordel/sexshop (CONFIRMADO):** €25 (era €100
+  palpite), caixa +€6, Hp += 60% do faltante (enche se Hp>92),
+  Cons cheia, stamina **fixa em 20** (não cobra), Fear/Anger
+  metade. Saquear sexshop aplica restore nos hardcore contidos
+  antes de transferir o caixa (TakeMoney original).
+- **Dano (CONFIRMADO):** ΔHp = arg×0,5×(1−Armor)²×(2−Dope);
+  ΔCons = arg×(1−Armor)×(1−Dope), com arg = tabela × fator do
+  atacante (0,7×Anger+0,7; líder 1,0; Anger do atacante ×0,8
+  depois). Conversão: tabelas já em pontos (fração×100); com
+  Armor 0/Dope 0 o ΔHp é igual ao dano antigo sem defesa — armor
+  agora reduz saúde duas vezes. Golpe em prédio/van inalterado
+  (golpes p/ quebrar conferidos intactos). Dono de loja: Cons sem
+  fator de dope. Reação Fear/Anger usa o cons damage×fator
+  (saiu a escala inventada dmg/500).
+- **Munição (CONFIRMADO):** tetos líder 6/hooligan 3; comprar
+  arma garante mínimo 3 balas (líder não enche até 6); recarga
+  enche cobrando **por bala faltante** — líder €15, hooligan
+  83/250/500 por grade; caixa recebe 1/4 (também na compra de
+  arma, recrutamento, pílulas, chick). **AmmoCost 666 saiu** como
+  preço de recarga (não apareceu nos caminhos reais). Corrente do
+  biker (6 usos, regra de Diego) recarrega a €15/bala — palpite
+  rotulado. UI da loja mostra "Munição €X (n×€per)".
+- **Gás — CORREÇÃO do achado da 0.8.2:** Diego tinha aprovado
+  "gás dispersão sem dano" pela tabela da arma (0/0), mas a
+  escavação achou o propagador: raio **5 tiles=100 px**, duração
+  **125 frames ≈10,4 s**, dentro da nuvem **Cons −= 0,02×(1−Dope)
+  por frame de lógica** (≈24 pontos/s aqui), sem dano de Hp,
+  polícia/riot (dono 3) imune (dono de loja/inocente não). A
+  dispersão coexiste como reação (sair correndo da nuvem). Um tiro
+  por ordem do riot; o bot não empilha nuvem sobre nuvem
+  (reemissão do bot original não fechou — adaptação rotulada).
+  Cadência do propagador por frame é inferida (hipótese registrada
+  no relatório).
+- **Poder percebido (CONFIRMADO):** poder = Health+Cons da arma
+  atual (hooligan base 0,19; bulch grade 3 1,12; líder armado
+  1,0; polícia 0,35; riot 0,38); contribuição poder×Hp/distância
+  em tiles. Saíram as escalas inventadas atk/100 e dmg/500;
+  fórmulas de motivação (Anger/Fear/Carefulness) mantidas.
+- **Dope (CONFIRMADO):** dose **0,33×fator** (saiu o palpite
+  0,35; 3 doses = 0,99, a 4ª passa de 1,15 e mata), decaimento
+  0,001/tick. Fator por classe (slot +0x178) **não fechou**:
+  fator 1 p/ todos é hipótese rotulada.
+- **Flirt (CONFIRMADO):** alcance ≤8 tiles = **160 px** (era
+  190), limite de alvos por grade da chick **2/4/8** (grade 0
+  aqui, chick não faz upgrade). Duração do controle segue
+  **palpite rotulado** (10 s).
+- **Torre/Brick (CONFIRMADO):** dano **18/40** (era 5 na torre);
+  ciclo pegar (timer 0,3+0,5×rand) → esperar → arremessar
+  (0,4+rand), timer −0,1/execução convertido p/ segundos
+  assumindo execução=frame (hipótese registrada); tijolo na mão
+  usa o timer comum 0,2+0,25×rand. **Fogo amigo de área
+  confirmado:** explosivo não filtra dono (nem o atirador), com
+  queda quadrática 1−min(1,dist/raio)². Raio explosivo corrigido
+  p/ SplatRange **3/4/3** tiles = 60/80/60 px (rodada 1 tinha
+  3/4/5).
+- **Estoque do pub (mecanismo CONFIRMADO):** finito por tipo
+  (rat/raver/hool/biker/bulch; tipo 8 do PubInfo não cruzado com
+  nome, líder/supporter sem contador lido), reposição com cap
+  **10/tipo**, botão de recrutar mostra estoque e desabilita em
+  0. Estoque inicial por fase é serializado e **não fechou**:
+  inicial 5/tipo e reposição +1/tipo a cada 60 s são **palpite
+  rotulado**. Capacidade 12 segue palpite (não usar como original).
+- **Dono de loja (CONFIRMADO):** memória de agressores (quem
+  bateu nele ou ataca a loja dele; proximidade sozinha não é
+  alvo), tiro com **SetAmmo(1) por disparo** (era munição 999),
+  cooldown = duração do move (13f). Arma/dano/alcance finos e quem
+  decide AttackShoot seguem abertos no relatório.
+- **Preso libertado:** saiu o volta-com-30/30 inventado
+  (Jailed/BringIn não fixam Hp/Cons) — mantém os atuais; Cons ≤5
+  sai ainda inconsciente. Vida/armor da van seguem palpite
+  (serializados na fase, não fechou).
+- **CPU (adaptação nossa):** dois times só com defensores em
+  torre longe um do outro travavam a partida (ordem de ataque em
+  torre só foca) — exposto pelo dano fiel mais lento no mp7;
+  CPU agora sai da torre e caça. CPU×CPU termina nos 7 mapas.
+- **Palpites restantes (não fechou na escavação):** bot do exe
+  (crime/alarme: limiares, quantos respondem, atraso, raio,
+  memória, Patrol/Cordon/Arrest/Gas), CrimeCount, vida/armor/
+  capacidade da van e estado do preso ao libertar, ritmo de
+  compras dos inocentes, estoque inicial/capacidade do pub,
+  ganho/decaimento/duração do Flirt e fator por grade da chick,
+  regra completa de agressores do dono, seleção de alvo e
+  conversão do timer da torre, cadência/reemissão do gás,
+  suit/banco/cofre, fator de dope por classe, AmmoCost 666.
+- Testes: bloco "0.8.10 rodada 2" no test_mp (cada item acima) +
+  UI no test_app; testes antigos de número atualizado p/ o dado
+  confirmado (desmaio, restore, munição, gás, duelos 0.7.7 com
+  fator/armor², fogo amigo). **899/899 test_mp, 326/326 test_app,
+  verify ok.**
+
+Rodada 1 (auditoria):
+- **Derrota por líderes por fase (História):** fases 3/5/7 perder
+  1 de 2 líderes já perde (vivos<2); fase 4 perder 1 de 3 perde
+  (vivos<3); fase 1 total==2 e vivos<1 (gatilho 6 original; antes
+  do trem, total==1, mantido vivos==0 como derrota — o gatilho 5
+  original é inalcançável e perder o único líder não perder nada
+  seria adaptação pior; declarado). Líder preso na van conta
+  vivo/resgatável. Outras fases sem gatilho decifrado p/ o jogador
+  (2/6/8/9/10/11) mantêm a regra atual (zero líderes). MP não usa
+  a regra. CONFIRMADO (param 15=total, 16=vivos).
+- **Alcance/raio/cooldowns de alcance:** pistola/explosivos/gás
+  210→**300 px** (AttackRange 15 células, mesma métrica do tijolo);
+  raio explosivo por nível 45/60/75→60/80/100 px (corrigido na
+  rodada 2 p/ **60/80/60**, SplatRange 3/4/3); cooldown = duração
+  do move: pistola **1,25 s**, explosivo **0,83 s**, gás
+  **0,67 s** (era 1,6/2,2/4). CONFIRMADO. Raio/duração/dreno da
+  nuvem de gás fecharam na rodada 2 (100 px/10,4 s/Cons).
+- **Velocidade andar/correr pela tabela original** (frames/célula;
+  px/s = 20×12,05/frames): andar 8f ≈30,1 px/s (polícia/chick 10f
+  ≈24,1; suit 9f ≈26,8); correr rat 3f, raver 4f, leader/hool/
+  supporter/riot/skin 5f, biker/bulch/police 6f, chick 7f, suit 8f.
+  O **0,5× global de Diego é preservado sobre a tabela**, então o
+  efetivo em jogo é metade (líder anda 15,1 e corre 24,1 px/s; rat
+  corre 40,2). CONFIRMADO nos bytes; diagonal usa a mesma tabela
+  (movimento contínuo, sem tabela diagonal — adaptação declarada).
+  Efeito visível: tudo anda mais devagar que na 0.8.9, e o rat não
+  anda mais 60% mais rápido que os outros — a diferença dele é só
+  na corrida, como no original.
+- **Stamina original:** custo por move dividido pelo fator da
+  classe (Run +0,01/célula, Walk −0,005/célula recupera, soco/arma/
+  molotov +0,10, chute +0,07, arremesso +0,02, Rest −0,01);
+  passiva 1×/s `Stamina += 0,01×F×(1−Stamina) + 0,2×Dope`;
+  **gate do exausto**: sem stamina p/ o custo, corrida vira andar
+  e golpe/arremesso vira Rest (não bate, descansa até juntar o
+  custo). Fatores corrigidos: police **1,4**, riot **0,8**, chick
+  **0,6** (inocente/Def 0,8). CONFIRMADO. Pistola (DrawGun −0,01)
+  recupera em vez de cobrar — confirmado o custo, adaptação o uso.
+- **Dope real:** nível Dope soma por pílula, decai 0,001/s, na
+  passiva soma 0,2×Dope à stamina (fica no teto) e **≥1,15 mata**
+  (overdose). Saiu o buff inventado +50% dano/+25% velocidade por
+  30 s. CONFIRMADO efeito/decaimento/overdose; dose fechou na
+  rodada 2: **0,33×fator** (fator por classe segue hipótese).
+- **Renda de pub fora da História:** €300/min por pub é só do
+  setup MP; História não tem renda (solo contra CPU no Briga MP é
+  setup MP e mantém). CONFIRMADO.
+- **Chick:** entra pela velocidade (andar 10f/correr 7f) e stamina
+  0,6 acima. CONFIRMADO.
+- Testes: bloco novo "0.8.10 rodada 1" no test_mp cobrindo cada
+  item; três testes de timing antigos ganharam mais tempo de
+  simulação (saque da loja, torre, retorno dos guardas) porque a
+  velocidade/stamina fiéis são mais lentas — comportamento, não
+  regressão.
+
+**Versão 0.8.9** — guardas do estádio + torre + retorno ao modo
+(Diego, 21 dez 2026), local:
+- Botão da van maior, sprite inteiro clicável (Diego, 19:41, print
+  das duas vans: "o botão da van pode ser maior? faça com que o
+  sprite inteiro seja um botão clicavel"): aviso "destrua a van /
+  para libertar unidade" maior (fonte 15, caixa 196x50, era
+  12/~140x34), centrado no sprite; área clicável = retângulo
+  inteiro do sprite (bb/frame 79x70) + o próprio aviso — antes era
+  círculo de raio 78 na âncora (y*2) e o topo/cantos ficavam fora.
+  Clique esquerdo/toque/direito no sprite ou no aviso com seleção
+  manda quebrar a van (attackVan); sem seleção avisa para
+  selecionar; toque longo na van não abre radial; cursor de botão
+  sobre ela; van quebrada não é mais clicável. Shift+clique
+  continua selecionando unidade sobre a van.
+- Escudos das torcidas brasileiras (Diego, 19:36-19:37: "eu vou
+  querer todos, daí você separa as categorias pelo nome que eu
+  coloquei"): os 61 escudos das 5 imagens dele recortados com fundo
+  transparente (`build/extract_br_emblems.py` ->
+  `data/emblems_br.js`, conferência em
+  `collision_audit/emblems_br_check.png`), separados nas categorias
+  **União Dedo pro Alto (22), União Punho Cruzado (11), Lado A (7),
+  Lado B (13) e União Punho Colado (8)**, nomeados pela torcida
+  quando legível. Seletor da Torcida ganhou setas de categoria
+  (Originais + as 5 dele) e as setas do escudo trocam dentro da
+  categoria; os 22 originais continuam (índices 0-21), brasileiros
+  22-82, aleatório depois do último (83; perfil antigo com 22 =
+  aleatório é migrado). Vale na sala, placar, pub dominado e vitória.
+- Garota de programa só no bordel (Diego, 19:29: "elas são
+  selecionaveis numa construção diferente, o bordel, não dá pra
+  comprar garotas de programa nos bares"): causa era a grade de
+  recrutamento do pub listar todos os tipos menos
+  inocente/dono/riot — a chick (€500) entrava junto e a
+  simulação aceitava. Grade do bar sem chick e comando recruit
+  com kind chick recusado ("garota de programa só no bordel,
+  não no bar"); contratar no bordel (hireChick) intacto.
+- Polícia também não é comprável (Diego, 19:30: "e os policais
+  também não são unidades que dá pra comprar"): polícia/riot fora
+  da grade do bar e comando recruit recusado; NPC continua no
+  mapa, não selecionável. Substitui a regra anterior dele de
+  polícia recrutável a €800 no pub (0.7.4/0.8.5).
+- Alarme de loja comercial (Diego aprovou 19:17: "Implementa o
+  alarme da loja: polícia investiga o assalto"): CONFIRMADO no
+  manual original (loja comercial tem alarme; polícia reage ao
+  saqueador) e no Logix.dll (`PsychicPlanInvestigateAlarm`
+  exclusivo da polícia/MEUnit). Quebrar a loja ou entrar para
+  saquear dispara o chamado; os policiais/riot mais perto vão
+  investigar a loja, esperam na porta quem está dentro sair (não
+  esquecem mais) e reagem ao saqueador ao sair. Som `alarm`
+  original no chamado. PALPITES rotulados (bot do executável
+  ainda não lido): raio do chamado 1200 px iso, atraso 2 s,
+  2 respondem, memória 25 s, reação a saqueador a 280 px da
+  porta. Pub/loja de armas/serviço não disparam (dono próprio).
+- Pedra só na torre (Diego, 19:16: "o hooligan passa por cima da
+  area e já coleta pedra, o ideal é que ele colete a pedra somente
+  quando eu clicar na area de torre, ao sair da torre ele vai
+  levar uma pedra"): causa era a coleta automática por proximidade
+  a cada passo. Passar por cima/perto da área não coleta mais;
+  clicar na área de torre/pilha manda entrar em posição, aí coleta
+  e a pilha repõe enquanto estiver na torre; ao sair por qualquer
+  ordem leva 1 pedra (mesmo logo após arremessar).
+- Alcance dos tijolos comparado ao Logix: confirmado
+  `HLWeapon` slot 53 "Brick" com AttackRange **15** (a6 do ctor
+  `0x1002bb80`, getter `0x1002bca0`), mesmo campo/valor das armas
+  de alcance. Coordenadas originais são células KM e `dist2()` é
+  essa distância ×20, logo 15 células = **300 px iso**. Era 190 px
+  (palpite) — corrigido na torre, no apedrejar inimigo e no prédio.
+  Hipótese/palpite que continua: cooldown 1,1 s, dano 5 da torre
+  (o Brick do registro é 18/40, usado no prédio) e voo 0,45 s;
+  pistola/explosivos/gás seguem na conversão antiga de 210 px,
+  fora deste pedido.
+- Recruta vai para o líder selecionado (Diego, 19:07: "Quando o
+  lider específico estiver selecionado, a unidade comprada no bar
+  vai pra esse líder"): cliente manda o líder selecionado (retrato/
+  tecla do grupo) no comando recruit e o host valida (líder vivo
+  do próprio jogador) e põe o recruta no grupo dele — líder 2
+  selecionado, recruta no grupo 2. Sem líder específico (nenhum ou
+  vários grupos selecionados), mantém o comportamento atual
+  (grupo 1). Popup do pub avisa para qual líder os recrutas vão.
+- Voltar ao lobby volta à última tela/modo (Diego, 19:09: "se eu
+  voltar ao lobby no single player, vai voltar pra o modo
+  historia, se eu voltar no multiplayer, vai voltar para o briga
+  MP"), com confirmação antes: "Voltar ao lobby cancela a partida
+  atual, continuar?" Sim/Não — Não continua jogando. Substitui o
+  comportamento anterior de cair na tela inicial.
+- Logo da torcida sobre o bar dominado (Diego, 19:05: "é possível
+  aumentar o desenho da logo do time em cima do bar? Deixar ela
+  com efeito flutuando"): emblema de 34 p/ 56 px, flutuando suave
+  (sobe/desce, sombra encolhe ao subir). Só apresentação local
+  (relógio do desenho), sem tocar simulação/determinismo. Diego
+  pediu manter a 0.8.9 até ver as outras alterações — selo/cache
+  continuam v0.8.9 (0.8.9 refeita).
+- Guardas do estádio, fase 1 História (Diego: "quando as primeiras
+  unidades são presas, todas as unidades se movem para proteger...
+  quem está dentro do estadio deve continuar lá para proteger a
+  area do jogador"): causa era a CPU mandar TODOS resgatarem preso
+  na van (e capturar pub/atacar). Os 29 rivais que começam na
+  praça do estádio, perto da área de vitória, viram guarda de
+  posto fixo: CPU não comanda, medo/raiva não tiram do posto,
+  defendem inimigo dentro da coleira (360 px iso, calibração
+  nossa) e voltam ao posto quando o jogador recua.
+- Torre de tijolos (Diego: "a torre não funciona de fato como uma
+  torre, se uma unidade inimiga passar proximo dela não surte
+  efeito dos hooligans atirando tijolos"): causa era a linha de
+  visão — pilha junto a cerca/muro/prédio e o sight() bloqueava o
+  arremesso na maioria dos ângulos. Tijolo voa em arco por cima:
+  torre adquire/arremessa no rival mais perto no alcance sem
+  exigir sight, sem perseguir. Polícia neutra continua fora do
+  alvo automático.
+- Voltar para o lobby: ver acima (retorno ao modo de origem com
+  confirmação; substituiu cair na tela inicial).
+- Tela limpa (Diego: "vamos remover essas informações da tela, o
+  jogo está muito poluido, não quero mais notificações do que
+  aconteceu"): sem feed de eventos (derrubou/preso/saque...) nem
+  marcadores flutuantes, sem notificações de abertura e sem
+  rótulo presos/vida nas vans. Retorno das ações do jogador
+  (erros/instruções) continua.
+- Van com unidade do jogador presa mostra "destrua a van /
+  para libertar unidade" (duas linhas sobre a van).
+- Área de vitória com seta apontando "vitória", igual à seta dos
+  bares (rótulo flutuante + seta laranja até o centro da área).
+- Fase 2 (Diego, print 18:52 + colisoes-st2-v0.8.8.json 18:53):
+  correções de área dele embutidas (2 free + 1 block) e os 5
+  prédios marcados "casa/loja sem acesso" (ids 169, 170, 158,
+  161, 6) acessíveis: pegada liberada p/ cruzar e unidade
+  transparente ao cruzar a pegada, igual à ponte. Prova visual:
+  collision_audit/st2_acessiveis_0.8.9.png.
+- Liberdade dele (18:55) p/ aplicar nas outras fases, registrado:
+  guardas de área generalizados — fase de área, rival que começa
+  perto da área de vitória vira guarda de posto (st2: 6 guardas;
+  st3/st7/st11 conferidas, nenhum rival perto da área). Torre,
+  tela limpa, rótulo da van, seta de vitória e condições de
+  vitória já valem p/ todas as fases/modos. Prédios "sem acesso"
+  das outras fases NÃO liberados em massa: são fileiras de
+  cenário/borda (palácio, construção, delegacia) — liberar sem
+  marca dele mudaria colisão/saque da fase; ele marca e entra.
+
 **Versão 0.8.8** — ponte só no marrom + bar em construção
 (Diego, 21 dez 2026), local:
 - Ponte da fase 1: a zona de transparência vazava além da ponte
@@ -817,7 +1123,7 @@ sem rolagem dentro do escudo. No celular há menu vertical simplificado.
 São exatamente 5 funções:
 
 1. **Torcida** (era I.D.): nick do jogador, nome do time/torcida, camisa
-   entre as 24 originais e **emblema entre os 22 originais**
+   entre as 24 originais e **emblema entre os 22 originais e os 61 escudos brasileiros**
    (`game/Logos/team00..21.bmp`, magenta = transparente), com prévia compacta
    camisa+emblema (emblema/nome menores); camisa e emblema trocam pelas
    setinhas ◀ ▶ com o desenho no centro (opção extra aleatória depois
@@ -1048,10 +1354,12 @@ verificada com mock fiel do protocolo e mock de `RTCPeerConnection`).
   sempre (quebrar, entrar, desaparecer dentro, saquear, sair ao esgotar).
   Punho ataca/quebra a loja **sem entrar nem pegar o dinheiro**; a loja
   quebrada continua com o saque disponível para assaltar depois. **Pedra
-  na mão** (regra de Diego): só apedreja quem coletou a pedra na
-  pilha/torre de tijolos — **1 pedra por boneco**, jogou acabou e volta à
-  pilha para pegar outra (na torre recarrega na própria pilha, como torre
-  de defesa, com a **área de limite visível** ao redor da pilha). Quem
+  na mão** (regra de Diego): só apedreja quem clicou na área de
+  torre/pilha, entrou em posição e saiu com a pedra — passar por
+  cima da área não coleta. **1 pedra por boneco**, jogou acabou e
+  volta à torre para pegar outra (na torre recarrega na própria
+  pilha, como torre de defesa, com a **área de limite visível** ao
+  redor da pilha). Quem
   carrega pedra mostra o **símbolozinho original sobre a cabeça**; sem
   pedra o botão do radial fica desabilitado e esmaecido (motivo só no
   `title`). Com pedra dá para apedrejar prédio (radial) e inimigo (ordem
@@ -1122,7 +1430,8 @@ verificada com mock fiel do protocolo e mock de `RTCPeerConnection`).
   (canvas tainted) e abortava o desenho, deixando prédios como pegada
   preta; a recolorização também é blindada com fallback ao sprite
   original, nunca derrubando o render.
-- **Emblemas**: os 22 `team00..21.bmp` originais, escolhidos no perfil e
+- **Emblemas**: os 22 `team00..21.bmp` originais + 61 escudos de torcidas
+  brasileiras nas categorias de Diego (ver topo), escolhidos no perfil e
   sincronizados na sala como a camisa. Aparecem na lista de jogadores, no
   placar (ao lado da camisa), na frente do pub dominado (substituindo a
   antiga marcação elíptica colorida no chão), sobre a loja sendo saqueada
@@ -1349,7 +1658,7 @@ tempo) com a regra de ocupação exclusiva, contagem/comportamento e
 velocidade da polícia (6 policiais), velocidade do supporter, consciência
 não modelada (só saúde, ao contrário do single-player),
 inteligência da CPU (incl. deixar 2 defensores em torre), torre de tijolos:
-raio da área (56 px iso), alcance (190 px), cooldown (1,1 s), dano (5, como a
+raio da área (56 px iso), cooldown (1,1 s), dano (5, como a
 pedra da v3), tempo de voo (0,45 s), slots/anel externo, regra de ocupação
 exclusiva com recusa, polícia só por ordem manual, não capturar pub em torre
 e segurar posição 2,5 s após `X`; acesso de loja/pub: o critério é do
@@ -1389,9 +1698,11 @@ entrar saqueando; proteção da IA (NPC/CPU/polícia/dono atacado revida e
 aliados do mesmo time num raio de 260 px iso protegem, reação em
 0,25 s; jogador humano nunca é controlado, torre só foca, quem está
 dentro não reage, ordens de saque/compra/torre não são sequestradas) —
-raio/tempo são palpite, sem dado do original; área de “perto da pilha” (48 px
-iso), alcance/cooldown/voo do tijolo na loja reusando os palpites da
-torre (190 px, 1,1 s, 0,45 s) e slots de arremesso ao redor da pilha;
+raio/tempo são palpite, sem dado do original; área da pilha (48 px
+iso), cooldown/voo do tijolo na loja reusando os palpites da
+torre (1,1 s, 0,45 s) e slots de arremesso ao redor do prédio;
+o alcance do tijolo é o AttackRange 15 confirmado do Brick
+(300 px iso na nossa métrica KM ×20);
 rede Internet: servidores STUN escolhidos, timeout de coleta ICE de 8 s
 e gerar o código mesmo sem srflx (com aviso) são decisões nossas;
 mapeamento/throttle/volume dos SFX por evento,

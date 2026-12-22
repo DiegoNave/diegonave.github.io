@@ -153,6 +153,11 @@
           at("obstglass1", 0.9, "glass"),
           at("alarm", 0.4, "alarm", 0.1),
         ];
+      case "shopAlarm":
+        // alarme da loja comercial chamando a polícia (manual +
+        // PsychicPlanInvestigateAlarm); throttle da categoria evita
+        // duplicar com o alarm do shopBroken no mesmo instante
+        return [at("alarm", 0.5, "alarm")];
       case "enterShop":
         return [
           at("spb1", 0.7, "door"),

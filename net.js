@@ -357,7 +357,11 @@
   const cleanName = (s, fallback) =>
     (String(s || "").replace(/[\x00-\x1f<>]/g, "").trim().slice(0, 24) || fallback);
   const cleanShirt = s => (Number.isInteger(s) && s >= 0 && s <= 24) ? s : 0; // 24 = aleatório
-  const cleanEmblem = s => (Number.isInteger(s) && s >= 0 && s <= 22) ? s : 0; // 22 = aleatório (opção 23)
+  /* 22 originais + 61 escudos brasileiros (categorias de Diego);
+     EMBLEM_RANDOM é a opção aleatório, depois do último. */
+  const EMBLEM_COUNT = 83, EMBLEM_RANDOM = 83;
+  const cleanEmblem = s =>
+    (Number.isInteger(s) && s >= 0 && s <= EMBLEM_RANDOM) ? s : 0;
   const cleanToken = s => (typeof s === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(s)) ? s : null;
 
   /* ---------- lobby / sessão do host ---------- */
@@ -399,14 +403,14 @@
       return { shirt: r.value, changed: r.changed, random: false };
     }
     _resolveEmblem(desired, excludeId) {
-      if (desired === 22) return { emblem: this._randomFree("emblem", 22, excludeId), changed: false, random: true };
-      const r = this._resolveUnique("emblem", desired, 22, excludeId);
+      if (desired === EMBLEM_RANDOM) return { emblem: this._randomFree("emblem", EMBLEM_COUNT, excludeId), changed: false, random: true };
+      const r = this._resolveUnique("emblem", desired, EMBLEM_COUNT, excludeId);
       return { emblem: r.value, changed: r.changed, random: false };
     }
     _rerollRandom() { // sorteia ao começar, sem repetir entre jogadores
       for (const p of this.players) {
         if (p.shirtRandom) p.shirt = this._randomFree("shirt", 24, p.id);
-        if (p.emblemRandom) p.emblem = this._randomFree("emblem", 22, p.id);
+        if (p.emblemRandom) p.emblem = this._randomFree("emblem", EMBLEM_COUNT, p.id);
       }
     }
     _addPlayer(clientId, hello, isHost, cpu) {
@@ -2335,6 +2339,7 @@
 
   const api = {
     encodeSignal, decodeSignal, parseMsg, cleanName, cleanShirt, cleanEmblem,
+    EMBLEM_COUNT, EMBLEM_RANDOM,
     MQTT_BROKERS, normalizeRoomCode, generateRoomCode, roomTopics,
     mqttConnectPacket, mqttSubscribePacket, mqttPublishPacket, mqttDecode,
     MqttSignaling, MultiBrokerSignaling, RoomHost, RoomClient, RoomBrowser,

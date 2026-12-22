@@ -3,12 +3,22 @@
    snapshots). Sem DOM: testável em Node (test/test_mp.mjs).
    Stats de ataque/defesa, preços de recrutamento e vida 100 decifrados no
    Logix.dll (17 dez 2026; velocidade dos 6 hardcore é do manual original).
-   Consciência+stamina (0.3): vida/consciência 100, dano saúde/consciência
-   e stamina por tipo decifrados; desmaio/levantar e taxas de stamina são palpite.
+   Consciência+stamina: vida/consciência 100, dano saúde/consciência
+   e stamina por tipo decifrados. Rodada 2 da 0.8.10 (escavação
+   Logix/exe, proactivity/logix_dig_0810/ANALISE.md): desmaio por
+   Cons (cai <=5, acorda >=50, regen 0,1 ponto/frame), restore do
+   bordel €25, dano armor²/dope + fator do atacante, munição
+   tetos 6/3 e recarga por bala, gás drenando Cons, poder
+   percebido da arma, dope 0,33/dose, flirt 160px com limite por
+   grade, Brick 18/40, fogo amigo de área, estoque finito do pub
+   e dono de loja com memória de agressores — ver README 0.8.10.
    Soco/chute/arma (0.7.7): quem escolhe o golpe e a duração de cada move
    por tipo são decifrados (proactivity/punch_kick/ANALISE.md +
-   movement_stamina); saque, velocidade de supporter/polícia e CPU são
-   palpite/adaptação — ver README.
+   movement_stamina). Rodada 1 da auditoria Logix (0.8.10): derrota
+   por líderes por fase, alcance/raio/cooldowns de alcance, tabela
+   de velocidade andar/correr (×0,5 de Diego), stamina por move com
+   gate do exausto + passiva, dope real com overdose e renda de pub
+   só no MP — ver README. Saque e CPU seguem palpite/adaptação.
    Beer real (0.7.8, proactivity/beer_effects/ANALISE.md): NÃO é
    resistência a dano (palpite de −35% removido); tick psíquico ~1×/s
    mexe em Fear/Anger/consciência, bêbado canta/cai sozinho e o
@@ -16,7 +26,7 @@
 (function (root) {
   const CW = 20, CH = 10; // célula da grade lógica (px)
   const TYPES = {
-    // atk/cons = dano saúde/consciência fixo do Logix.dll; def = % absorvida (armor, reduz os dois — inferência); stam = stamina decifrada (polícia/dono: palpite, sem classe própria); price/spd como antes
+    // atk/cons = dano saúde/consciência fixo do Logix.dll; def = % absorvida (armor, reduz os dois — inferência); stam = fator de stamina decifrado por classe (dono: 0,8 base, hipótese); spd = manual, só referência — velocidade real é MOVE_FRAMES_SPEED (0.8.10)
     leader:    { name: "Líder",     atk: 8,   def: 20, spd: 2.4, hardcore: true,  price: 100, cons: 20, stam: 1.0 },
     rat:       { name: "Rat",       atk: 2.5, def: 0,  spd: 4.0, hardcore: true,  price: 200, cons: 1, stam: 1.5 },
     raver:     { name: "Raver",     atk: 5,   def: 5,  spd: 3.0, hardcore: true,  price: 250, cons: 10, stam: 1.25 },
@@ -24,34 +34,77 @@
     biker:     { name: "Biker",     atk: 7,   def: 15, spd: 2.0, hardcore: true,  price: 350, cons: 17, stam: 0.6 },
     bulch:     { name: "Bulch",     atk: 10,  def: 25, spd: 2.0, hardcore: true,  price: 500, cons: 30, stam: 0.5 },
     supporter: { name: "Supporter", atk: 3,   def: 0,  spd: 2.6, hardcore: false, price: 100, cons: 1, stam: 1.0 },
-    chick:     { name: "Chick",     atk: 2,   def: 0,  spd: 2.8, hardcore: false, price: 500, cons: 1, stam: 1.0 }, // U011; preço/dano decifrados, spd/stam palpite
-    police:    { name: "Polícia",   atk: 5,   def: 30, spd: 2.6, hardcore: false, price: 800, cons: 30, stam: 1.0 }, // preço €800: regra de Diego (20 dez 2026), não dado decifrado do original
-    // riot squad: atk/def/cons decifrados (5/35%/33); spd/stam palpite
-    riot:      { name: "Riot Squad", atk: 5,  def: 35, spd: 2.8, hardcore: false, price: 0, cons: 33, stam: 1.0 },
+    suit:      { name: "Suit",      atk: 2.5, def: 0,  spd: 2.0, hardcore: true,  price: 5000, cons: 1, stam: 0.6 }, // tipo 4 (0.8.11)
+    skin:      { name: "Skin",      atk: 7,   def: 0,  spd: 2.6, hardcore: false, price: 100, cons: 20, stam: 0.8 }, // tipo 8; Attack stub no original
+    chick:     { name: "Chick",     atk: 2,   def: 0,  spd: 2.8, hardcore: false, price: 500, cons: 1, stam: 0.6 }, // U011; preço/dano/stamina 0,6 decifrados (0.8.10)
+    police:    { name: "Polícia",   atk: 5,   def: 30, spd: 2.6, hardcore: false, price: 800, cons: 30, stam: 1.4 }, // stamina 1,4 decifrada (0.8.10) // NPC: não comprável (Diego, 21 dez 2026; substitui a regra €800 dele)
+    // riot squad: atk/def/cons/stamina decifrados (5/35%/33/0,8)
+    riot:      { name: "Riot Squad", atk: 5,  def: 35, spd: 2.8, hardcore: false, price: 0, cons: 33, stam: 0.8 }, // stamina 0,8 = classe MEUnit (0.8.10)
     // dono da loja de armas (manual: Gunsalesman, defesa Shotgun).
     // Sprite: corpo original do supporter/innocent (U000) com camisa
     // vermelha original — nenhum tipo U0xx isolado é o dono vermelho.
     owner:     { name: "Dono da loja", atk: 5, def: 0, spd: 2.6, hardcore: false, price: 0, cons: 1, stam: 0.8 },
     // inocente (U000 original): anda pela cidade e compra nas lojas,
     // enchendo o caixa dos prédios; não briga, foge de confusão.
-    innocent:  { name: "Inocente", atk: 0, def: 0, spd: 2.2, hardcore: false, price: 0, cons: 1, stam: 1.0 },
+    innocent:  { name: "Inocente", atk: 0, def: 0, spd: 2.2, hardcore: false, price: 0, cons: 1, stam: 0.8 }, // Def: stamina 0,8 decifrada (0.8.10)
   };
   const GROUP = ["leader", "rat", "raver", "hool", "biker", "bulch"]; // 1 de cada por líder (manual)
-  const SPEED_PX = 24;          // px/s por ponto de velocidade do manual (palpite de escala)
-  const MOVE_SPEED_MULT = 0.5;  // pedido do Diego: movimento a 0,5x (corrida mantém o multiplicador relativo)
-  const RUN_MULT = 1.55;        // correr (Ctrl+direito) — palpite
+  /* Velocidade original (0.8.10, auditoria Logix §2.4/§2.24 +
+     movement_stamina/ANALISE.md): tempo por célula em frames por tipo
+     (Walk/Run, ortogonal). px/s = 20 px/célula × 12,05 frames/s
+     (gate de 83 ms) / frames — andar ~30,1 px/s (polícia/chick 24,1,
+     suit 26,8); correr rat 80,3, raver 60,3, leader/hool/supporter/
+     riot/skin 48,2, biker/bulch/police 40,2, chick 34,4, suit 30,1.
+     O 0,5× global é regra de Diego (não mexer): aplicado SOBRE a
+     tabela original, então o efetivo em jogo é metade desses valores.
+     Diagonal do original tem tabela própria; aqui o movimento é
+     contínuo/euclidiano — adaptação declarada, sem tabela diagonal. */
+  const MOVE_SPEED_MULT = 0.5;  // regra de Diego: movimento a 0,5x sobre a tabela original
+  const LOGIC_FPS_REAL = 12.05; // gate de 83 ms do exe/XIIIGame.dll
+  const MOVE_FRAMES_SPEED = { // frames/célula: andar/correr (bytes)
+    leader: { walk: 8, run: 5 }, rat: { walk: 8, run: 3 },
+    raver: { walk: 8, run: 4 }, hool: { walk: 8, run: 5 },
+    biker: { walk: 8, run: 6 }, bulch: { walk: 8, run: 6 },
+    supporter: { walk: 8, run: 5 }, suit: { walk: 9, run: 8 },
+    police: { walk: 10, run: 6 }, riot: { walk: 8, run: 5 },
+    skin: { walk: 8, run: 5 }, chick: { walk: 10, run: 7 },
+    owner: { walk: 8, run: 5 }, innocent: { walk: 8, run: 5 },
+  };
+  const unitSpeedPx = (kind, run) => {
+    const f = MOVE_FRAMES_SPEED[kind] || MOVE_FRAMES_SPEED.hool;
+    return 20 * LOGIC_FPS_REAL / (run ? f.run : f.walk) * MOVE_SPEED_MULT;
+  };
   const ATK_RANGE = 30;         // px (com dy×2, projeção isométrica)
   const AGGRO_RANGE = 115;
-  /* Consciência/stamina (0.3): pools 100 e dano/stamina por tipo são
-     decifrados; o resto é PALPITE rotulado: desmaiado 8 s e levanta
-     com consciência 30; consciência regenera 1/s após 5 s sem dano;
-     stamina 100, correr drena 10/stam por s, golpe custa 4/stam
-     (chute 2,8/stam: razão 0,07/0,10 dos custos originais),
-     regenera 12*stam/s parado (metade andando); exausto não corre.
-     Tijolo: Brick 18/40 confirmado, cons do
-     arremesso escala pelo dano palpite da torre (5/18). */
-  const DOWN_S = 8, DOWN_WAKE_CONS = 100, CONS_REGEN = 1, CONS_REGEN_DELAY = 5; // 0.8.4 levantar Cons=1,0 (0x100142b0); DOWN_S palpite (PlanOut contador 3, cadência não fechada)
-  const STAM_RUN_DRAIN = 10, STAM_HIT_COST = 4, STAM_REGEN = 12;      // unidade parada reage a inimigo perto — palpite
+  /* Desmaio por consciência (0.8.10 rodada 2, CONFIRMADO 0x1000c150):
+     cai com Cons <= 0,05 (<=5 aqui), acorda com Cons >= 0,5 (>=50),
+     sem cura de Hp ao acordar; regen +0,001/frame de lógica
+     (0,1 ponto/frame ≈1,205/s), sem atraso. De 5 até 50 são ~450
+     frames ≈37 s (chute até o piso: ~500 frames ≈41 s) — saiu o
+     timer fixo de 8 s e o levantar com Cons cheia/stamina 20/
+     Fear-Age metade, que era o restore do bordel (ver RESTORE).
+     PlanOut de bêbado é tropeço curto separado: Fall por tipo
+     (frames abaixo) + 4 Out ≈9–15 frames. Stamina: STAM_COST. */
+  const CONS_DOWN_AT = 5, CONS_WAKE_AT = 50;
+  const CONS_REGEN_PER_FRAME = 0.1; // pontos/frame (0,001 × 100)
+  const CONS_REGEN_PER_S = CONS_REGEN_PER_FRAME * LOGIC_FPS_REAL;
+  const FALL_FRAMES = { rat: 5, raver: 7, supporter: 8, suit: 5,
+    police: 7, riot: 7, biker: 8, skin: 1, bulch: 8, leader: 11,
+    chick: 6, hool: 9, owner: 8, innocent: 8 }; // default 8
+  const drunkFallSec = kind =>
+    ((FALL_FRAMES[kind] || 8) + 4) / LOGIC_FPS_REAL; // PlanOut
+  /* Stamina original (0.8.10, movement_stamina): custo por MOVE,
+     débito = custo/fator da classe (TYPES.stam), aqui em pontos
+     0..100 (= 100× o float 0..1). Run +0,01/célula, Walk −0,005/
+     célula (recupera), Fist/Weapon/Molotov +0,10, Kick +0,07,
+     Throw +0,02, Rest −0,01. GATE confirmado: sem stamina p/ o
+     custo, corrida vira Walk e qualquer outro move vira Rest
+     (não bate). Passiva 1×/s no tick psíquico:
+     Stamina += 0,01×F×(1−Stamina) + 0,2×Dope (teto 1). */
+  const STAM_COST = { run: 1, walk: -0.5, fist: 10, weapon: 10,
+    kick: 7, throw: 2, molotov: 10, rest: -1 }; // pontos ×(1/F)
+  const stamCost = (kind, move) =>
+    STAM_COST[move] / ((TYPES[kind] && TYPES[kind].stam) || 1);
   // Proteção da IA (pedido do Diego): NPC atacado revida e aliados do
   // mesmo time perto vão proteger. Raio/tempo são palpite declarado.
   const PROTECT_RADIUS = 260;   // px iso em volta do colega atacado
@@ -74,18 +127,22 @@
      0,2 tijolo / 0,35 andar / 0,6 correr; fuga motivação
      (11-dist)*Fear*0,1, corre se >0,5; Carefulness=max(0,E-0,5S) da
      percepção 1x/s; contágio de Anger 20%/tick; fatores por classe
-     abaixo. HIPÓTESE rotulada: escala do poder percebido
-     (atk/100 * hp/100) e do dano na reação (dmg/500) — o slot +0x100
-     e o argumento de dano não fecharam. Polícia/riot sem fuga/ataque
-     espontâneo (think só ambient); Fear deles pela fórmula MEUnit. */
+     abaixo. Poder percebido CONFIRMADO (0.8.10 rodada 2, slot
+     +0x100): poder = HealthDamage+ConsDamage da arma atual
+     (grade>0) ou do golpe base; contribuição = poder×Hp/distância
+     em tiles (dist 0 vira 0,1); aliado soma sem dividir. Reação ao
+     dano usa o cons damage já com o fator do atacante
+     (0,7×Anger+0,7; líder 1,0; depois Anger do atacante ×0,8).
+     Polícia/riot sem fuga/ataque espontâneo (think só ambient);
+     Fear deles pela fórmula MEUnit. */
   const ANGER_FACTOR = { rat: 2.0, raver: 1.75, biker: 1.5, suit: 1.2,
     police: 1.2, riot: 1.2, leader: 1.0, hool: 0.9, bulch: 0.85,
-    chick: 0.8, supporter: 1.0, owner: 0, innocent: 0 };
+    chick: 0.8, supporter: 1.0, skin: 1.0, owner: 0, innocent: 0 };
   const FEAR_FACTOR = { owner: 2.0, bulch: 1.5, supporter: 1.5,
     chick: 1.2, rat: 1.0, raver: 1.0, leader: 1.0, hool: 0.8,
-    police: 0.8, riot: 0.8, biker: 0.75, innocent: 1.0 };
+    police: 0.8, riot: 0.8, biker: 0.75, suit: 0.6, skin: 1.0, innocent: 1.0 };
   const TILE_PX = 20; // dist2 iso /20 = tiles (célula 20x10)
-  const PUB_INCOME = 300 / 60;  // 300/min por pub possuído (manual), creditado por segundo
+  const PUB_INCOME = 300 / 60;  // €5/bar a cada 12 frames = 300/min (manual MP); SÓ setup MP — História/SP não tem (0.8.10)
   const PUB_CAPTURE_S = 5;      // s parado na porta sem contestação para dominar — palpite
   const PUB_RADIUS = 78;        // px (dy×2) em volta da porta
   /* Pub por dentro (manual: unidades dentro, recrutar/supporters/rodada).
@@ -97,14 +154,24 @@
      gera 1 supporter (resto guardado); Beer de TODOS os contidos (sem
      filtro de dono, divisor = total de contidos) += fator da classe ×
      (valor/contidos inteiro) × 0,02, teto 1,0, sem curar vida. */
-  const PUB_CAPACITY = 12;
+  const PUB_CAPACITY = 20; // MaxCarry genérico confirmado (0.8.11); era 12 palpite
+  /* Estoque do pub (0.8.10 rodada 2, CONFIRMADO CountAvailableHC/
+     AddAvailableHC): finito POR TIPO (tipos 1,2,7,8,9,12 do
+     PubInfo; cruzando com os tipos recrutáveis daqui: rat, raver,
+     biker, bulch, hool — o tipo 8 não foi cruzado com nome e
+     líder/supporter não têm contador lido, então seguem sem
+     estoque) e reposição capa em 10/tipo. Estoque inicial por
+     fase é serializado e NÃO fechou: inicial 5/tipo e reposição
+     +1/tipo a cada 60 s são PALPITE rotulado (mecanismo é o dado). */
+  const PUB_STOCK_KINDS = ["rat", "raver", "hool", "biker", "bulch", "skin"]; // tipo 8 = skin (0.8.11)
+  const PUB_STOCK_START = 5, PUB_STOCK_CAP = 10, PUB_STOCK_RESTOCK_S = 60;
   const BEER_DEFAULT = 50, BEER_STEP = 50, BEER_MAX = 500;
   // Fatores confirmados (slot +0x174 por classe): chick 2,0 e
   // police/riot 0,9 corrigidos na 0.7.8 (riot = classe Police, hipótese);
   // innocent = MEUnit 0,9; owner = base HLUnit 2,0.
   const BEER_FACTOR = { leader: 1.0, rat: 1.5, raver: 1.75, hool: 1.25,
     biker: 0.75, bulch: 0.5, supporter: 1.4, chick: 2.0, police: 0.9,
-    riot: 0.9, owner: 2.0, innocent: 0.9 };
+    riot: 0.9, owner: 2.0, innocent: 0.9, suit: 1.25, skin: 2.0 };
   /* Efeitos reais do Beer (0.7.8, confirmado nos bytes — beer_effects):
      NÃO há resistência a dano (varredura completa: nenhuma leitura de
      Beer em combate; o palpite de −35% saiu). Tick psíquico 1×/12
@@ -124,7 +191,7 @@
   // segundos — calibração declarada (mesmos 6 s do canto ordenado no SP)
   const DRUNK_CHANT_S = 6;
   const BEER_HARDCORE = ["leader", "rat", "raver", "hool", "biker",
-    "bulch", "chick"]; // subclasses HardCore (parâmetro 7 + planos)
+    "bulch", "chick", "suit"]; // subclasses HardCore (parâmetro 7 + planos)
   const beerPlanKind = kind => BEER_HARDCORE.includes(kind) ||
     kind === "supporter";
   /* Hold The Cup / Drink It! (0.7, manual interfaceGAMEPLAY): taça no
@@ -134,15 +201,33 @@
      dentro do pub. Ambos com limite de score/tempo. PALPITES: raio de
      coleta/contato da taça e ritmo da CPU bebendo. */
   const CUP_PICKUP_R = 36, CUP_STEAL_R = 36;
-  /* Dope/bordel/break-in (0.4, manual): loja de dope vende pílulas
-     ao líder (€100 decifrado) para distribuir em campo ou dopar a
-     seleção dentro; bordel contrata chick (€500) e restaura saúde
-     (stamina sofre); rat invade casa sem barulho. PALPITES: efeito
-     do dope +50% dano/+25% velocidade por 30 s, restauração €100 e
-     -30 stamina, flirt dá controle por 10 s (manual; duração palpite). Donos com shotgun (manual)
-     defendem dope/bordel ao serem atacados, como o de armas. */
-  const PILL_COST = 100, DOPE_S = 30, DOPE_DMG_MULT = 1.5, DOPE_SPD_MULT = 1.25;
-  const RESTORE_COST = 100, RESTORE_STAM_COST = 30, FLIRT_S = 10, FLIRT_RANGE = 190;
+  /* Dope/bordel/break-in (manual; dope/restore/flirt fechados na
+     escavação 0.8.10 rodada 2): DOPE CONFIRMADO — dose soma
+     0,33×fator×doses (AddDope 0x10014240; saiu o palpite 0,35),
+     decai 0,001/tick psíquico, na passiva Stamina += 0,2×Dope,
+     ≥1,15 MATA (overdose); 3 doses = 0,99, a 4ª mata. O fator
+     por classe (slot +0x178) NÃO fechou: fator 1 p/ todos é
+     hipótese rotulada (dopeFactor). Sem buff de dano/velocidade.
+     RESTORE do bordel/sexshop CONFIRMADO (0x100142b0): €25,
+     caixa +€6, Hp += 60% do faltante (enche se Hp>92), Cons
+     cheia, Stamina FIXA em 20 (não cobra), Fear/Anger metade.
+     NÃO é ao levantar do desmaio. Saquear sexshop aplica restore
+     nos hardcore contidos antes de transferir o caixa
+     (HLTSexShop::TakeMoney). FLIRT CONFIRMADO: alcance <=8 tiles
+     =160px; limite de alvos por grade da chick 2/4/8 (grade 0
+     aqui — chick não faz upgrade de arma); duração do controle
+     NÃO fechou: FLIRT_S 10 s segue PALPITE rotulado. */
+  const PILL_COST = 100, DOPE_DOSE = 0.33, DOPE_DECAY = 0.001,
+        DOPE_OVERDOSE = 1.15;
+  const dopeFactor = kind => 1; // slot +0x178 por classe: não fechou
+  const addDope = (u, doses) => {
+    u.dope = (u.dope || 0) + DOPE_DOSE * dopeFactor(u.kind) * (doses || 1);
+  };
+  const RESTORE_COST = 25, RESTORE_STAM = 20;
+  const FLIRT_S = 10, FLIRT_RANGE = 8 * TILE_PX; // 160 px iso
+  const FLIRT_MAX_TARGETS = [2, 4, 8]; // por grade da chick (0/1/2+)
+  const flirtMaxTargets = u =>
+    FLIRT_MAX_TARGETS[Math.min(2, u.weapon || 0)];
   /* Vida dos prédios (confirmado no Logix.dll/manual): Hp serializado
    1.0 em todos (=100 aqui), dano ao prédio 0.1 por golpe reduzido por
    (1-armour): loja comercial armour 0.6 -> 25 golpes; weaponshop
@@ -178,52 +263,109 @@
   const REPAIR_S = 120, INNOCENT_FLEE_R = 130; // 0.8.4 reparo ~120 s (estados 2+3, building_money)
   const innocentCount = shops => Math.max(6, Math.min(16, Math.round(shops / 6)));
   const POLICE_COUNT = 4;       // palpite (contagem original nos MP desconhecida)
-  /* Prisão/van/riot (0.5, manual unitsOTHER/unitsVEHICLES): polícia
-     prende ("place you under arrest"), riot squad caça e atira
-     granada de gás lacrimogêneo, van da polícia transporta o riot e
-     os presos são levados para as vans (15 passageiros, força 20,
-     30 km/h no manual). PALPITES rotulados: 3 riot por partida,
-     vida da van 150 (mesmo palpite da modificação 2 do SP), preso
-     libertado volta com vida/consciência 30, gás: alcance 210,
-     raio 55, nuvem 6 s, cooldown 4 s (palpites). 0.8.2 (Diego,
-     investigação entregue): tear gas original tem dano saúde 0 /
-     consciência 0 — o efeito é DISPERSÃO: a nuvem marca a área
-     pela duração e quem está dentro reage saindo dela (medo/fuga),
-     sem dano; polícia/riot imunes. Saiu o dreno inventado (burst
-     20 de consciência, -10/s consciência, -8/s stamina). Duração/
-     raio/reação seguem palpite rotulado. Preso na van conta como
-     vivo/resgatável. */
-  const RIOT_COUNT = 3, VAN_HP = 80, VAN_CAPACITY = 15, FREED_HP = 30;
-  const GAS_RANGE = 210, GAS_RADIUS = 55, GAS_CLOUD_S = 6, GAS_COOL = 4;
+  /* Prisão/van/riot (manual unitsOTHER/unitsVEHICLES): polícia
+     prende, riot atira gás, presos vão para as vans (15 passageiros
+     no manual). PALPITES rotulados que NÃO fecharam na escavação:
+     3 riot por partida, vida/armor da van (serializados na fase),
+     estado do preso ao libertar (Jailed/BringIn não fixam 30 —
+     saiu o volta-com-30; mantém Hp/Cons atuais). Preso na van
+     conta como vivo/resgatável.
+     GÁS (0.8.10 rodada 2, CONFIRMADO HLPropagatorTearGas) —
+     CORREÇÃO do achado da 0.8.2: a arma tem dano 0/0 na tabela,
+     mas o PROPAGADOR drena Cons: raio SplatRange 5 tiles=100px,
+     duração 125 frames ≈10,4 s, dentro da nuvem Cons -=
+     0,02×(1−Dope) por frame de lógica (2 pontos/frame ≈24,1/s
+     aqui), sem dano de Hp; dono 3 (polícia/riot) imune. A
+     dispersão da 0.8.2 coexiste como reação (sair da nuvem);
+     queda/fuga vêm dos sistemas normais. Cadência do propagador
+     por frame é inferida (hipótese registrada). Um tiro por
+     ordem do riot; reemissão é do bot (não fechou) — aqui o bot
+     não empilha nuvem sobre nuvem (adaptação rotulada). */
+  const RIOT_COUNT = 3, VAN_HP = 100, VAN_CAPACITY = 20; // Hp1,0/MaxCarry20 confirmados (0.8.11)
+  const GAS_RANGE = 300;              // AttackRange 15 tiles
+  const GAS_RADIUS = 5 * TILE_PX;     // SplatRange 5 tiles = 100px
+  const GAS_CLOUD_S = 125 / LOGIC_FPS_REAL; // Duration 125 frames
+  const GAS_COOL = 0.67;              // duração do move (8f)
+  const GAS_CONS_DRAIN_PER_FRAME = 2; // 0,02 × 100 pontos
+  const GAS_CONS_DRAIN_PER_S = GAS_CONS_DRAIN_PER_FRAME * LOGIC_FPS_REAL;
+  /* Alarme de loja comercial (Diego aprovou 21 dez 2026 19:17):
+     CONFIRMADO no manual original — loja comercial tem alarme e a
+     polícia reage ao saqueador ("They have an alarm, so watch out,
+     the police isn't that kind to 'shoplifters'") — e no Logix.dll
+     o plano PsychicPlanInvestigateAlarm é exclusivo da polícia
+     (MEUnit; nos hooligans é stub). Quebrar a loja ou entrar para
+     saquear dispara o chamado e a polícia mais perto vai INVESTIGAR
+     a loja: desloca até a porta, espera quem está dentro sair (não
+     esquece como antes) e reage ao saqueador ao sair. PALPITES
+     rotulados (chamador/números moram no bot do executável, ainda
+     não lido): raio do chamado, atraso, quantos respondem e a
+     memória do alarme depois da saída. */
+  const ALARM_RADIUS = 1200;   // px iso — palpite
+  const ALARM_DELAY_S = 2;     // s até responder — palpite
+  const ALARM_RESPONDERS = 2;  // policiais/riot mais perto — palpite
+  const ALARM_MEMORY_S = 25;   // s de memória do chamado — palpite
+  const ALARM_SUSPECT_R = 280; // px iso da porta p/ reagir — palpite
   // Brickturret do manual: posicionar numa pilha de tijolos e defender a
-  // área arremessando. Alcance/cooldown/dano/voo são palpite declarado.
+  // área arremessando. Alcance confirmado no Logix (0.8.9 refeita,
+  // Diego pediu comparar): HLWeapon slot 53 "Brick" tem AttackRange
+  // 15 (a6 do ctor 0x1002bb80, getter 0x1002bca0), o mesmo campo/
+  // valor das armas de alcance (pistola/explosivos/gás). As
+  // coordenadas originais são células KM e dist2() já é a distância
+  // KM x20 (dx px, dy px x2; célula 20x10), logo 15 células =
+  // 300 px iso. Era 190 px (palpite) — curto demais.
+  // Dano/ciclo CONFIRMADOS (0.8.10 rodada 2): Brick índice 53 é
+  // 18 saúde / 40 consciência (saiu o dano 5 da torre). Ciclo da
+  // torre: pegar põe timer 0,3+0,5×rand, arremessar põe
+  // 0,4+rand; timer decrementa 0,1/execução do plano. Convertendo
+  // execução=frame de lógica (hipótese registrada): espera =
+  // timer/0,1 frames. ThrowBrick comum: 0,2+0,25×rand. Voo do
+  // projétil segue palpite declarado.
   const TURRET_RADIUS = 36; // Diego: círculo só na área dos tijolos     // px iso em volta da pilha (área da torre)
-  const TURRET_RANGE = 190;     // px iso
-  const TURRET_COOL = 1.1;      // s entre arremessos
-  const TURRET_DMG = 5;         // antes da defesa do alvo
+  const BRICK_ATTACK_RANGE_CELLS = 15; // HLWeapon Brick AttackRange
+  const TURRET_RANGE = BRICK_ATTACK_RANGE_CELLS * TILE_PX; // 300 px iso
+  const TURRET_DMG = 18, TURRET_CONS = 40; // Brick 18/40
+  const turretPickupCool = rng => (0.3 + 0.5 * rng()) / 0.1 / LOGIC_FPS_REAL;
+  const turretThrowCool = rng => (0.4 + rng()) / 0.1 / LOGIC_FPS_REAL;
+  const brickThrowCool = rng => (0.2 + 0.25 * rng()) / 0.1 / LOGIC_FPS_REAL;
   const TURRET_FLIGHT = 0.45;   // s de voo do tijolo
+  /* Guardas do estádio, fase 1 História (Diego, 21 dez 2026):
+     "quem está dentro do estadio (começa parado proximo da fase de
+     avanço) deve continuar lá para proteger a area do jogador, se o
+     jogador entrar na area de vitória o jogo vai acabar. Por isso
+     essas unidades ficam lá" — posto fixo na praça do estádio:
+     não saem para resgatar preso, capturar pub nem perseguir longe;
+     defendem a área e voltam ao posto. Raio de defesa é calibração
+     nossa (px iso a partir do posto inicial). */
+  const GUARD_LEASH = 360;
   // Menu radial da loja (manual): Throw bricks só perto de pilha de
   // tijolos. Dano 18 é o dano de saúde do Brick nos registros HLWeapon;
   // alcance/cooldown/voo reusam os palpites da torre. Sem pilha perto
   // (ou loja fora do alcance a partir dela), o comando é recusado.
   const BRICK_SHOP_DMG = 18;
   const BRICK_PILE_NEAR = 48;   // px iso: área de slots em volta da pilha
-  /* Tijolo na mão (Diego, 18 dez 2026): só arremessa quem coletou
-     tijolo numa pilha/torre; cada arremesso consome 1. Capacidade
-     5 é palpite declarado (mesmo valor do single-player). Na torre
-     a pilha repõe na hora; perto da pilha coleta até encher. */
+  /* Tijolo na mão (Diego, 18 dez 2026; coleta corrigida em
+     21 dez 2026): só arremessa quem coletou tijolo na torre; cada
+     arremesso fora dela consome 1. Passar por cima/perto da área
+     NÃO coleta — coleta só ao clicar na área de torre/pilha e
+     entrar em posição; na torre a pilha repõe e, ao sair, a
+     unidade leva 1 pedra. */
   const BRICK_CAPACITY = 1;
   const BRICK_COLLECT_RADIUS = 48; // coerente com o círculo desenhado // px iso em volta da pilha
   /* Loja de armas (HLTWeaponShop): arma de cada tipo, dano de saúde e
      preço dos 3 níveis decifrados do manual + HLWeapon no Logix.dll
      (saúde E consciência por nível, decifradas).
-     Supporter/polícia não têm compra (preço 0 nos registros).
-     Munição finita (Diego, 18 dez 2026): líder 6 tiros, hooligan 6
-     explosivos 3 (Diego: seis é muito; só ele tem granada), biker 6 usos da corrente
-     (pedido dele; manual não registra munição da corrente). Demais armas
-     corpo a corpo infinitas; sem munição volta ao ataque base.
-     Palpite declarado: conversão do alcance 15 e do raio 3/4/5 para px
-     iso e cooldowns (preço da munição €666 é confirmado: AmmoCost()). */
+     Supporter/polícia não têm compra (preço 0 nos registros);
+     chick não faz upgrade (confirmado). MUNIÇÃO CONFIRMADA
+     (0.8.10 rodada 2): tetos líder 6 / hooligan 3; comprar arma
+     que usa munição garante mínimo 3 balas (líder NÃO enche até
+     6); recarga na loja enche até o teto cobrando POR BALA
+     faltante — líder €15/bala, hooligan 83/250/500 conforme a
+     grade (preço do explosivo/3); caixa recebe custo/4.
+     AmmoCost=666 NÃO apareceu nos caminhos reais: saiu como
+     preço de recarga. Biker 6 usos da corrente é pedido de Diego
+     (manual não registra); recarga dele a €15/bala é palpite
+     rotulado. Demais corpo a corpo infinitas; sem munição volta
+     ao ataque base. */
   const WEAPONS = {
     leader: { name: "Pistola",    en: "Gun",      ranged: "gun",
               dmg: [100, 170, 400], cons: [0, 0, 0], price: [700, 1000, 1500], ammoMax: 6 },
@@ -233,21 +375,36 @@
               dmg: [10, 15, 20], cons: [10, 35, 40], price: [25, 50, 100] },
     hool:   { name: "Explosivos", en: "Explosives", ranged: "explosive",
               dmg: [60, 100, 150], cons: [150, 100, 200], price: [250, 750, 1500], ammoMax: 3,
-              radiusCells: [3, 4, 5] },
+              radiusCells: [3, 4, 3] }, // SplatRange 3/4/3 (escavação corrigiu o 3/4/5)
     biker:  { name: "Corrente",   en: "Chain",    ranged: null,
               dmg: [15, 25, 30], cons: [30, 45, 50], price: [50, 100, 150], ammoMax: 6 },
     bulch:  { name: "Clava",      en: "Bludgeon", ranged: null,
               dmg: [20, 30, 42], cons: [40, 50, 70], price: [50, 100, 150] },
   };
-  const AMMO_COST = 666;        // AmmoCost() do Logix.dll — confirmado
-  const WEAPON_RANGE = 210;     // alcance 15 original × 14 px iso — palpite
-  const GUN_COOL = 1.6;         // s entre tiros — palpite
-  const EXP_COOL = 2.2;         // s entre arremessos explosivos — palpite
-  const EXP_RADIUS_PX = [45, 60, 75]; // raio 3/4/5 × 15 px iso — palpite
+  // preço por bala faltante na recarga (confirmado; biker palpite)
+  const AMMO_PER_BULLET = { leader: 15, hool: [83, 250, 500], biker: 15 };
+  const ammoReloadCost = u => {
+    const w = weaponOf(u.kind);
+    if (!w || !w.ammoMax || u.weapon < 1) return null;
+    const missing = Math.max(0, w.ammoMax - (u.ammo || 0));
+    const per = Array.isArray(AMMO_PER_BULLET[u.kind])
+      ? AMMO_PER_BULLET[u.kind][u.weapon - 1] : AMMO_PER_BULLET[u.kind];
+    return per === undefined ? null : { missing, per, total: missing * per };
+  };
+  /* AttackRange 15 células = 300 px iso; raio explosivo SplatRange
+     3/4/3 células = 60/80/60 px (escavação corrigiu o 3/4/5 da
+     rodada 1); cooldown = duração do move: pistola 15f=1,25 s,
+     explosivo 10f=0,83 s (a 12 fps). Dano em área cai com
+     1−min(1,dist/SplatRange)² e NÃO filtra dono (fogo amigo
+     confirmado; gás só poupa polícia/riot). */
+  const WEAPON_RANGE = 300;
+  const GUN_COOL = 1.25;
+  const EXP_COOL = 0.83;
+  const EXP_RADIUS_PX = [60, 80, 60];
   WEAPONS.owner = { name: "Espingarda", en: "Shotgun", ranged: "gun",
-                    dmg: [100, 100, 100], cons: [0, 0, 0], price: [0, 0, 0], ammoMax: 999 };
+                    dmg: [100, 100, 100], cons: [0, 0, 0], price: [0, 0, 0], ammoMax: 1 };
   const OWNER_SHOT_DMG = 100; // Gun nível 1 dos registros (manual: Shotgun)
-  const OWNER_COOL = 2.4;     // s entre tiros do dono — palpite
+  const OWNER_COOL = 13 / 12; // duração do move Weapon do dono (13f)
   const WEAPON_SHOP_HP = 100; // Hp 1.0 confirmado, igual às lojas
   const WEAPON_SHOP_ARMOR = 0.9; // manual interfaceBUILDINGS — confirmado
   const WEAPON_SHOP_LOOT = 900; // manual: "a lot of money" — valor palpite (3× a loja comum)
@@ -859,6 +1016,9 @@
       get embeddedLines() { return embedded; } };
   }
 
+  const newParams = cash => ({ moneySpend: 0, lootHome: 0, lootShop: 0,
+    lootPub: 0, lootWeap: 0, lootDope: 0, lootSex: 0, thingTrashed: 0,
+    carsTrashed: 0, burgles: 0, scoreOffset: -50 * cash });
   /* ---------------- criação da partida ---------------- */
   function createGame(map, config, players) {
     // config: {leaders, cash, police, debugLines}; players: [{id,name,team,shirt,cpu}]
@@ -896,7 +1056,7 @@
       // van. EXCEÇÃO fase 1 (Diego, 21 dez 2026): os dois HLTMEBus
       // (#63/#64) SÃO as duas vans — imóveis, só armazenam presos e ao
       // quebrar libertam; nada de terceira van no spawn da polícia.
-      vans: [], gas: [],
+      vans: [], gas: [], alarms: [],
       // Hold The Cup: taça no meio do nível (manual), em célula andável
       cup: (config && config.mode === "holdcup") ? (() => {
         const c = nav.snap((map.map_px ? map.map_px[0] : 1600) / 2,
@@ -909,6 +1069,9 @@
         idx: i, propId: p.id, x: p.door[0], y: p.door[1], ax: p.ax, ay: p.ay,
         access: p.access !== false,
         owner: null, capBy: null, cap: 0, recruitAt: 0,
+        // estoque finito por tipo (inicial palpite, cap 10 confirmado)
+        stock: Object.fromEntries(PUB_STOCK_KINDS.map(k => [k, PUB_STOCK_START])),
+        stockT: PUB_STOCK_RESTOCK_S,
         money: 1, supporterBeer: 0, beerAmount: BEER_DEFAULT, state: "intact",
         // saque/quebra do pub (menu ao segurar, Diego 20 dez 2026):
         // hp 100, armor 0,8 confirmado; caixa = money
@@ -930,7 +1093,7 @@
             access: p.access !== false,
             isWeapon: false,
             hp: SHOP_HP, maxHp: SHOP_HP, armor: bs.armor,
-            broken: false, loot: bs.loot, money: bs.loot, totalLoot: bs.loot, state: "intact", repairT: 0,
+            broken: false, loot: 1, money: 1, totalLoot: 1, state: "intact", repairT: 0,
             occupant: null, // time com gente dentro saqueando
             ownerUnit: null, ownerAlert: false, service: kind === "dope" || kind === "sex",
           };
@@ -940,14 +1103,14 @@
       weaponShops: map.props.filter(p => p.t === "weapon").map((p, i) => ({
         idx: i, propId: p.id, x: p.door[0], y: p.door[1], ax: p.ax, ay: p.ay,
         access: p.access !== false, isWeapon: true,
-        hp: WEAPON_SHOP_HP, maxHp: WEAPON_SHOP_HP, armor: WEAPON_SHOP_ARMOR, broken: false, loot: WEAPON_SHOP_LOOT, money: WEAPON_SHOP_LOOT,
-        totalLoot: WEAPON_SHOP_LOOT, state: "intact", repairT: 0, occupant: null,
+        hp: WEAPON_SHOP_HP, maxHp: WEAPON_SHOP_HP, armor: WEAPON_SHOP_ARMOR, broken: false, loot: 1, money: 1, totalLoot: 1, state: "intact", repairT: 0, occupant: null,
         ownerUnit: null, ownerAlert: false, upgraded: new Set(),
       })),
     };
     st.players.forEach(p => {
       p.cash = st.config.cashById && st.config.cashById[p.id] !== undefined
         ? st.config.cashById[p.id] : st.config.cash;
+      p.params = newParams(p.cash);
     });
     const usedCells = new Set();
     function spawnPos(cx, cy, k) {
@@ -970,12 +1133,13 @@
     function addUnit(owner, kind, x, y, group) {
       const u = {
         id: st.nextUnitId++, owner, kind, x, y, hp: 100, cons: 100, stam: 100, down: 0, dead: false,
+        unconscious: false, drunkDownT: 0, flirtCount: 0, attackers: [],
         state: "idle", dir: 4, fr: 0, run: false, path: [], order: null,
         cool: 0, repath: 0, group: group || 0, home: [x, y],
         insideShop: null, insideWeapon: null, insideLootWeapon: null,
         insidePub: null, insideService: null, insideCar: null, insideVan: null, beer: 0, fear: 0, anger: 0, care: 0, loyalty: LOYALTY_START,
-        pills: 0, dopeT: 0, charmT: 0,
-        lootT: 0, turret: null, bricks: 0, // tijolos na mão (coleta na pilha)
+        pills: 0, dope: 0, charmT: 0,
+        lootT: 0, turret: null, bricks: 0, // pedra na mão (coleta ao entrar na torre)
         throwT: 0, holdT: 0, weapon: 0, ammo: 0, atkMove: null, // nível 0–3 + munição; gesto do último golpe (P/K/F)
       };
       u.psychicT = (u.id % 12) / 12; // tick psíquico escalonado (0.7.8)
@@ -993,7 +1157,28 @@
         const c = nav.snap(su.x, su.y);
         const g = su.kind === "leader"
           ? (leaderGroup[su.owner] = (leaderGroup[su.owner] || 0) + 1) - 1 : 0;
-        addUnit(su.owner, su.kind, c[0] * CW + CW / 2, c[1] * CH + CH / 2, g);
+        const u = addUnit(su.owner, su.kind, c[0] * CW + CW / 2, c[1] * CH + CH / 2, g);
+        // 0.8.9 (Diego): rival que começa na praça do estádio, perto
+        // da área de vitória (container 630,355), é guarda de posto
+        // fixo — fica lá protegendo a área (ver GUARD_LEASH).
+        // Liberdade dele (21 dez 2026 18:55) p/ aplicar nas outras
+        // fases: fase de área (area/busarea) — rival que começa
+        // dentro/perto da área de vitória (bbox +180x/+90y iso) vira
+        // guarda do mesmo jeito. Aplicado: st2 (6 rivais na área de
+        // fuga). Conferido sem guarda: st3/st7/st11 (nenhum rival
+        // começa perto da área). st1 mantém a regra da praça (29).
+        if (su.owner === "p2" && map.id === "st1" &&
+            su.x >= 600 && su.x <= 900 && su.y >= 180 && su.y <= 380)
+          u.guardPost = [u.x, u.y];
+        else if (su.owner === "p2" && map.id !== "st1" &&
+                 map.objective && map.objective.bbox &&
+                 (map.objective.type === "area" ||
+                  map.objective.type === "busarea")) {
+          const bb = map.objective.bbox;
+          if (su.x >= bb[0] - 180 && su.x <= bb[2] + 180 &&
+              su.y >= bb[1] - 90 && su.y <= bb[3] + 90)
+            u.guardPost = [u.x, u.y];
+        }
       }
     } else {
       st.players.forEach((p, pi) => {
@@ -1060,10 +1245,34 @@
      1000 x1000 = 1 milhão, tempo opcional. Pesos decifrados do
      Logix: money 50, casa/coisa 50000, loja saqueada 75000, pub
      100000, armas/dope/sexo 150000. Kill e quebrar: palpite. */
-  const SCORE = { kill: 10000, trash: 10000, home: 50000, shop: 75000,
-    pub: 100000, special: 150000, money: 50 };
-  function addScore(st, pid, pts) { const pl = playerById(st, pid); if (pl) pl.score = (pl.score || 0) + pts; }
-  const totalScore = (st, pl) => (pl.score || 0) + Math.floor(pl.cash) * SCORE.money;
+  /* Score fiel (0.8.11, pesquisa economia §1): soma ponderada dos
+     parâmetros 1-35. money/moneySpend 50, thing/cars/homes 50 mil,
+     shops 75 mil, pubs 100 mil, weap/dope/sex 150 mil, offset 1,
+     resto 0 (kill, conversão de pub e beer valem 0). Offset =
+     -50 x cash inicial (padrão exato das 11 fases): começa em 0.
+     Gastar é neutro; renda de pub MP desconta offset (neutra). */
+  const SCORE = { home: 50000, shop: 75000, pub: 100000,
+    special: 150000, thing: 50000, car: 50000, money: 50 };
+  function spendCash(pl, amount) {
+    if (!pl || !(amount > 0)) return;
+    pl.cash -= amount;
+    if (!pl.params) pl.params = newParams(0);
+    pl.params.moneySpend += amount;
+  }
+  function lootParam(pl, category) {
+    if (!pl) return;
+    if (!pl.params) pl.params = newParams(0);
+    const key = { home: "lootHome", shop: "lootShop", pub: "lootPub",
+      weap: "lootWeap", dope: "lootDope", sex: "lootSex" }[category];
+    if (key) pl.params[key] += 1;
+  }
+  const totalScore = (st, pl) => {
+    const q = pl.params || newParams(pl.cash || 0);
+    return Math.floor(pl.cash) * SCORE.money + q.moneySpend * SCORE.money +
+      q.lootHome * SCORE.home + q.lootShop * SCORE.shop +
+      q.lootPub * SCORE.pub + (q.lootWeap + q.lootDope + q.lootSex) * SCORE.special +
+      q.thingTrashed * SCORE.thing + q.carsTrashed * SCORE.car + q.scoreOffset;
+  };
   const unitById = (st, id) => st.units.find(u => u.id === id);
   const aliveHardcore = (st, pid) =>
     st.units.filter(u => u.owner === pid && !u.dead && TYPES[u.kind].hardcore).length;
@@ -1115,6 +1324,7 @@
     }
     target.order = null; target.path = []; target.turret = null;
     target.run = false; target.down = 0;
+    target.unconscious = false; target.drunkDownT = 0; target.beerDown = false;
     // 0.8.5 (Diego: polícia atirando na viatura de apreensão): preso
     // deixa de ser alvo na hora — ordens de ataque contra ele são
     // canceladas, senão o riot seguia mirando no preso já dentro da
@@ -1144,8 +1354,12 @@
       van.hp = 0; van.broken = true;
       const freed = vanPrisoners(st, van.idx);
       freed.forEach((u, i) => {
-        u.insideVan = null; u.state = "idle"; u.order = null; u.path = [];
-        u.hp = Math.max(FREED_HP, u.hp); u.cons = FREED_HP; u.down = 0;
+        u.insideVan = null; u.order = null; u.path = [];
+        // escavação: Jailed/BringIn não fixam Hp/Cons (saiu o 30/30);
+        // mantém os atuais — Cons <=5 sai ainda inconsciente
+        u.unconscious = (u.cons ?? 100) <= CONS_DOWN_AT;
+        u.down = u.unconscious ? 1 : 0;
+        u.state = u.unconscious ? "down" : "idle";
         const c = st.nav.snap(van.x + (i % 4 - 1.5) * 26,
                               van.y + 18 + Math.floor(i / 4) * 14);
         u.x = c[0] * CW + CW / 2; u.y = c[1] * CH + CH / 2;
@@ -1156,12 +1370,56 @@
     return true;
   }
 
-  /* Dano com defesa já aplicada por quem chama; centraliza morte/eventos. */
+  /* Dano (0.8.10 rodada 2, CONFIRMADO HurtHealth/HurtCons):
+     as tabelas já estão em pontos (fração×100: hooligan base
+     6+13=19 => poder 0,19), então arg em pontos entra direto:
+       ΔHp   = argHp   × 0,5 × (1−Armor)² × (2−Dope)
+       ΔCons = argCons × (1−Armor) × (1−Dope)
+     com arg = dano da tabela × fator do atacante
+     (0,7×Anger+0,7; líder 1,0). Conversão: com Armor 0 e Dope 0,
+     ΔHp = argHp (0,5×2=1) — igual ao dano antigo sem defesa;
+     armor agora reduz saúde duas vezes. Dono de loja: HurtCons
+     sem fator de Dope. Golpe em prédio/van NÃO passa aqui
+     (SHOP_HIT inalterado, golpes p/ quebrar conferidos intactos). */
+  const attackerFactor = u =>
+    u.kind === "leader" ? 1 : 0.7 * (u.anger || 0) + 0.7;
+  function hurtAmounts(target, argHp, argCons) {
+    const armor = (TYPES[target.kind] ? TYPES[target.kind].def : 0) / 100;
+    const dope = target.dope || 0;
+    return {
+      hp: argHp * 0.5 * (1 - armor) * (1 - armor) * (2 - dope),
+      cons: target.kind === "owner"
+        ? argCons * (1 - armor)
+        : argCons * (1 - armor) * (1 - dope),
+    };
+  }
+  /* Restore do bordel/sexshop (confirmado, ver constantes). */
+  function restoreUnit(u) {
+    u.hp = u.hp > 92 ? 100 : u.hp + 0.6 * (100 - u.hp);
+    u.cons = 100; u.stam = RESTORE_STAM;
+    u.fear = (u.fear || 0) * 0.5; u.anger = (u.anger || 0) * 0.5;
+    u.down = 0; u.unconscious = false; u.drunkDownT = 0; u.beerDown = false;
+  }
+  function knockOut(st, target, by, kind) {
+    if (target.dead || target.down > 0) return false;
+    dropCup(st, target, "knockout");
+    target.down = 1; target.unconscious = true; target.state = "down";
+    target.order = null; target.path = []; target.turret = null;
+    target.run = false;
+    st.events.push({ t: "knockout", x: target.x, y: target.y, by,
+      victim: target.owner, kind: target.kind, attackerKind: kind || null });
+    if (by === "police" && target.owner !== "police" &&
+        target.owner !== "shopowner")
+      arrestUnit(st, target, by); // desmaiado pela polícia: preso na van
+    return true;
+  }
   function dropCup(st, u, why) {
     if (!st.cup || st.cup.holder !== u.id) return;
     st.cup.holder = null; st.cup.x = u.x; st.cup.y = u.y;
     st.events.push({ t: "cupDrop", x: u.x, y: u.y, by: u.owner, why: why || "drop" });
   }
+  // dmg/consDmg = arg em pontos (tabela × fator do atacante);
+  // armor/dope aplicados aqui (hurtAmounts)
   function damageUnit(st, by, kind, target, dmg, eventT, attackerId, consDmg, move) {
     if (!target || target.dead || isInside(target)) return false;
     // Hold The Cup (manual): atacar rouba a taça no primeiro contato
@@ -1175,16 +1433,17 @@
         st.events.push({ t: "cupSteal", x: atk.x, y: atk.y, by, victim: target.owner });
       }
     }
-    // 0.7.7: removido o "desmaiado leva dobro" (palpite nosso) — o chute
-    // em caído já é o golpe forte confirmado (10/20), sem multiplicador.
-    // 0.7.8: Beer NÃO reduz dano (confirmado) — sem multiplicador
-    target.hp -= dmg;
-    target.cons = Math.max(0, (target.cons ?? 100) - (consDmg || 0));
-    // 0.8.3 reação emocional ao dano (fatores confirmados; escala
-    // dmg/100 é hipótese rotulada): HL ganha Fear; hardcore/supporter
-    // também Anger x2,8; polícia/riot só Anger x2.
-    if (by !== target.owner && dmg > 0) {
-      const frac = dmg / 500;
+    // chute em caído já é o golpe forte confirmado (10/20), sem
+    // multiplicador; Beer NÃO reduz dano (confirmado)
+    const hurt = hurtAmounts(target, dmg || 0, consDmg || 0);
+    target.hp -= hurt.hp;
+    target.cons = Math.max(0, (target.cons ?? 100) - hurt.cons);
+    // reação emocional (confirmado): dano passado é o cons damage
+    // já com o fator do atacante, em fração (argCons/100) — saiu
+    // a escala inventada dmg/500. HL ganha Fear; hardcore/
+    // supporter também Anger x2,8; polícia/riot só Anger x2.
+    if (by !== target.owner && (consDmg || 0) > 0) {
+      const frac = (consDmg || 0) / 100;
       if (target.owner === "police") {
         target.anger = Math.min(1, (target.anger || 0) +
           (ANGER_FACTOR[target.kind] || 1) * (1 - (target.anger || 0)) * frac * 2);
@@ -1201,25 +1460,22 @@
       target.lastAttackerId = attackerId;
       target.lastAttackAt = st.time;
       target.retaliateAt = st.time + PROTECT_REACT_S;
+      // dono de loja: memória de agressores (confirmado Attackers)
+      if (target.kind === "owner") {
+        if (!Array.isArray(target.attackers)) target.attackers = [];
+        if (!target.attackers.includes(attackerId))
+          target.attackers.push(attackerId);
+      }
     }
     st.events.push({ t: eventT, x: target.x, y: target.y, by,
       kind, victim: target.owner, victimKind: target.kind, move: move || null });
-    if (target.hp > 0 && target.cons <= 0 && !(target.down > 0)) {
-      // consciência zerou: desmaia (não morre), larga ordens/torre
-      dropCup(st, target, "knockout");
-      target.down = DOWN_S; target.state = "down";
-      target.order = null; target.path = []; target.turret = null; target.run = false;
-      st.events.push({ t: "knockout", x: target.x, y: target.y, by,
-        victim: target.owner, kind: target.kind, attackerKind: kind });
-      if (by === "police" && target.owner !== "police" &&
-          target.owner !== "shopowner")
-        arrestUnit(st, target, by); // desmaiado pela polícia: preso na van
-    }
+    if (target.hp > 0 && target.cons <= CONS_DOWN_AT)
+      knockOut(st, target, by, kind); // Cons <=5: desmaia (não morre)
     if (target.hp <= 0 && !target.dead) {
       dropCup(st, target, "death");
       target.hp = 0; target.dead = true; target.state = "dead";
       const killer = playerById(st, by);
-      if (killer && target.owner !== by) { killer.frags = (killer.frags || 0) + 1; if (target.owner !== "police") addScore(st, by, SCORE.kill); }
+      if (killer && target.owner !== by) { killer.frags = (killer.frags || 0) + 1; }
       target.order = null; target.path = []; target.turret = null;
       st.events.push({ t: "kill", x: target.x, y: target.y, by,
         victim: target.owner, kind: target.kind, attackerKind: kind });
@@ -1282,7 +1538,7 @@
         if (d < bd) { bd = d; best = i; }
       });
       const [x, y] = slots.splice(best, 1)[0];
-      u.turret = null;
+      leaveTurret(st, u);
       u.order = { t: "turret", brick: brick.idx, x, y, run: !!run, target: null };
       u.path = []; u.repath = 0;
     });
@@ -1419,7 +1675,7 @@
     const c = st.nav.snap(shop.x, shop.y + 6);
     const owner = st.addUnit("shopowner", "owner",
       c[0] * CW + CW / 2, c[1] * CH + CH / 2, 0);
-    owner.weapon = 1; owner.ammo = 999; owner.home = [owner.x, owner.y];
+    owner.weapon = 1; owner.ammo = 1; owner.home = [owner.x, owner.y];
     owner.shopIdx = shop.idx;
     shop.ownerUnit = owner.id;
     st.events.push({ t: "weaponOwner", x: shop.x, y: shop.y, by,
@@ -1445,8 +1701,86 @@
     return st.debugLines;
   }
 
-  /* Dano a uma loja (punho/tijolo): quebra sem entrar nem saquear; o
-     saque continua disponível para assaltar depois. */
+  /* Alarme de loja comercial: chamado p/ a polícia investigar
+     (PsychicPlanInvestigateAlarm). Só loja comercial (kind shop);
+     pub/loja de armas/serviço têm dono/defesa próprios. Chamado
+     repetido na mesma loja só renova a memória. */
+  function triggerShopAlarm(st, shop, by) {
+    if (!shop || shop.kind !== "shop" || !shop.access) return null;
+    if (!by || by === "police" || by === "innocent" || by === "shopowner")
+      return null;
+    if (!st.units.some(u => u.owner === "police" && !u.dead)) return null;
+    st.alarms = (st.alarms || []).filter(a =>
+      a.until > st.time || (st.shops[a.shop] && st.shops[a.shop].occupant));
+    let alarm = st.alarms.find(a => a.shop === shop.idx);
+    if (alarm) {
+      alarm.by = by;
+      alarm.until = Math.max(alarm.until, st.time + ALARM_MEMORY_S);
+      return alarm;
+    }
+    const responders = st.units
+      .filter(u => u.owner === "police" && !u.dead && !isInside(u))
+      .map(u => [dist2(u.x, u.y, shop.x, shop.y), u.id])
+      .filter(([d]) => d <= ALARM_RADIUS)
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .slice(0, ALARM_RESPONDERS)
+      .map(([, id]) => id);
+    if (!responders.length) return null;
+    alarm = { shop: shop.idx, x: shop.x, y: shop.y, by,
+      at: st.time + ALARM_DELAY_S, until: st.time + ALARM_MEMORY_S,
+      responders };
+    st.alarms.push(alarm);
+    st.events.push({ t: "shopAlarm", x: shop.x, y: shop.y, by,
+      shop: shop.idx, responders: responders.slice() });
+    return alarm;
+  }
+
+  function damageCar(st, by, kind, car, dmg) {
+    if (!car || car.hp <= 0) return false;
+    car.hp -= dmg;
+    st.events.push({ t: "carHit", x: car.x, y: car.y, by, kind, car: car.idx });
+    if (car.hp <= 0) {
+      car.hp = 0; car.dest = null;
+      const pl = playerById(st, by);
+      if (pl && pl.params) pl.params.carsTrashed += 1;
+      st.units.filter(u => u.insideCar === car.idx).forEach((u, i) => {
+        u.insideCar = null; u.order = null; u.state = "idle";
+        const c = st.nav.snap(car.x + (i % 3 - 1) * 24, car.y + 14);
+        u.x = c[0] * CW + CW / 2; u.y = c[1] * CH + CH / 2;
+      });
+      st.events.push({ t: "carBroken", x: car.x, y: car.y, by, kind, car: car.idx });
+    }
+    return true;
+  }
+  const lootCategory = shop => shop.kind === "pub" ? "pub"
+    : shop.isWeapon ? "weap" : shop.kind === "shop" ? "shop"
+    : shop.kind === "dope" ? "dope" : shop.kind === "sex" ? "sex" : "home";
+  /* TakeMoney fiel (0.8.11): transferência integral do caixa no
+     golpe que quebra + contador da categoria. Sexshop: restore nos
+     hardcore contidos antes. Pub: dono perde, contidos Beer+25. */
+  function takeMoney(st, shop, by) {
+    const player = playerById(st, by);
+    const take = Math.floor(Math.max(shop.money || 0, shop.loot || 0)); shop.lastLoot = take;
+    if (shop.kind === "sex")
+      insideUnits(st, shop.idx)
+        .filter(w => TYPES[w.kind] && TYPES[w.kind].hardcore)
+        .forEach(w => restoreUnit(w));
+    if (shop.kind === "pub")
+      insidePubUnits(st, shop.idx)
+        .filter(w => TYPES[w.kind] && TYPES[w.kind].hardcore)
+        .forEach(w => { w.beer = Math.min(1, (w.beer || 0) + 0.25); });
+    shop.money = 0; shop.loot = 0;
+    if (player && take > 0) player.cash += take;
+    if (player) lootParam(player, lootCategory(shop));
+    st.events.push({ t: "loot", x: shop.x, y: shop.y, by,
+      shop: shop.idx, weapon: !!shop.isWeapon, pub: shop.kind === "pub",
+      amount: take });
+    st.events.push({ t: "lootDone", x: shop.x, y: shop.y, by,
+      shop: shop.idx, weapon: !!shop.isWeapon, pub: shop.kind === "pub" });
+    return take;
+  }
+  /* Dano a uma loja: ao cruzar Hp<=0 quebra E saqueia na hora
+     (TakeMoney original). Burgle do rat é caminho separado. */
   function damageShop(st, by, kind, shop, dmg, move) {
     if (!shop || shop.broken) return false;
     if (shop.isWeapon) alertWeaponOwner(st, shop, by);
@@ -1455,7 +1789,7 @@
       insideServiceUnits(st, shop.idx).forEach((u, i) => { exitService(st, u, i); u.order = null; u.state = "idle"; });
       const c = st.nav.snap(shop.x, shop.y + 6);
       const owner = st.addUnit("shopowner", "owner", c[0] * CW + CW / 2, c[1] * CH + CH / 2, 0);
-      owner.weapon = 1; owner.ammo = 999; owner.home = [owner.x, owner.y];
+      owner.weapon = 1; owner.ammo = 1; owner.home = [owner.x, owner.y];
       owner.shopIdx = shop.idx; owner.serviceShop = true; shop.ownerUnit = owner.id;
       st.events.push({ t: "serviceOwner", x: shop.x, y: shop.y, by, kind: "owner", shop: shop.idx, unit: owner.id });
     }
@@ -1465,18 +1799,17 @@
       shop: shop.idx, weapon: !!shop.isWeapon, move: move || null });
     if (shop.hp <= 0) {
       shop.hp = 0;
-      shop.broken = true; shop.state = "opened"; addScore(st, by, SCORE.trash);
+      shop.broken = true; shop.state = "trashed";
+      shop.repairT = REPAIR_S;
+      takeMoney(st, shop, by);
       if (shop.kind === "pub") {
-        // 0.8.8 (Diego): bar quebrado volta a neutro na hora e entra
-        // em construção como as lojas. Caixa fica para saquear na
-        // janela do estado "opened"; sem saque, o reparo (abaixo)
-        // leva a trashed/repairing e devolve o pub neutro intacto.
-        // Quem estava dentro bebendo sai para a rua.
         shop.owner = null; shop.cap = 0; shop.capBy = null;
-        shop.repairT = REPAIR_S;
+        shop.occupant = null;
         exitAllFromPub(st, shop);
       }
+      triggerShopAlarm(st, shop, by); // quebrou loja comercial: alarme
       if (by) st.storyBroken[by] = (st.storyBroken[by] || 0) + 1;
+      { const pl=playerById(st,by); if(pl&&pl.params)pl.params.thingTrashed+=1; }
       st.events.push({ t: "shopBroken", x: shop.x, y: shop.y, by, kind,
         shop: shop.idx, weapon: !!shop.isWeapon });
     }
@@ -1509,12 +1842,12 @@
     return slots;
   }
   function brickShopPlan(st, units, shop) {
-    // só arremessa quem tem tijolo na mão (coletado numa pilha/
-    // torre); o prédio precisa estar ao alcance a partir de onde a
+    // só arremessa quem tem pedra na mão (entrou na torre e saiu
+    // com ela); o prédio precisa estar ao alcance a partir de onde a
     // unidade consegue se posicionar com visão da fachada
     const withBricks = units.filter(u => (u.bricks || 0) > 0);
     if (!withBricks.length)
-      return { error: "sem pedra na mão — pegue uma na pilha/torre de tijolos primeiro" };
+      return { error: "sem pedra na mão — clique na torre de tijolos e saia com uma pedra primeiro" };
     const plan = [];
     for (const u of withBricks) {
       if (dist2(u.x, u.y, shop.x, shop.y) <= TURRET_RANGE &&
@@ -1529,18 +1862,26 @@
       return { error: "prédio fora do alcance dos tijolos / sem linha de visão para a fachada" };
     return { plan };
   }
-  /* Coleta de tijolos: perto de uma pilha (ou em torre nela) a
-     unidade enche a mão até a capacidade. Evento só quando coleta
-     de verdade, para o cliente mostrar/feedback. */
+  /* Coleta de tijolos (Diego, 21 dez 2026): passar por cima da
+     área NÃO coleta. Só coleta quem clicou na área de torre/pilha
+     e entrou em posição de torre; aí a pilha repõe a pedra.
+     Evento só quando coleta de verdade. */
   function collectBricks(st, u) {
-    if (u.dead || isInside(u) || (u.bricks || 0) >= BRICK_CAPACITY)
+    if (u.dead || isInside(u) || u.turret === null ||
+        (u.bricks || 0) >= BRICK_CAPACITY)
       return false;
-    const near = u.turret !== null || st.bricks.some(b =>
-      dist2(u.x, u.y, b.x, b.y) <= BRICK_COLLECT_RADIUS);
-    if (!near) return false;
     u.bricks = BRICK_CAPACITY;
     st.events.push({ t: "collectBricks", x: u.x, y: u.y, by: u.owner,
       kind: u.kind, unit: u.id, bricks: u.bricks });
+    return true;
+  }
+  /* Sair da torre por ordem/movimento: leva 1 pedra, mesmo se
+     acabou de arremessar e a reposição do próximo passo ainda
+     não aconteceu. Morte/prisão/desmaio não usam este caminho. */
+  function leaveTurret(st, u) {
+    if (u.turret === null) return false;
+    u.turret = null;
+    if (!u.dead && !isInside(u)) u.bricks = BRICK_CAPACITY;
     return true;
   }
 
@@ -1553,18 +1894,58 @@
     if (cmd.t === "recruit") {
       const pub = st.pubs[cmd.pub];
       const kind = cmd.kind;
+      // 0.8.9 (Diego): garota de programa só no bordel, nunca no bar;
+      // polícia/riot também não são unidades compráveis (substitui a
+      // regra anterior dele de polícia recrutável a €800 no pub)
+      if (kind === "chick") return { ok: false, error: "garota de programa só no bordel, não no bar" };
+      if (kind === "police" || kind === "riot") return { ok: false, error: "polícia não é unidade que dá pra comprar" };
+      if (kind === "suit") return { ok: false, error: "suit só se contrata no hotel" };
       if (!pub || !TYPES[kind] || kind === "innocent" || kind === "owner" || kind === "riot") return { ok: false, error: "recrutamento inválido" };
       if (!pub.access) return { ok: false, error: "pub sem acesso (fachada sobreposta) — não dá para dominar nem recrutar" };
       if (pub.owner !== playerId) return { ok: false, error: "o pub não é seu" };
       if (st.time < pub.recruitAt) return { ok: false, error: "o pub ainda está a juntar gente (aguarde uns segundos)" };
+      // estoque finito por tipo (confirmado; inicial palpite)
+      if (PUB_STOCK_KINDS.includes(kind) &&
+          (!pub.stock || (pub.stock[kind] || 0) <= 0))
+        return { ok: false, error: "sem " + TYPES[kind].name +
+          " no pub agora (estoque por tipo esgotado; repõe com o tempo)" };
       const price = TYPES[kind].price;
       if (player.cash < price) return { ok: false, error: "dinheiro insuficiente" };
-      player.cash -= price;
+      spendCash(player, price);
+      pub.money = (pub.money || 0) + Math.floor(price / 4); // caixa 1/4
+      if (PUB_STOCK_KINDS.includes(kind)) pub.stock[kind] -= 1;
       pub.recruitAt = st.time + 5; // intervalo entre recrutamentos no mesmo pub — palpite
+      /* 0.8.9 (Diego): "Quando o lider específico estiver selecionado,
+         a unidade comprada no bar vai pra esse líder" — o cliente manda
+         cmd.leader (id do líder selecionado) e o recruta entra no
+         grupo dele. Sem líder específico (ou líder inválido/morto/de
+         outro jogador), mantém o comportamento atual: grupo 0. */
+      const found = cmd.leader !== undefined && cmd.leader !== null
+        ? unitById(st, cmd.leader) : null;
+      const leader = found && found.owner === playerId &&
+        found.kind === "leader" && !found.dead ? found : null;
+      const group = leader ? leader.group : 0;
       const c = st.nav.snap(pub.x + (st.rng() * 30 - 15), pub.y + 6 + st.rng() * 10);
-      const u = st.addUnit(playerId, kind, c[0] * CW + CW / 2, c[1] * CH + CH / 2, 0);
-      st.events.push({ t: "recruit", player: playerId, kind, x: u.x, y: u.y });
-      return { ok: true };
+      const u = st.addUnit(playerId, kind, c[0] * CW + CW / 2, c[1] * CH + CH / 2, group);
+      st.events.push({ t: "recruit", player: playerId, kind, x: u.x, y: u.y,
+        unit: u.id, group, leader: leader ? leader.id : null });
+      return { ok: true, group };
+    }
+    if (cmd.t === "hireSuit") {
+      const shop = st.shops[cmd.shop];
+      if (!shop || shop.kind !== "hotel") return { ok: false, error: "suit só se contrata no hotel" };
+      if (shop.broken) return { ok: false, error: "hotel quebrado" };
+      if (shop.suitStock === undefined) shop.suitStock = 2; // estoque palpite
+      if (shop.suitStock <= 0) return { ok: false, error: "sem suit no hotel agora" };
+      if (player.cash < TYPES.suit.price) return { ok: false, error: "dinheiro insuficiente: suit custa €" + TYPES.suit.price };
+      spendCash(player, TYPES.suit.price);
+      shop.suitStock -= 1;
+      shop.money = (shop.money || 0) + Math.floor(TYPES.suit.price / 4); shop.loot = shop.money;
+      const c = st.nav.snap(shop.x + (st.rng() * 30 - 15), shop.y + 6 + st.rng() * 10);
+      const u = st.addUnit(playerId, "suit", c[0] * CW + CW / 2, c[1] * CH + CH / 2, 0);
+      u.loyalty = 110;
+      st.events.push({ t: "hireSuit", x: u.x, y: u.y, by: playerId, kind: "suit", unit: u.id, shop: shop.idx });
+      return { ok: true, unit: u.id };
     }
     if (cmd.t === "giveBeer") {
       // rodada de cerveja (Logix HLTPub::GiveBeer, ver constantes)
@@ -1577,7 +1958,7 @@
           "–€" + BEER_MAX + " em passos de €" + BEER_STEP };
       if (player.cash < amount)
         return { ok: false, error: "dinheiro insuficiente para a rodada (€" + amount + ")" };
-      player.cash -= amount;
+      spendCash(player, amount);
       pub.beerAmount = amount;
       pub.money += Math.floor(amount / 4);
       pub.supporterBeer += amount;
@@ -1633,26 +2014,41 @@
       const w = weaponOf(u.kind);
       if (!w) return { ok: false, error: TYPES[u.kind].name + " não compra arma" };
       if (cmd.t === "buyAmmo") {
-        if (!w.ammoMax || u.weapon < 1)
+        // recarga confirmada: enche até o teto (líder 6/hool 3),
+        // cobrando por bala faltante; caixa recebe custo/4
+        const reload = ammoReloadCost(u);
+        if (!reload)
           return { ok: false, error: "só líder (pistola), biker (corrente) e hooligan (explosivos) usam munição — compre a arma primeiro; corpo a corpo dos outros é infinito" };
-        if (u.ammo >= w.ammoMax) return { ok: false, error: "munição já está cheia (" + w.ammoMax + ")" };
-        if (player.cash < AMMO_COST)
-          return { ok: false, error: "dinheiro insuficiente para munição (€" + AMMO_COST + ")" };
-        player.cash -= AMMO_COST;
-        u.ammo = w.ammoMax; // repõe até o teto (teto é palpite declarado)
+        if (reload.missing <= 0) return { ok: false, error: "munição já está cheia (" + w.ammoMax + ")" };
+        if (player.cash < reload.total)
+          return { ok: false, error: "dinheiro insuficiente para munição (€" +
+            reload.total + " = " + reload.missing + " × €" + reload.per + ")" };
+        spendCash(player, reload.total);
+        shop.money = (shop.money || 0) + Math.floor(reload.total / 4);
+        shop.loot = shop.money;
+        u.ammo = w.ammoMax;
         st.events.push({ t: "buyAmmo", x: shop.x, y: shop.y, by: playerId,
-          kind: u.kind, unit: u.id, ammo: u.ammo, price: AMMO_COST, shop: shop.idx });
-        return { ok: true };
+          kind: u.kind, unit: u.id, ammo: u.ammo, price: reload.total, shop: shop.idx });
+        return { ok: true, price: reload.total };
       }
-      if (u.weapon >= 3)
+      if (u.kind === "chick") // chick não faz upgrade (confirmado)
+        return { ok: false, error: "chick não compra arma" };
+      const weaponMax = st.story ? (st.map.num <= 2 ? 1 : st.map.num <= 5 ? 2 : 3) : 3;
+      if (u.weapon >= weaponMax)
         return { ok: false, error: TYPES[u.kind].name + " já está com " + w.name + " nível máximo (3)" };
       const price = w.price[u.weapon];
       if (player.cash < price)
         return { ok: false, error: "dinheiro insuficiente: " + w.name +
           " nível " + (u.weapon + 1) + " custa €" + price };
-      player.cash -= price;
+      spendCash(player, price);
+      shop.money = (shop.money || 0) + Math.floor(price / 4); // caixa 1/4
+      shop.loot = shop.money;
       u.weapon += 1;
-      if (w.ammoMax) u.ammo = w.ammoMax; // arma vem carregada (palpite)
+      // arma com munição garante mínimo 3 balas (confirmado);
+      // corrente do biker vem cheia (regra de Diego)
+      if (w.ammoMax)
+        u.ammo = u.kind === "biker" ? w.ammoMax
+          : Math.max(u.ammo || 0, 3);
       st.events.push({ t: "buyWeapon", x: shop.x, y: shop.y, by: playerId,
         kind: u.kind, unit: u.id, level: u.weapon, weapon: w.name,
         dmg: w.dmg[u.weapon - 1], price, shop: shop.idx });
@@ -1670,7 +2066,8 @@
         if (!leader) return { ok: false, error: "o painel de dope só abre com um líder dentro (manual)" };
         const amount = [1,5,10].includes(cmd.amount) ? cmd.amount : 1;
         if (player.cash < PILL_COST * amount) return { ok: false, error: "dinheiro insuficiente: " + amount + " pílula(s) custam €" + PILL_COST * amount };
-        player.cash -= PILL_COST * amount; leader.pills = (leader.pills || 0) + amount;
+        spendCash(player, PILL_COST * amount); leader.pills = (leader.pills || 0) + amount;
+        shop.money = (shop.money || 0) + 25 * amount; shop.loot = shop.money; // caixa 1/4
         st.events.push({ t: "buyPills", x: shop.x, y: shop.y, by: playerId, kind: "leader", unit: leader.id, amount, pills: leader.pills, shop: shop.idx });
         return { ok: true, pills: leader.pills };
       }
@@ -1678,28 +2075,41 @@
         if (shop.kind !== "dope") return { ok: false, error: "dopar a seleção só dentro da loja de dope" };
         const targets = insideMine.filter(u => u.kind !== "chick");
         if (player.cash < PILL_COST * targets.length) return { ok: false, error: "dinheiro insuficiente para dopar " + targets.length + " (€" + PILL_COST * targets.length + ")" };
-        player.cash -= PILL_COST * targets.length;
-        targets.forEach(u => { u.dopeT = DOPE_S; });
+        spendCash(player, PILL_COST * targets.length);
+        shop.money = (shop.money || 0) + 25 * targets.length; shop.loot = shop.money;
+        targets.forEach(u => addDope(u, 1)); // 0,33×fator; overdose mata no tick
         st.events.push({ t: "dopeUp", x: shop.x, y: shop.y, by: playerId, shop: shop.idx, amount: targets.length });
         return { ok: true, amount: targets.length };
       }
       if (cmd.t === "hireChick") {
         if (shop.kind !== "sex") return { ok: false, error: "chick só no bordel" };
         if (player.cash < TYPES.chick.price) return { ok: false, error: "dinheiro insuficiente: chick custa €" + TYPES.chick.price };
-        player.cash -= TYPES.chick.price;
+        spendCash(player, TYPES.chick.price);
+        shop.money = (shop.money || 0) + Math.floor(TYPES.chick.price / 4); shop.loot = shop.money;
         const c = st.nav.snap(shop.x + (st.rng() * 30 - 15), shop.y + 6 + st.rng() * 10);
         const u = st.addUnit(playerId, "chick", c[0] * CW + CW / 2, c[1] * CH + CH / 2, 0);
         st.events.push({ t: "hireChick", x: u.x, y: u.y, by: playerId, kind: "chick", unit: u.id, shop: shop.idx });
         return { ok: true, unit: u.id };
       }
-      // restore
+      // restore do bordel (confirmado): €25, caixa +€6, Hp +60%
+      // do faltante (enche se >92), Cons cheia, stamina fixa 20,
+      // Fear/Anger metade — não é cura cheia nem custo de stamina
       if (shop.kind !== "sex") return { ok: false, error: "restaurar saúde só no bordel" };
       const u = insideMine.find(x => x.id === cmd.unit) || insideMine[0];
-      if (u.hp >= 100) return { ok: false, error: TYPES[u.kind].name + " já está com saúde cheia" };
-      if (player.cash < RESTORE_COST) return { ok: false, error: "dinheiro insuficiente: restaurar custa €" + RESTORE_COST + " (palpite)" };
-      player.cash -= RESTORE_COST; u.hp = 100; u.cons = 100; u.down = 0;
-      u.stam = Math.max(0, (u.stam ?? 100) - RESTORE_STAM_COST);
+      if (u.hp >= 100 && (u.cons ?? 100) >= 100) return { ok: false, error: TYPES[u.kind].name + " já está com saúde cheia" };
+      if (player.cash < RESTORE_COST) return { ok: false, error: "dinheiro insuficiente: restaurar custa €" + RESTORE_COST };
+      spendCash(player, RESTORE_COST);
+      shop.money = (shop.money || 0) + 6; shop.loot = shop.money;
+      restoreUnit(u);
       st.events.push({ t: "restore", x: shop.x, y: shop.y, by: playerId, kind: u.kind, unit: u.id, shop: shop.idx });
+      return { ok: true };
+    }
+    if (cmd.t === "attackCar") {
+      const car = st.cars[cmd.car];
+      if (!car || car.hp <= 0) return { ok: false, error: "carro inválido/quebrado" };
+      const ids2 = Array.isArray(cmd.units) ? cmd.units : [];
+      ids2.map(id => unitById(st, id)).filter(u => u && u.owner === playerId && !u.dead && u.kind !== "supporter" && !isInside(u))
+        .forEach((u, k) => { leaveTurret(st, u); u.order = { t: "attackCar", car: car.idx, slot: k, run: !!cmd.run }; u.path = []; u.repath = 0; });
       return { ok: true };
     }
     if (cmd.t === "driveCar") {
@@ -1714,8 +2124,9 @@
       return { ok: true };
     }
     const ids = Array.isArray(cmd.units) ? cmd.units.slice(0, 64) : [];
-    const units = ids.map(id => unitById(st, id)).filter(u => u && u.owner === playerId && !u.dead);
-    if (!units.length) return { ok: false, error: "nenhuma unidade sua selecionada" };
+    const direct = ["move","attack","attackVan","attackCar","turret","push","enterCar"].includes(cmd.t);
+    const units = ids.map(id => unitById(st, id)).filter(u => u && u.owner === playerId && !u.dead && !(direct && u.kind === "supporter"));
+    if (!units.length) return { ok: false, error: "supporter não é controlado diretamente — ele segue o líder" };
     if (cmd.t === "enterCar") {
       const car = st.cars[cmd.car];
       if (!car || car.hp <= 0) return { ok: false, error: "carro inválido/quebrado" };
@@ -1726,7 +2137,7 @@
       if (room <= 0) return { ok: false, error: "carro cheio (" + CAR_CAPACITY + ")" };
       units.filter(u => !isInside(u)).slice(0, room).forEach(u => {
         u.order = { t: "enterCar", car: car.idx, run: true };
-        u.path = []; u.repath = 0; u.turret = null;
+        u.path = []; u.repath = 0; leaveTurret(st, u);
       });
       return { ok: true };
     }
@@ -1760,7 +2171,7 @@
           error: "só um bulch empurra o container — já há um empurrando" };
       pusher.order = { t: "push", push: box.idx,
         x: Number(cmd.x) || box.x, y: Number(cmd.y) || box.y };
-      pusher.path = []; pusher.repath = 0; pusher.turret = null;
+      pusher.path = []; pusher.repath = 0; leaveTurret(st, pusher);
       return { ok: true, pusher: pusher.id };
     }
     if (cmd.t === "attackVan") {
@@ -1768,7 +2179,7 @@
       if (!van) return { ok: false, error: "van inválida" };
       if (van.broken) return { ok: false, error: "van já quebrada — presos libertados" };
       units.filter(u => !isInside(u)).forEach((u, k) => {
-        u.turret = null;
+        leaveTurret(st, u);
         u.order = { t: "attackVan", van: van.idx, slot: k, run: !!cmd.run };
         u.path = []; u.repath = 0;
       });
@@ -1827,7 +2238,7 @@
         if (u.insidePub !== null) exitPub(st, u);
         if (u.insideService !== null && u.insideService !== undefined) exitService(st, u);
         if (u.turret !== null) u.holdT = 2.5; // sai da torre ficando no lugar
-        u.turret = null;
+        leaveTurret(st, u);
         u.order = null; u.path = []; u.state = "idle";
       });
       return { ok: true };
@@ -1865,7 +2276,7 @@
       exitsForOrder();
       units.forEach((u, k) => {
         if (u.insideService === shop.idx) { u.order = null; u.state = "inside"; return; }
-        u.turret = null; u.order = { t: "service", shop: shop.idx, slot: k, run: !!cmd.run };
+        leaveTurret(st, u); u.order = { t: "service", shop: shop.idx, slot: k, run: !!cmd.run };
         u.path = []; u.repath = 0;
       });
       return { ok: true };
@@ -1876,7 +2287,7 @@
       const targets = units.filter(u => u !== leader && !isInside(u) && dist2(u.x, u.y, leader.x, leader.y) <= 260);
       if (!targets.length) return { ok: false, error: "nenhum colega selecionado perto do líder para receber dope" };
       let given = 0;
-      for (const u of targets) { if (leader.pills <= 0) break; leader.pills--; u.dopeT = DOPE_S; given++; }
+      for (const u of targets) { if (leader.pills <= 0) break; leader.pills--; addDope(u, 1); given++; }
       st.events.push({ t: "giveDope", x: leader.x, y: leader.y, by: playerId, kind: "leader", unit: leader.id, amount: given, pills: leader.pills });
       return { ok: true, amount: given, pills: leader.pills };
     }
@@ -1885,8 +2296,13 @@
       const target = unitById(st, cmd.target);
       if (!chick) return { ok: false, error: "flirt é especial da chick (contrate no bordel)" };
       if (!target || target.dead || target.owner === playerId || isInside(target)) return { ok: false, error: "alvo inválido" };
+      // limite de alvos por grade da chick (confirmado 2/4/8)
+      if ((chick.flirtCount || 0) >= flirtMaxTargets(chick))
+        return { ok: false, error: "chick já flertou com " +
+          chick.flirtCount + " (limite da grade dela: " +
+          flirtMaxTargets(chick) + ")" };
       exitsForOrder();
-      chick.turret = null; chick.order = { t: "flirt", target: target.id, run: !!cmd.run }; chick.path = []; chick.repath = 0;
+      leaveTurret(st, chick); chick.order = { t: "flirt", target: target.id, run: !!cmd.run }; chick.path = []; chick.repath = 0;
       return { ok: true };
     }
     if (cmd.t === "breakIn") {
@@ -1898,15 +2314,16 @@
       const rats = units.filter(u => u.kind === "rat");
       if (!rats.length) return { ok: false, error: "break-in é especial do rat — selecione um rat" };
       exitsForOrder();
-      rats.forEach((u, k) => { u.turret = null; u.order = { t: "breakIn", shop: shop.idx, slot: k, run: !!cmd.run }; u.path = []; u.repath = 0; });
+      rats.forEach((u, k) => { leaveTurret(st, u); u.order = { t: "breakIn", shop: shop.idx, slot: k, run: !!cmd.run }; u.path = []; u.repath = 0; });
       return { ok: true, rats: rats.length };
     }
     if (cmd.t === "chant") {
       // cantar: param onde estão e fazem a animação C; qualquer outra
       // ordem (mover/atacar/…) substitui e cancela o canto
       exitsForOrder();
-      units.forEach(u => {
-        u.turret = null; u.path = []; u.run = false;
+      const CHANT_KINDS = ["rat", "raver", "supporter", "biker", "bulch", "leader", "hool"];
+      units.filter(u => CHANT_KINDS.includes(u.kind)).forEach(u => {
+        leaveTurret(st, u); u.path = []; u.run = false;
         u.order = { t: "chant" }; u.state = "chant";
       });
       st.events.push({ t: "chant", by: playerId,
@@ -1925,7 +2342,7 @@
         return { ok: false, error: "Rave é especial do raver — selecione um raver" };
       exitsForOrder();
       ravers.forEach(u => {
-        u.turret = null; u.path = []; u.run = false;
+        leaveTurret(st, u); u.path = []; u.run = false;
         u.order = { t: "rave" }; u.state = "rave";
       });
       st.events.push({ t: "rave", by: playerId,
@@ -1963,7 +2380,7 @@
           const c = st.nav.snap(tx, ty);
           tx = c[0] * CW + CW / 2; ty = c[1] * CH + CH / 2;
         }
-        u.turret = null; // clicar fora da área sai da torre
+        leaveTurret(st, u); // clicar fora da área sai da torre
         u.order = { t: "move", x: tx, y: ty, run: !!cmd.run };
         u.path = []; u.repath = 0;
       });
@@ -1998,7 +2415,7 @@
       exitsForOrder();
       units.forEach((u, k) => {
         if (u.insideWeapon === shop.idx) { u.order = null; u.state = "inside"; return; }
-        u.turret = null;
+        leaveTurret(st, u);
         u.order = { t: "weapon", shop: shop.idx, slot: k, run: !!cmd.run };
         u.path = []; u.repath = 0;
       });
@@ -2019,7 +2436,7 @@
         : isPub ? "pub" : (shop.label || "loja").toLowerCase();
       if (!shop.access)
         return { ok: false, error: shopLabel + " sem acesso (fachada sobreposta, sem piso plano à frente) — não dá para saquear" };
-      if (shop.loot <= 0) return { ok: false, error: shopLabel + " esgotado(a)" };
+      if (shop.loot <= 0 && !(cmd.t === "loot" && shop.broken)) return { ok: false, error: shopLabel + (shop.broken ? " já quebrado(a) — caixa já transferido" : " esgotado(a)") };
       if (shop.occupant && shop.occupant !== playerId)
         return { ok: false, error: shopLabel + " ocupado(a) por outro time saqueando — espere eles saírem" };
       if (cmd.t === "brickShop") {
@@ -2029,7 +2446,7 @@
         if (planned.error) return { ok: false, error: planned.error };
         exitsForOrder();
         for (const { u, slot } of planned.plan) {
-          u.turret = null;
+          leaveTurret(st, u);
           u.order = { t: "brickShop", shop: shop.idx, weapon: !!cmd.weapon,
                       pub: isPub, x: slot[0], y: slot[1], run: !!cmd.run };
           u.path = []; u.repath = 0;
@@ -2040,7 +2457,7 @@
         return { ok: false, error: shopLabel + " já quebrado(a) — assalte (€) para pegar o dinheiro" };
       exitsForOrder();
       const orderT = cmd.t === "loot" ? "loot" : "thrash";
-      units.forEach((u, k) => { u.turret = null; u.order = { t: orderT, shop: shop.idx, weapon: !!cmd.weapon, pub: isPub, slot: k, run: !!cmd.run }; u.path = []; u.repath = 0; });
+      units.forEach((u, k) => { leaveTurret(st, u); u.order = { t: orderT, shop: shop.idx, weapon: !!cmd.weapon, pub: isPub, slot: k, run: !!cmd.run }; u.path = []; u.repath = 0; });
       return { ok: true };
     }
     if (cmd.t === "enterPub") {
@@ -2068,7 +2485,7 @@
         if (u.insidePub === pub.idx) { u.order = null; u.state = "inside"; return; }
         if (free <= 0) return; // excedente fica fora, sem ordem nova
         free--; accepted++;
-        u.turret = null;
+        leaveTurret(st, u);
         u.order = { t: "pub", pub: pub.idx, slot: k, run: !!cmd.run };
         u.path = []; u.repath = 0;
       });
@@ -2085,7 +2502,12 @@
 
   /* ---------------- CPU simples (teste solo / desconexão) ---------------- */
   function cpuThink(st, player) {
-    const allMine = st.units.filter(u => u.owner === player.id && !u.dead);
+    // 0.8.9 (Diego): guarda do estádio (fase 1) não recebe ordem da
+    // CPU — nem resgate de preso na van, nem capturar pub/atacar
+    // longe. Ela fica no posto protegendo a área de vitória; a
+    // defesa local é do stepUnit (aggro com coleira GUARD_LEASH).
+    const allMine = st.units.filter(u => u.owner === player.id && !u.dead &&
+      !u.guardPost);
     // fase 1 (Diego): o bulch rival empurra o container verde em
     // direção à torcida do jogador, para atrapalhar
     if (st.story && st.map.id === "st1" && player.id === "p2" && st.pushes.length) {
@@ -2126,7 +2548,7 @@
         { t: "leavePub", units: [u.id], pub: u.insidePub });
     for (const u of allMine.filter(x => x.insideService !== null && x.insideService !== undefined))
       applyCommand(st, player.id, { t: "leaveService", units: [u.id], shop: u.insideService });
-    const available = allMine.filter(u => !isInside(u));
+    const available = allMine.filter(u => !isInside(u) && u.kind !== "supporter");
     const turretUnits = available.filter(u => u.turret !== null ||
       (u.order && u.order.t === "turret"));
     const weaponUnits = available.filter(u => u.order && u.order.t === "weapon");
@@ -2150,6 +2572,16 @@
     if (st.time <= 240 && myPub && player.cash >= 250 && allMine.length < 12) {
       const kind = player.cash >= 400 ? "bulch" : player.cash >= 300 ? "biker" : "hool";
       applyCommand(st, player.id, { t: "recruit", pub: myPub.idx, kind });
+    }
+    // CPU por objetivo (0.8.11): História persegue área/pub/score;
+    // MP mantém heurística. Cerveja: rodada pequena se pub próprio.
+    if(myPub&&player.cash>=100&&st.time>=(player.cpuBeerAt||0)&&allMine.some(u=>u.insidePub===myPub.idx)){
+      player.cpuBeerAt=st.time+20;
+      applyCommand(st,player.id,{t:"giveBeer",pub:myPub.idx,amount:50});
+    }
+    if(st.story&&mine.length){
+      const obj=st.map.objective||{};
+      if(obj.center&&mine.some(u=>!u.order)){applyCommand(st,player.id,{t:"move",units:mine.filter(u=>!u.order).map(u=>u.id),x:obj.center[0],y:obj.center[1],run:false});}
     }
     if (!mine.length) {
       // só restam defensores: se ninguém está ao alcance, saem para lutar
@@ -2222,7 +2654,15 @@
     }
     const idle = mine.filter(u => !u.order || u.order.t === "move");
     if (near && (nd < 520 || st.time > 150)) { // tarde na partida: caça
-      applyCommand(st, player.id, { t: "attack", units: mine.map(u => u.id), target: near.id, run: nd > 160 });
+      // só defensores em torre e inimigo fora do alcance: ordem de
+      // ataque em torre só FOCA (não sai) — sem isto dois times em
+      // torre longe travam a partida para sempre (mp7). CPU sai da
+      // torre e vai caçar (bot nosso, adaptação).
+      if (mine.every(u => u.turret !== null) && nd > TURRET_RANGE)
+        applyCommand(st, player.id, { t: "move", units: mine.map(u => u.id),
+          x: near.x, y: near.y, run: true });
+      else
+        applyCommand(st, player.id, { t: "attack", units: mine.map(u => u.id), target: near.id, run: nd > 160 });
       return;
     }
     // com pub, dinheiro sobrando e loja de armas perto: manda 2 sem arma
@@ -2289,42 +2729,70 @@
   /* ---------------- passo da simulação ---------------- */
   function stepUnit(st, u, dt) {
     if (u.dead) { u.state = "dead"; return; }
-    collectBricks(st, u); // perto de pilha/torre: enche a mão
+    collectBricks(st, u); // só em torre repõe; passar pela área não coleta
     u.cool = Math.max(0, u.cool - dt);
     u.throwT = Math.max(0, (u.throwT || 0) - dt);
     u.holdT = Math.max(0, (u.holdT || 0) - dt);
     const t = TYPES[u.kind];
-    if (u.down > 0) { // desmaiado: conta e levanta com cons 30 (palpite)
-      u.down -= dt; u.state = "down"; u.path = []; u.run = false;
-      if (u.down <= 0) { u.down = 0;
-        // queda de bêbado (0.7.8): levanta com a consciência que tinha
-        // (drenada pelo Beer), sem o reset para 30 do nocaute
-        // 0.8.4 levantar (0x100142b0): Cons=1,0, stamina 0,2,
-        // Fear/Anger metade, Hp +60% do que falta (ou cheio se >0,92)
-        u.cons = DOWN_WAKE_CONS; u.stam = 20;
-        u.fear = (u.fear || 0) * 0.5; u.anger = (u.anger || 0) * 0.5;
-        // Hp +60% do que falta existe na mesma função, mas o
-        // chamador (slot +0x27c hardcore) não fechou: não aplicado
-        // a todo desmaio até confirmar — registrado na auditoria.
-        u.beerDown = false; u.state = "idle";
-        st.events.push({ t: "wakeup", x: u.x, y: u.y, by: u.owner, kind: u.kind }); }
+    // regen de Cons confirmada: +0,001/frame (≈1,205 pontos/s),
+    // sem atraso, inclusive desmaiado/dentro/preso
+    if ((u.cons ?? 100) < 100)
+      u.cons = Math.min(100, (u.cons ?? 100) + CONS_REGEN_PER_S * dt);
+    if (u.down > 0) {
+      u.state = "down"; u.path = []; u.run = false;
+      if ((u.drunkDownT || 0) > 0) {
+        // PlanOut: tropeço de bêbado curto (Fall+4 Out), não é o
+        // desmaio por consciência; levanta com a Cons que tinha
+        u.drunkDownT -= dt;
+        if (u.drunkDownT <= 0) {
+          u.drunkDownT = 0; u.down = 0; u.beerDown = false;
+          u.state = "idle";
+          st.events.push({ t: "wakeup", x: u.x, y: u.y, by: u.owner, kind: u.kind });
+          if ((u.cons ?? 100) <= CONS_DOWN_AT && !isInside(u))
+            knockOut(st, u, null, null);
+        }
+        return;
+      }
+      // inconsciente por Cons: acorda só com Cons >=50, sem cura
+      // de Hp/stamina/emoções (isso é o restore do bordel)
+      u.unconscious = true;
+      if ((u.cons ?? 100) >= CONS_WAKE_AT) {
+        u.down = 0; u.unconscious = false; u.state = "idle";
+        st.events.push({ t: "wakeup", x: u.x, y: u.y, by: u.owner, kind: u.kind });
+      }
       return;
     }
-    if ((u.cons ?? 100) < 100 && st.time - (u.lastHurtAt || -99) > CONS_REGEN_DELAY)
-      u.cons = Math.min(100, u.cons + CONS_REGEN * dt);
-    const exhausted = (u.stam ?? 100) <= 0;
-    u.dopeT = Math.max(0, (u.dopeT || 0) - dt);
+    // Cons cruzou o limiar fora de dano direto (gás/Beer): cai
+    if ((u.cons ?? 100) <= CONS_DOWN_AT && !isInside(u) &&
+        (u.insideVan === null || u.insideVan === undefined) &&
+        (u.insideCar === null || u.insideCar === undefined)) {
+      knockOut(st, u, null, null);
+      return;
+    }
+    // gate de stamina (0.8.10): corrida só se cobre o custo da
+    // próxima célula; senão o move vira Walk (e recupera andando)
+    const canRun = (u.stam ?? 100) >= stamCost(u.kind, "run");
     if ((u.charmT || 0) > 0) { // flirt: sob controle de quem flertou
       u.charmT -= dt;
       if (u.charmT <= 0 && u.charmPrev) { // controle acaba: volta ao dono
         u.owner = u.charmPrev; u.charmPrev = null; u.order = null; u.path = [];
       }
     }
-    const speed = t.spd * SPEED_PX * MOVE_SPEED_MULT *
-      (u.run && !exhausted ? RUN_MULT : 1) * (u.dopeT > 0 ? DOPE_SPD_MULT : 1);
-
-    if (!u.path.length && (!u.order || u.order.t === "chant" || u.order.t === "rave"))
-      u.stam = clamp((u.stam ?? 100) + STAM_REGEN * (t.stam || 1) * dt, 0, 100);
+    const running = !!(u.run && canRun);
+    const speed = unitSpeedPx(u.kind, running); // tabela original × 0,5 (Diego)
+    /* Cobra o custo de um move de ataque/arremesso com o gate
+       original: sem stamina, o move vira Rest (1 frame, recupera
+       0,01/F) e NÃO acontece — exausto não bate. */
+    function payMove(move) {
+      const cost = stamCost(u.kind, move);
+      if ((u.stam ?? 100) < cost) {
+        u.cool = 1 / LOGIC_FPS; u.atkMove = null; u.state = "idle";
+        u.stam = clamp((u.stam ?? 100) - stamCost(u.kind, "rest"), 0, 100);
+        return false;
+      }
+      u.stam = clamp((u.stam ?? 100) - cost, 0, 100);
+      return true;
+    }
     // preso em canto diagonal bloqueado (formação/destino exato encostado
     // na fachada): sai para o centro andável mais próximo, sem teleporte
     if (!isInside(u) && u.turret === null && !st.nav.walkableAt(u.x, u.y)) {
@@ -2344,12 +2812,17 @@
       const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
       const sp = speed * dt;
       u.state = "walk";
-      // stamina (palpite): correr drena, andar regenera metade
-      u.stam = clamp((u.stam ?? 100) + (u.run
-        ? (exhausted ? 0 : -STAM_RUN_DRAIN / (t.stam || 1) * dt)
-        : STAM_REGEN * (t.stam || 1) / 2 * dt), 0, 100);
+      // stamina por célula percorrida (0.8.10): distância iso/20 =
+      // células; Run cobra 0,01/F por célula, Walk recupera
+      // 0,005/F por célula. Corrida sem cobertura já virou Walk
+      // em `running` (gate), então aqui cobra pelo move efetivo.
+      const cells = Math.hypot(dx, dy * 2) > 0
+        ? Math.min(sp, d) / Math.max(d, 0.001) *
+          Math.hypot(dx, dy * 2) / TILE_PX : 0;
+      u.stam = clamp((u.stam ?? 100) -
+        stamCost(u.kind, running ? "run" : "walk") * cells, 0, 100);
       u.dir = dirOf(dx, dy);
-      u.fr += sp / (u.run ? 7 : 5);
+      u.fr += sp / (running ? 7 : 5);
       if (d <= Math.max(sp, 2) && st.nav.walkableAt(tx, ty)) {
         u.x = tx; u.y = ty; u.path.shift(); return u.path.length === 0;
       }
@@ -2410,23 +2883,19 @@
       u.dir = dirOf(target.x - u.x, target.y - u.y);
       u.fr += dt * 9;
       if (u.cool <= 0) {
+        if (!payMove(move)) return; // exausto: Rest, não bate (0.8.10)
         u.atkMove = MOVE_LETTER[move]; u.fr = 0;
         u.cool = moveDurationSec(u.kind, move); // cooldown = duração do move
-        u.stam = clamp((u.stam ?? 100) -
-          STAM_HIT_COST * (move === "kick" ? 0.7 : 1) / (t.stam || 1), 0, 100);
         if (move === "weapon" && w && w.ammoMax) u.ammo -= 1;
         const base = (move === "kick" ? KICK_DMG.hp
-          : move === "weapon" && w ? w.dmg[u.weapon - 1] : t.atk) *
-          (u.dopeT > 0 ? DOPE_DMG_MULT : 1);
-        const dmg = base * (1 - TYPES[target.kind].def / 100);
+          : move === "weapon" && w ? w.dmg[u.weapon - 1] : t.atk);
         const consBase = move === "kick" ? KICK_DMG.cons
           : move === "weapon" && w ? (w.cons ? w.cons[u.weapon - 1] : 0) : t.cons;
-        damageUnit(st, u.owner, u.kind, target, dmg, "hit", u.id,
-          consBase * (1 - TYPES[target.kind].def / 100), move);
-        // 0.8.3: hooligan descarrega Anger ao bater (confirmado:
-        // Anger -= 3*dano_da_arma; aqui dano/500, hipótese de escala)
-        if (u.kind === "hool")
-          u.anger = Math.max(0, (u.anger || 0) - 3 * base / 500);
+        // arg = tabela × fator do atacante; armor/dope no damageUnit
+        const factor = attackerFactor(u);
+        damageUnit(st, u.owner, u.kind, target, base * factor, "hit", u.id,
+          consBase * factor, move);
+        u.anger = (u.anger || 0) * 0.8; // confirmado pós-golpe
       }
     }
     /* Tiro de pistola / arremesso explosivo: consome munição, projétil
@@ -2435,10 +2904,16 @@
     function fireRanged(target) {
       const w = rangedWeapon(u);
       if (!w || u.cool > 0) return false;
+      // stamina (0.8.10): explosivo é Molotov (+0,10, com gate);
+      // pistola é DrawGun (−0,01, recupera, sem gate)
+      if (w.ranged === "explosive" && !payMove("molotov")) return false;
+      if (w.ranged === "gun")
+        u.stam = clamp((u.stam ?? 100) - stamCost(u.kind, "rest"), 0, 100);
       u.state = "fight"; u.atkMove = "F";
       u.dir = dirOf(target.x - u.x, target.y - u.y);
       u.fr += 1; u.throwT = 0.35;
       u.ammo -= 1;
+      const factor = attackerFactor(u); u.anger = (u.anger || 0) * 0.8;
       if (w.ranged === "gun") {
         u.cool = GUN_COOL;
         const d = Math.hypot(target.x - u.x, target.y - u.y);
@@ -2447,7 +2922,7 @@
           kind: u.kind, from: u.id, target: target.id,
           sx: u.x, sy: u.y - 34, x: u.x, y: u.y - 34, h: 0,
           tx: target.x, ty: target.y - 26, t: 0,
-          dur: Math.max(0.08, d / 900), dmg: w.dmg[u.weapon - 1], cons: w.cons ? w.cons[u.weapon - 1] : 0, radius: 0,
+          dur: Math.max(0.08, d / 900), dmg: w.dmg[u.weapon - 1] * factor, cons: (w.cons ? w.cons[u.weapon - 1] : 0) * factor, radius: 0,
         });
         st.events.push({ t: "gunShot", x: u.x, y: u.y, by: u.owner,
           kind: u.kind, unit: u.id, target: target.id, ammo: u.ammo,
@@ -2459,7 +2934,7 @@
           kind: u.kind, from: u.id, target: target.id,
           sx: u.x, sy: u.y - 34, x: u.x, y: u.y - 34, h: 0,
           tx: target.x, ty: target.y, t: 0, dur: 0.7,
-          dmg: w.dmg[u.weapon - 1], cons: w.cons ? w.cons[u.weapon - 1] : 0, radius: EXP_RADIUS_PX[u.weapon - 1],
+          dmg: w.dmg[u.weapon - 1] * factor, cons: (w.cons ? w.cons[u.weapon - 1] : 0) * factor, radius: EXP_RADIUS_PX[u.weapon - 1],
         });
         st.events.push({ t: "explosiveThrow", x: u.x, y: u.y, by: u.owner,
           kind: u.kind, unit: u.id, target: target.id, ammo: u.ammo,
@@ -2477,15 +2952,16 @@
           d <= TURRET_RANGE && st.nav.sight(u.x, u.y, target.x, target.y)) {
         u.path = []; u.run = false; u.state = "fight";
         u.dir = dirOf(target.x - u.x, target.y - u.y);
-        if (u.cool <= 0) {
+        if (u.cool <= 0 && payMove("throw")) {
           u.bricks -= 1;
-          u.cool = TURRET_COOL; u.throwT = 0.35; u.fr += 1; u.atkMove = "F";
+          u.cool = brickThrowCool(st.rng); u.throwT = 0.35; u.fr += 1; u.atkMove = "F";
+          const bf = attackerFactor(u); u.anger = (u.anger || 0) * 0.8;
           st.projectiles.push({
             id: st.nextProjectileId++, type: "brick", owner: u.owner,
             kind: u.kind, from: u.id, target: target.id,
             sx: u.x, sy: u.y - 34, x: u.x, y: u.y - 34, h: 0,
             tx: target.x, ty: target.y - 26, t: 0, dur: TURRET_FLIGHT,
-            dmg: TURRET_DMG, cons: 40 * TURRET_DMG / 18, radius: 0,
+            dmg: TURRET_DMG * bf, cons: TURRET_CONS * bf, radius: 0,
           });
           st.events.push({ t: "brickThrow", x: u.x, y: u.y, by: u.owner,
             kind: u.kind, unit: u.id, target: target.id, bricks: u.bricks,
@@ -2542,9 +3018,7 @@
       if (dist2(u.x, u.y, shop.x, shop.y) > 40) { goTo(shop.x, shop.y + 6, false); return; }
       // compra €10–55 (decifrado); especial só 1/4 ao caixa
       const amount = BUY_MIN + Math.floor(st.rng() * (BUY_MAX - BUY_MIN + 1));
-      const special = shop.isWeapon || shop.kind === "dope" || shop.kind === "sex" ||
-        shop.supporterBeer !== undefined;
-      const gain = special ? amount * SPECIAL_SHARE : amount;
+      const gain = amount; // integral; 1/4 é só venda a jogador (0.8.11)
       shop.money = (shop.money || 0) + gain;
       if (shop.loot !== undefined) { shop.loot = shop.money; shop.totalLoot = Math.max(shop.totalLoot || 1, shop.loot); }
       st.events.push({ t: "buy", x: shop.x, y: shop.y, by: "innocent",
@@ -2564,6 +3038,22 @@
       if (van) { u.x = van.x; u.y = van.y; }
       return;
     }
+    if (u.order && u.order.t === "attackCar") {
+      const car = st.cars[u.order.car];
+      if (!car || car.hp <= 0) { u.order = null; u.state = "idle"; return; }
+      if (dist2(u.x, u.y, car.x, car.y) > 52) { goTo(car.x, car.y + 14, u.order.run); return; }
+      u.path = []; u.run = false; u.state = "fight";
+      u.dir = dirOf(car.x - u.x, car.y - u.y); u.fr += dt * 9;
+      if (u.cool <= 0) {
+        const move = buildingGesture(u.kind);
+        if (!payMove(move)) return;
+        u.atkMove = MOVE_LETTER[move]; u.fr = 0;
+        u.cool = moveDurationSec(u.kind, move);
+        damageCar(st, u.owner, u.kind, car, SHOP_HIT);
+        if (car.hp <= 0) { u.order = null; u.state = "idle"; }
+      }
+      return;
+    }
     if (u.order && u.order.t === "attackVan") {
       const van = st.vans[u.order.van];
       if (!van || van.broken) { u.order = null; u.state = "idle"; return; }
@@ -2577,10 +3067,9 @@
       u.dir = dirOf(van.x - u.x, van.y - u.y); u.fr += dt * 9;
       if (u.cool <= 0) {
         const move = buildingGesture(u.kind); // hardcore chuta, suit/chick arma
+        if (!payMove(move)) return; // exausto: Rest (0.8.10)
         u.atkMove = MOVE_LETTER[move]; u.fr = 0;
         u.cool = moveDurationSec(u.kind, move);
-        u.stam = clamp((u.stam ?? 100) -
-          STAM_HIT_COST * (move === "kick" ? 0.7 : 1) / (t.stam || 1), 0, 100);
         damageVan(st, u.owner, u.kind, van, SHOP_HIT, move);
         if (van.broken) { u.order = null; u.state = "idle"; }
       }
@@ -2639,13 +3128,19 @@
       const shop = st.shops[u.insideShop];
       u.state = "inside";
       u.path = [];
-      if (!shop || shop.loot <= 0) {
+      if (!shop) {
         if (shop) exitAllFromShop(st, shop);
         else { u.insideShop = null; u.order = null; u.state = "idle"; }
         return;
       }
       u.lootT += dt;
       if (u.lootT >= (u.lootNeed || 3)) {
+        // HLTSexShop::TakeMoney: restore nos hardcore contidos
+        // antes de transferir o caixa (confirmado)
+        if (shop.kind === "sex")
+          insideUnits(st, shop.idx)
+            .filter(w => TYPES[w.kind] && TYPES[w.kind].hardcore)
+            .forEach(w => restoreUnit(w));
         // saque INTEGRAL (tempo dentro proporcional ao caixa: palpite) do caixa dinâmico (decifrado), de uma vez
         const player = playerById(st, u.owner);
         const take = Math.floor(shop.loot);
@@ -2653,7 +3148,7 @@
         if (player) player.cash += take;
         st.events.push({ t: "loot", x: shop.x, y: shop.y, by: u.owner,
           kind: u.kind, shop: shop.idx, amount: take, inside: insideUnits(st, shop.idx).length });
-        addScore(st, u.owner, shop.kind === "shop" ? SCORE.shop : (shop.kind === "dope" || shop.kind === "sex") ? SCORE.special : SCORE.home);
+        if (take > 0) lootParam(player, lootCategory(shop));
         st.events.push({ t: "lootDone", x: shop.x, y: shop.y, by: u.owner, shop: shop.idx });
         exitAllFromShop(st, shop);
       }
@@ -2663,7 +3158,7 @@
     if (u.insideLootWeapon !== null) {
       const shop = st.weaponShops[u.insideLootWeapon];
       u.state = "inside"; u.path = [];
-      if (!shop || shop.loot <= 0) {
+      if (!shop) {
         if (shop) exitAllFromLootWeapon(st, shop);
         else { u.insideLootWeapon = null; u.order = null; u.state = "idle"; }
         return;
@@ -2677,7 +3172,7 @@
         st.events.push({ t: "loot", x: shop.x, y: shop.y, by: u.owner,
           kind: u.kind, shop: shop.idx, weapon: true, amount: take,
           inside: insideLootWeaponUnits(st, shop.idx).length });
-        addScore(st, u.owner, SCORE.special);
+        if (take > 0) lootParam(player, "weap");
         st.events.push({ t: "lootDone", x: shop.x, y: shop.y, by: u.owner,
           shop: shop.idx, weapon: true });
         exitAllFromLootWeapon(st, shop);
@@ -2692,7 +3187,7 @@
     if (u.insidePub !== null && u.lootingPub) {
       const pub = st.pubs[u.insidePub];
       u.state = "inside"; u.path = [];
-      if (!pub || (pub.money || 0) <= 0) {
+      if (!pub) {
         if (pub) { pub.occupant = null; }
         exitPub(st, u); u.order = null; u.state = "idle";
         return;
@@ -2707,7 +3202,7 @@
         st.events.push({ t: "loot", x: pub.x, y: pub.y, by: u.owner,
           kind: u.kind, shop: pub.idx, pub: true, amount: take,
           inside: insidePubUnits(st, pub.idx).length });
-        addScore(st, u.owner, SCORE.special);
+        if (take > 0) lootParam(player, "pub");
         st.events.push({ t: "lootDone", x: pub.x, y: pub.y, by: u.owner,
           shop: pub.idx, pub: true });
         pub.occupant = null;
@@ -2731,6 +3226,8 @@
       const o = u.order;
       if (goTo(o.x, o.y, o.run) && dist2(u.x, u.y, o.x, o.y) <= 28) {
         u.turret = o.brick;
+        collectBricks(st, u); // clicou na torre e entrou: coleta a pedra
+        u.cool = Math.max(u.cool, turretPickupCool(st.rng)); // timer ao pegar
         u.order = { t: "turretHold", brick: o.brick, target: null };
         u.path = []; u.state = "turret"; u.run = false;
         st.events.push({ t: "turretEnter", x: u.x, y: u.y, by: u.owner,
@@ -2743,7 +3240,7 @@
     if (u.turret !== null) {
       u.state = "turret"; u.path = []; u.run = false;
       if (u.order && u.order.t !== "turretHold" && u.order.t !== "turret") {
-        u.turret = null; // ordem nova (atacar/mover) sai da torre
+        leaveTurret(st, u); // ordem nova (atacar/mover) sai da torre
       } else {
       if (!u.order || u.order.t !== "turretHold")
         u.order = { t: "turretHold", brick: u.turret, target: null };
@@ -2754,21 +3251,25 @@
                      isInside(target))) {
         target = null; u.order.target = null;
       }
-      if (!target || dist2(u.x, u.y, target.x, target.y) > reach ||
-          !st.nav.sight(u.x, u.y, target.x, target.y)) {
-        // foco manual fora do alcance/atrás de prédio espera; automático
-        // pega o rival mais perto com linha de visão (não arremessa
-        // através de prédio/muro)
+      if (!target || dist2(u.x, u.y, target.x, target.y) > reach) {
+        /* 0.8.9 (Diego: "a torre não funciona de fato como uma
+           torre, se uma unidade inimiga passar proximo dela não
+           surte efeito dos hooligans atirando tijolos"): causa era
+           a linha de visão — pilha fica junto a cerca/muro/prédio
+           e o sight() bloqueava o arremesso na maioria dos ângulos
+           (inimigo perto, no alcance, e nenhum tijolo). Tijolo voa
+           em arco por cima: torre adquire e arremessa no rival
+           mais perto dentro do alcance, sem exigir sight. */
         let best = null, bd = reach;
         for (const e of st.units) {
           if (e.owner === u.owner || e.owner === "police" ||
               e.owner === "shopowner" || e.owner === "innocent" || e.dead ||
               isInside(e)) continue;
           const d = dist2(u.x, u.y, e.x, e.y);
-          if (d <= bd && st.nav.sight(u.x, u.y, e.x, e.y)) { bd = d; best = e; }
+          if (d <= bd) { bd = d; best = e; }
         }
         if (best) target = best;
-        else target = null; // focado ainda longe/oculto: espera sem sair da torre
+        else target = null; // focado ainda longe: espera sem sair da torre
       }
       if (target) {
         u.dir = dirOf(target.x - u.x, target.y - u.y);
@@ -2778,16 +3279,18 @@
             dist2(u.x, u.y, target.x, target.y) <= WEAPON_RANGE) {
           fireRanged(target);
         } else if (u.cool <= 0 && (u.bricks || 0) > 0 &&
-                   dist2(u.x, u.y, target.x, target.y) <= TURRET_RANGE) {
+                   dist2(u.x, u.y, target.x, target.y) <= TURRET_RANGE &&
+                   payMove("throw")) {
           u.bricks -= 1; // consome; a pilha da torre repõe no próximo passo
-          u.cool = TURRET_COOL;
+          u.cool = turretThrowCool(st.rng);
+          const bf = attackerFactor(u); u.anger = (u.anger || 0) * 0.8;
           u.throwT = 0.35; u.fr += 1;
           st.projectiles.push({
             id: st.nextProjectileId++, type: "brick", owner: u.owner,
             kind: u.kind, from: u.id, target: target.id,
             sx: u.x, sy: u.y - 34, x: u.x, y: u.y - 34, h: 0,
             tx: target.x, ty: target.y - 26, t: 0, dur: TURRET_FLIGHT,
-            dmg: TURRET_DMG, cons: 40 * TURRET_DMG / 18, radius: 0,
+            dmg: TURRET_DMG * bf, cons: TURRET_CONS * bf, radius: 0,
           });
           st.events.push({ t: "brickThrow", x: u.x, y: u.y, by: u.owner,
             kind: u.kind, brick: u.turret, unit: u.id, target: target.id,
@@ -2813,8 +3316,11 @@
           (e.order.t === "loot" || e.order.t === "thrash" ||
            e.order.t === "brickShop" || e.order.t === "breakIn") &&
           e.order.shop === shop.idx && (!!e.order.weapon === !!shop.isWeapon);
-        const nearShop = shop && dist2(e.x, e.y, shop.x, shop.y) <= 170;
-        if (!attacking && !nearShop) continue;
+        // memória de agressores (confirmado): quem bateu no dono
+        // ou está atacando a loja dele; proximidade sozinha não
+        const remembered = Array.isArray(u.attackers) &&
+          u.attackers.includes(e.id);
+        if (!attacking && !remembered) continue;
         const d = dist2(u.x, u.y, e.x, e.y);
         if (d <= bd && st.nav.sight(u.x, u.y, e.x, e.y)) { bd = d; target = e; }
       }
@@ -2823,13 +3329,15 @@
         u.dir = dirOf(target.x - u.x, target.y - u.y);
         if (u.cool <= 0) {
           u.cool = OWNER_COOL; u.throwT = 0.35; u.fr += 1; u.atkMove = "F";
+          u.ammo = 1; // SetAmmo(1) a cada disparo (confirmado)
+          const of = attackerFactor(u); u.anger = (u.anger || 0) * 0.8;
           const d = Math.hypot(target.x - u.x, target.y - u.y);
           st.projectiles.push({
             id: st.nextProjectileId++, type: "bullet", owner: u.owner,
             kind: u.kind, from: u.id, target: target.id,
             sx: u.x, sy: u.y - 34, x: u.x, y: u.y - 34, h: 0,
             tx: target.x, ty: target.y - 26, t: 0,
-            dur: Math.max(0.08, d / 900), dmg: OWNER_SHOT_DMG, radius: 0,
+            dur: Math.max(0.08, d / 900), dmg: OWNER_SHOT_DMG * of, cons: 0, radius: 0,
           });
           st.events.push({ t: "gunShot", x: u.x, y: u.y, by: u.owner,
             kind: u.kind, unit: u.id, target: target.id,
@@ -2857,8 +3365,39 @@
         } else goTo(downed.x, downed.y, true);
         return;
       }
+      // alarme de loja (PsychicPlanInvestigateAlarm): quem foi
+      // chamado investiga a loja — vai até a porta, espera quem
+      // está dentro sair sem esquecer, e reage ao saqueador fora.
+      st.alarms = (st.alarms || []).filter(a =>
+        a.until > st.time || (st.shops[a.shop] && st.shops[a.shop].occupant));
+      const alarm = st.alarms.find(a =>
+        a.responders.includes(u.id) && st.time >= a.at);
+      let alarmTarget = null;
+      if (alarm) {
+        const shop = st.shops[alarm.shop];
+        if (shop && shop.occupant)
+          alarm.until = Math.max(alarm.until, st.time + 5); // espera sair
+        let bd2 = ALARM_SUSPECT_R;
+        for (const e of st.units) {
+          if (e.owner !== alarm.by || e.dead || isInside(e)) continue;
+          const d = dist2(alarm.x, alarm.y, e.x, e.y);
+          if (d < bd2) { bd2 = d; alarmTarget = e; }
+        }
+        if (!alarmTarget) {
+          const slot = alarm.responders.indexOf(u.id);
+          const dx = alarm.x + (slot - (alarm.responders.length - 1) / 2) * 30;
+          const dy = alarm.y + 26;
+          if (dist2(u.x, u.y, dx, dy) > 36) goTo(dx, dy, true);
+          else {
+            u.path = []; u.run = false; u.state = "idle";
+            u.dir = dirOf(alarm.x - u.x, alarm.y - u.y);
+          }
+          return;
+        }
+      }
       // polícia neutra: guarda o spawn, reage a briga perto ou a agressão
-      let target = u.order && u.order.t === "attack" ? unitById(st, u.order.target) : null;
+      let target = alarmTarget ||
+        (u.order && u.order.t === "attack" ? unitById(st, u.order.target) : null);
       // 0.8.5: alvo preso/dentro de estabelecimento não é alvo —
       // sem isto a ordem antiga sobrevivia à prisão e o gás ia na van
       if (target && (target.dead || isInside(target))) { target = null; u.order = null; }
@@ -2881,12 +3420,16 @@
         // (preso sendo levado/desmaiado junto à van não vira alvo)
         const nearVan = st.vans.some(v => !v.broken &&
           dist2(target.x, target.y, v.x, v.y) <= GAS_RADIUS + 30);
+        // um tiro por ordem; reemissão do bot não fechou — não
+        // empilha nuvem sobre o alvo já coberto (adaptação)
+        const alreadyGassed = st.gas.some(g =>
+          dist2(g.x, g.y, target.x, target.y) <= g.r);
         if (u.kind === "riot" && td > 60 && td <= GAS_RANGE &&
-            !(target.down > 0) && !nearVan &&
+            !(target.down > 0) && !nearVan && !alreadyGassed &&
             st.nav.sight(u.x, u.y, target.x, target.y)) {
           u.path = []; u.run = false; u.state = "fight";
           u.dir = dirOf(target.x - u.x, target.y - u.y);
-          if (u.cool <= 0) {
+          if (u.cool <= 0 && payMove("throw")) {
             u.cool = GAS_COOL; u.throwT = 0.35; u.fr += 1; u.atkMove = "F";
             st.projectiles.push({
               id: st.nextProjectileId++, type: "teargas", owner: u.owner,
@@ -2902,8 +3445,19 @@
         }
         else if (td <= ATK_RANGE) { u.path = []; hit(target); }
         else goTo(target.x, target.y, true);
-      } else if (dist2(u.x, u.y, u.home[0], u.home[1]) > 36) goTo(u.home[0], u.home[1], false);
-      else u.state = "idle";
+      } else {
+        // Patrulha/cordão (0.8.11): riot forma cordão perto da van/
+        // objetivo; police patrulha setores em volta do posto.
+        // Memória de crime: agressor lembrado vira alvo.
+        const agg=u.lastAttackerId?unitById(st,u.lastAttackerId):null;
+        if(agg&&!agg.dead&&!isInside(agg)&&st.time-(u.lastAttackAt||-99)<30){u.order={t:"attack",target:agg.id,run:true};}
+        else{
+          const anchor=u.home;
+          const slot=(u.id%7)-3;
+          const px=anchor[0]+slot*20, py=anchor[1]+((Math.floor(st.time/20)+u.id)%3-1)*12;
+          if(dist2(u.x,u.y,px,py)>36)goTo(px,py,false);else u.state="idle";
+        }
+      }
       return;
     }
 
@@ -2924,13 +3478,19 @@
       if (u.holdT > 0) { u.state = "idle"; return; }
       // reação automática: inimigo perto (ou no alcance da arma) e
       // unidade parada; sem linha de visão não reage sozinho
-      let best = null, bd = rangedWeapon(u) ? WEAPON_RANGE : AGGRO_RANGE;
+      let best = null, bd = u.guardPost ? (rangedWeapon(u) ? WEAPON_RANGE : AGGRO_RANGE) : 0; // sem aggro idle inventado; reação é emocional/bot
       for (const e of st.units) {
         if (e.owner === u.owner || e.owner === "innocent" || e.dead || isInside(e)) continue;
+        // 0.8.9: guarda do estádio só reage a inimigo dentro da
+        // coleira do posto (defende a área, não persegue longe)
+        if (u.guardPost && dist2(u.guardPost[0], u.guardPost[1], e.x, e.y) > GUARD_LEASH) continue;
         const d = dist2(u.x, u.y, e.x, e.y);
         if (d < bd && st.nav.sight(u.x, u.y, e.x, e.y)) { bd = d; best = e; }
       }
       if (best) engage(best, false);
+      else if (u.guardPost &&
+               dist2(u.x, u.y, u.guardPost[0], u.guardPost[1]) > 36)
+        goTo(u.guardPost[0], u.guardPost[1], false); // volta ao posto
       else u.state = "idle";
       return;
     }
@@ -2940,6 +3500,11 @@
       const target = unitById(st, o.target);
       if (!target || target.dead || isInside(target)) {
         u.order = null; u.state = "idle"; return;
+      }
+      // 0.8.9: guarda não persegue alvo que saiu da coleira do posto
+      if (u.guardPost && dist2(u.guardPost[0], u.guardPost[1],
+                               target.x, target.y) > GUARD_LEASH) {
+        u.order = null; u.path = []; u.state = "idle"; return;
       }
       engage(target, o.run);
     } else if (o.t === "brickShop") {
@@ -2958,9 +3523,9 @@
           !st.nav.sight(u.x, u.y, shop.x, shop.y)) {
         u.state = "idle"; return; // sem alcance/visão a partir da pilha: espera
       }
-      if (u.cool <= 0) {
+      if (u.cool <= 0 && payMove("throw")) {
         u.bricks -= 1; // cada arremesso consome 1 tijolo da mão
-        u.cool = TURRET_COOL;
+        u.cool = brickThrowCool(st.rng);
         u.throwT = 0.35; u.fr += 1;
         st.projectiles.push({
           id: st.nextProjectileId++, type: "brick", owner: u.owner,
@@ -2992,15 +3557,16 @@
       // manual original: "get control over them for a while" — o alvo
       // passa ao controle do jogador da chick (duração palpite rotulado)
       if (!target.charmPrev) target.charmPrev = target.owner;
+      u.flirtCount = (u.flirtCount || 0) + 1; // limite por grade
       target.owner = u.owner;
-      target.charmT = FLIRT_S; target.order = null; target.path = []; target.turret = null;
+      target.charmT = [30,45,60][Math.min(2,u.weapon||0)]/12.05; // flirt ticks confirmados target.order = null; target.path = []; leaveTurret(st, target);
       st.events.push({ t: "flirt", x: target.x, y: target.y, by: u.owner, kind: "chick", unit: u.id, target: target.id, victim: target.owner, victimKind: target.kind });
       u.order = null;
     } else if (o.t === "loot" || o.t === "thrash" || o.t === "breakIn") {
       const shop = o.pub ? st.pubs[o.shop]
         : o.weapon ? st.weaponShops[o.shop] : st.shops[o.shop];
       if (o.pub && shop) shop.loot = Math.floor(shop.money || 0);
-      if (!shop || !shop.access || shop.loot <= 0) { u.order = null; u.state = "idle"; return; }
+      if (!shop || !shop.access || (shop.loot <= 0 && !(shop.broken && o.t === "loot") && o.t !== "breakIn")) { u.order = null; u.state = "idle"; return; }
       // slot à frente da porta, ajustado para célula andável (a formação
       // pode cair dentro da fachada/colisão)
       let dx = shop.x + ((o.slot % 4) - 1.5) * 12, dy = shop.y + Math.floor(o.slot / 4) * 9;
@@ -3030,20 +3596,28 @@
         else u.insideShop = shop.idx;
         u.state = "inside";
         u.x = shop.x; u.y = shop.y;
-        u.lootT = 0; u.lootNeed = Math.max(3, Math.min(30, shop.loot / 20));
+        u.lootT = 0; u.lootNeed = Math.max(3, Math.min(30, Math.max(shop.loot, shop.lastLoot || 0) / 20));
+        if (o.t === "breakIn" && !shop.broken) {
+          // burgle fiel: rat entra sem quebrar, TakeMoney integral
+          takeMoney(st, shop, u.owner);
+          const pl = playerById(st, u.owner);
+          if (pl && pl.params) pl.params.burgles += 1;
+          u.lootNeed = 3;
+        }
         // manual (dicas): saquear a loja de armas dá upgrade grátis
         if (o.weapon && !shop.upgraded.has(u.id)) {
           shop.upgraded.add(u.id);
           const w = weaponOf(u.kind);
           if (w && u.weapon < 3) {
             u.weapon += 1;
-            if (w.ranged) u.ammo = w.ammoMax;
+            if (w.ranged) u.ammo = Math.max(u.ammo || 0, 3); // mínimo 3
             st.events.push({ t: "buyWeapon", x: shop.x, y: shop.y,
               by: u.owner, kind: u.kind, unit: u.id, level: u.weapon,
               weapon: w.name, dmg: w.dmg[u.weapon - 1], price: 0,
               shop: shop.idx, free: true });
           }
         }
+        if (!o.pub && !o.weapon) triggerShopAlarm(st, shop, u.owner);
         st.events.push({ t: "enterShop", x: shop.x, y: shop.y, by: u.owner,
           kind: u.kind, shop: shop.idx, weapon: !!o.weapon, pub: !!o.pub, unit: u.id,
           inside: o.pub ? insidePubUnits(st, shop.idx).length
@@ -3054,10 +3628,9 @@
       u.state = "fight"; u.dir = dirOf(shop.ax - u.x, shop.ay - u.y); u.fr += dt * 9;
       if (u.cool <= 0) {
         const move = buildingGesture(u.kind); // hardcore chuta, suit/chick arma
+        if (!payMove(move)) return; // exausto: Rest (0.8.10)
         u.atkMove = MOVE_LETTER[move]; u.fr = 0;
         u.cool = moveDurationSec(u.kind, move);
-        u.stam = clamp((u.stam ?? 100) -
-          STAM_HIT_COST * (move === "kick" ? 0.7 : 1) / (t.stam || 1), 0, 100);
         damageShop(st, u.owner, u.kind, shop, SHOP_HIT, move);
         if (shop.broken && o.t === "thrash") {
           u.order = null; u.state = "idle";
@@ -3087,7 +3660,7 @@
         // conversão ao entrar: dono anterior sai, pub vira da torcida
         exitAllFromPub(st, pub);
         pub.owner = u.owner; pub.cap = 0; pub.capBy = null;
-        addScore(st, u.owner, SCORE.pub);
+        pub.money = 0; pub.loot = 0; // perder dono esvazia caixa (fiel); converter não pontua
         st.events.push({ t: "pub", x: pub.x, y: pub.y, by: u.owner });
       }
       u.insidePub = pub.idx;
@@ -3139,6 +3712,28 @@
       cells.has(Math.floor(u.x / CW) + "," + Math.floor(u.y / CH))).length;
     return { cur: inside, target: mine.length };
   }
+  const phaseOf = st => st.map.num || parseInt(String(st.map.id).slice(2), 10);
+  const paramsOf = (st,id) => { const p=playerById(st,id); return p&&p.params?p.params:newParams(0); };
+  const lootCount = q => q.lootHome+q.lootShop+q.lootPub+q.lootWeap+q.lootDope+q.lootSex;
+  const stadiumCount = (st,id) => st.units.filter(u=>u.owner===id&&!u.dead&&u.kind!=="supporter"&&
+    ((st.map.objective&&st.map.objective.bbox&&u.x>=st.map.objective.bbox[0]&&u.x<=st.map.objective.bbox[2]&&u.y>=st.map.objective.bbox[1]&&u.y<=st.map.objective.bbox[3])||
+     (st.map.objective&&st.map.objective.cells&&st.map.objective.cells.some(c=>Math.floor(u.x/CW)===c[0]&&Math.floor(u.y/CH)===c[1])))).length;
+  function storyChecklist(st){
+    const q=paramsOf(st,"p1"), ph=phaseOf(st), pubs=st.pubs.filter(x=>x.owner==="p1").length;
+    const items=[
+      ["Saquear loja",lootCount(q)>0],["Dominar pub",pubs>0],
+      ["Líderes vivos",st.units.some(u=>u.owner==="p1"&&u.kind==="leader"&&!u.dead)],
+    ];
+    if(ph===1)items.push(["Cantar (tutorial)",!!st._chantAt],["Trem do jogador",!!st._trainArrived],["Trem rival",!!st._rivalTrain]);
+    if(ph===2)items.push(["Área de fuga",storyProgressArea(st,st.map.objective).cur>0],["Ônibus",!!st._busArrived]);
+    if(ph===4)items.push(["Score 1M",totalScore(st,playerById(st,"p1"))>999999],["Score 4M",totalScore(st,playerById(st,"p1"))>3999999]);
+    if(ph===5)items.push(["5 prédios",lootCount(q)>4],["16 lojas",q.lootShop>15]);
+    if(ph===6||ph===10)items.push(["Estádio",stadiumCount(st,"p1")>(ph===6?19:99)]);
+    if(ph===7)items.push(["Suit",st.units.some(u=>u.owner==="p1"&&u.kind==="suit"&&!u.dead)],["Loot do banco",!!st._bankLoot]);
+    if(ph===9)items.push(["3 pubs",pubs>2]);
+    if(ph===11)items.push(["Taça com jogador",!!(st.cup&&unitById(st,st.cup.holder)&&unitById(st,st.cup.holder).owner==="p1")]);
+    return items.map(([text,done])=>({text,done:!!done}));
+  }
   function storyProgress(st) {
     const obj = st.map.objective || {};
     const mine = st.units.filter(areaCounted);
@@ -3147,7 +3742,7 @@
         new Set((obj.cells || []).map(c => c[0] + "," + c[1])));
       const inside = mine.filter(u => !isInside(u) &&
         cells.has(Math.floor(u.x / CW) + "," + Math.floor(u.y / CH))).length;
-      return { cur: inside, target: mine.length,
+      return { cur: inside, target: mine.length, checklist: storyChecklist(st),
                text: "Torcida na área-objetivo: " + inside + "/" + mine.length +
                (obj.train_timer && !st._trainArrived
                  ? " · trem em " + Math.max(0, Math.ceil(obj.train_timer - st.time)) + "s" : "") };
@@ -3155,21 +3750,21 @@
     if (obj.type === "trash") {
       const cur = st.storyBroken.p1 || 0;
       return { cur, target: obj.target,
-               text: "Prédios quebrados: " + cur + "/" + obj.target };
+               checklist: storyChecklist(st), text: "Prédios quebrados: " + cur + "/" + obj.target };
     }
     if (obj.type === "pubs") {
       const cur = st.pubs.filter(p => p.owner === "p1").length;
       const left = obj.time_limit
         ? " · tempo " + Math.max(0, Math.ceil(obj.time_limit - st.time)) + "s" : "";
       return { cur, target: obj.target,
-               text: "Pubs dominados: " + cur + "/" + obj.target + left };
+               checklist: storyChecklist(st), text: "Pubs dominados: " + cur + "/" + obj.target + left };
     }
     if (obj.type === "bus" || obj.type === "busarea") {
       const bus = st.buses[0];
       const left = obj.time_limit
         ? Math.max(0, Math.ceil(obj.time_limit - st.time)) : 0;
       const area = obj.type === "busarea" ? storyProgressArea(st, obj) : null;
-      return { cur: bus ? Math.ceil(bus.hp) : 0, target: 600,
+      return { cur: bus ? Math.ceil(bus.hp) : 0, target: 600, checklist: storyChecklist(st),
                text: (obj.type === "busarea"
                    ? "Vans-prisão: presos " +
                      st.vans.reduce((n, v) => n + vanPrisoners(st, v.idx).length, 0) +
@@ -3181,19 +3776,55 @@
     }
     if (obj.type === "eliminate") {
       const left = aliveHardcore(st, "p2");
-      return { cur: left, target: 0,
+      return { cur: left, target: 0, checklist: storyChecklist(st),
                text: "Hardcore rivais vivos: " + left };
     }
-    return { cur: 0, target: 0, text: "" };
+    const ph=phaseOf(st), q=paramsOf(st,"p1");
+    const base={checklist:storyChecklist(st)};
+    if(ph===4){const sc=totalScore(st,playerById(st,"p1"));return {...base,cur:sc,target:4000000,text:"Score: "+sc+" / 4000000 + alvos"};}
+    if(ph===5)return {...base,cur:lootCount(q),target:5,text:"Prédios tomados: "+lootCount(q)+"/5 · lojas "+q.lootShop+"/16"};
+    if(ph===6)return {...base,cur:stadiumCount(st,"p1"),target:20,text:"Estádio: "+stadiumCount(st,"p1")+"/20 · pubs saqueados "+q.lootPub+"/2"};
+    if(ph===10)return {...base,cur:stadiumCount(st,"p1"),target:100,text:"Estádio: "+stadiumCount(st,"p1")+"/100 · rival "+stadiumCount(st,"p2")+"/150"};
+    if(ph===7)return {...base,cur:st._bankLoot?1:0,target:1,text:st._bankLoot?"Loot entregue: leve os líderes à área":"Banco: contrate suit, entre no banco/hotel e entregue no bordel"};
+    if(ph===11){const h=st.cup&&unitById(st,st.cup.holder);return {...base,cur:h&&h.owner==="p1"?1:0,target:1,text:h?("Taça com "+h.owner):"Taça livre"};}
+    if(ph===2)return {...base,cur:storyProgressArea(st,obj).cur,target:storyProgressArea(st,obj).target,text:"Fuga: torcida na área "+storyProgressArea(st,obj).cur+"/"+storyProgressArea(st,obj).target+(st._busArrived?" · ônibus chegou":" · ônibus em "+Math.max(0,Math.ceil(618-st.time))+"s")};
+    return {...base,cur:0,target:0,text:""};
   }
   function storyStep(st) {
     if (!st.story || st.over) return false;
     const obj = st.map.objective || {};
     const leadersAlive = st.units.filter(u =>
       u.owner === "p1" && u.kind === "leader" && !u.dead).length;
+    // líderes já registrados (param 15, nunca decrementa): conta
+    // todos os líderes p1 que existem/existiram na fase, mortos
+    // inclusive — é o "total" dos gatilhos da fase 1
+    const leadersTotal = st.units.filter(u =>
+      u.owner === "p1" && u.kind === "leader").length;
     const prog = storyProgress(st);
     let win = false, lose = false;
-    if (obj.train_timer && !st._trainArrived && st.time >= obj.train_timer) {
+    const ph0=phaseOf(st);
+    const spawnGroup=(owner,kinds,sp,group)=>{kinds.forEach((kind,i)=>{const c=st.nav.snap(sp.x+(i%5-2)*24,sp.y+Math.floor(i/5)*14);st.addUnit(owner,kind,c[0]*CW+CW/2,c[1]*CH+CH/2,group||0);});};
+    if(ph0===1){
+      if(!st._chantAt&&st.units.some(u=>u.owner==="p1"&&(u.state==="chant"||(u.order&&u.order.t==="chant"))))st._chantAt=st.time;
+      const base=st._chantAt||0;
+      if(!st._trainArrived&&st.time>=base+239){st._trainArrived=true;spawnGroup("p1",["bulch","bulch","biker","biker","raver","raver","rat","rat","supporter","supporter","supporter","supporter","supporter","supporter"],st.map.spawns[0],9);st.events.push({t:"train",x:st.map.spawns[0].x,y:st.map.spawns[0].y,by:"p1"});}
+      if(!st._rivalTrain&&st.time>=base+359){st._rivalTrain=true;spawnGroup("p2",["leader","leader","bulch","bulch","bulch","bulch","biker","biker","biker","biker","hool","hool","hool","hool","rat","rat","rat","rat","rat","rat","raver","raver","raver","raver","raver"],st.map.spawns[1]||st.map.spawns[0],9);st.events.push({t:"train",x:(st.map.spawns[1]||st.map.spawns[0]).x,y:(st.map.spawns[1]||st.map.spawns[0]).y,by:"p2"});}
+    }
+    if(ph0===2&&!st._busArrived&&st.time>=618){st._busArrived=true;st.events.push({t:"bus",x:st.map.objective.center?st.map.objective.center[0]:0,y:st.map.objective.center?st.map.objective.center[1]:0,by:"p1"});}
+    if((ph0===6||ph0===10)&&!st._tramDone&&st.time>=(ph0===6?5100:4600)){st._tramDone=true;spawnGroup("p1",ph0===6?["supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter","raver","rat","biker","bulch","hool","raver","rat"]:["leader","bulch","biker","raver","rat","hool","raver","rat","biker","supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter","supporter"],st.map.spawns[0],9);st.events.push({t:"tram",x:st.map.spawns[0].x,y:st.map.spawns[0].y,by:"p1"});}
+    if(ph0===8&&!st._mantaReinf&&aliveHardcore(st,"p2")<4){st._mantaReinf=true;spawnGroup("p2",["leader","bulch","biker","hool","raver","rat","raver","leader","bulch","bulch","biker","raver","hool","rat"],st.map.spawns[1]||st.map.spawns[0],9);}
+    if(ph0===9){const waves=[[1800,16],[3600,17],[5400,21],[7200,10],[9000,20]];st._waves=st._waves||0;while(st._waves<waves.length&&st.time>=waves[st._waves][0]){spawnGroup("p2",Array.from({length:waves[st._waves][1]},(_,i)=>["hool","rat","raver","biker","bulch"][i%5]),st.map.spawns[1]||st.map.spawns[0],9);st._waves++;}}
+    if(ph0===11&&!st.cup){const c=st.nav.snap(st.map.map_px[0]/2,st.map.map_px[1]/2);st.cup={x:c[0]*CW+CW/2,y:c[1]*CH+CH/2,holder:null};}
+    if(ph0===7){
+      const suit=st.units.find(u=>u.owner==="p1"&&u.kind==="suit"&&!u.dead);
+      const hotel=st.shops.find(x=>x.kind==="hotel");
+      if(suit&&hotel&&!st._bankSuitIn&&dist2(suit.x,suit.y,hotel.x,hotel.y)<70){st._bankSuitIn=st.time;st.events.push({t:"bank",x:hotel.x,y:hotel.y,by:"p1"});}
+      if(st._bankSuitIn&&!st._ticketman&&st.time>=st._bankSuitIn+180){st._ticketman=true;const sex=st.shops.find(x=>x.kind==="sex");if(sex)st.addUnit("innocent","suit",sex.x+20,sex.y+10,0);}
+      const sex=st.shops.find(x=>x.kind==="sex");
+      if(st._ticketman&&sex&&!st._bankLoot&&st.units.some(u=>u.owner==="p1"&&u.kind==="leader"&&!u.dead&&dist2(u.x,u.y,sex.x,sex.y)<70))st._bankLoot=true;
+      if(suit&&suit.dead)lose=true;
+    }
+    if (false && obj.train_timer) {
       st._trainArrived = true;
       const sp = st.map.spawns[0];
       for (const kind of GROUP) {
@@ -3240,7 +3871,36 @@
       if (st.storyPubsPeak >= 2 && prog.cur < 2) lose = true; // gatilho 20
       if (obj.time_limit && st.time > obj.time_limit) lose = true;
     }
-    if (leadersAlive === 0 || aliveHardcore(st, "p1") === 0) lose = true;
+    /* Derrota por líderes por fase (0.8.10, auditoria §2.1;
+       param_investigation: param 15=total, 16=vivos; líder preso
+       na van conta vivo/resgatável, pois só `dead` tira da conta):
+       fases 3/5/7: vivos<2 (perder 1 de 2 já perde); fase 4:
+       vivos<3 (perder 1 de 3 perde); fase 1: total==2 e vivos<1
+       (gatilho 6; antes do trem, total==1, o gatilho 5 original é
+       inalcançável — mantemos vivos==0 como derrota também aí,
+       senão perder o único líder antes do trem não perderia nada:
+       adaptação declarada, igual ao SP aprovado por Diego).
+       Outras fases (2/6/8/9/10/11): sem gatilho de líderes
+       decifrado p/ o jogador — mantém a regra atual vivos==0.
+       Não se aplica ao MP (storyStep só roda na História). */
+    const phaseNum = phaseOf(st);
+    const q1=paramsOf(st,"p1");
+    if(phaseNum===4){const sc=totalScore(st,playerById(st,"p1"));const pubsOk=st.pubs.filter(x=>x.owner==="p1").length>=2;win=sc>3999999&&pubsOk&&lootCount(q1)>=4;}
+    if(phaseNum===5){win=lootCount(q1)>4&&q1.lootShop>15;}
+    if(phaseNum===6){win=q1.lootPub>1&&st.time>=624&&stadiumCount(st,"p1")>19;}
+    if(phaseNum===7){const area=storyProgressArea(st,obj);win=!!st._bankLoot&&area.target>0&&area.cur>=area.target;}
+    if(phaseNum===8){win=!!st._mantaReinf&&aliveHardcore(st,"p2")<1;}
+    if(phaseNum===9){const pubs=st.pubs.filter(x=>x.owner==="p1").length;win=pubs>2&&st.time>=1195;if(st.time>1196)lose=true;}
+    if(phaseNum===10){win=stadiumCount(st,"p1")>99;if(stadiumCount(st,"p2")>149)lose=true;}
+    if(phaseNum===11){const h=st.cup&&unitById(st,st.cup.holder);win=!!h&&h.owner==="p1"&&h.x<240&&h.y<180;}
+    if(phaseNum===2){const area=storyProgressArea(st,obj);win=area.target>0&&area.cur>=area.target;}
+    const leaderLose =
+      (phaseNum === 3 || phaseNum === 5 || phaseNum === 7) ? leadersAlive < 2
+      : phaseNum === 4 ? leadersAlive < 3
+      : phaseNum === 1 ? (leadersTotal === 2 ? leadersAlive < 1
+                                               : leadersAlive === 0)
+      : leadersAlive === 0;
+    if (leaderLose || aliveHardcore(st, "p1") === 0) lose = true;
     // todos presos e ninguém livre p/ resgatar: game over (Diego)
     if (!win && allArrested(st, "p1")) {
       lose = true; st.overReason = "allArrested";
@@ -3272,9 +3932,14 @@
      Motivação da ordem atual: plano espontâneo guarda a sua;
      ordem do jogador/CPU vale Loyalty (0,75 no início); sem ordem
      vale 0. Plano novo entra se motivação >= atual (confirmado). */
-  function perceivedPower(u) { // escala HIPÓTESE rotulada
-    return (TYPES[u.kind] ? TYPES[u.kind].atk : 0) / 100 *
-      Math.max(0, u.hp) / 100;
+  function perceivedPower(u) {
+    // poder confirmado (slot +0x100): HealthDamage+ConsDamage da
+    // arma atual (grade>0) ou do golpe base, × Hp (fração)
+    const w = weaponOf(u.kind);
+    const dmg = w && u.weapon >= 1
+      ? w.dmg[u.weapon - 1] + (w.cons ? w.cons[u.weapon - 1] : 0)
+      : (TYPES[u.kind] ? TYPES[u.kind].atk + TYPES[u.kind].cons : 0);
+    return dmg / 100 * Math.max(0, u.hp) / 100;
   }
   /* 0.8.7 refeita (Diego: "o sistema de medo está fazendo as unidades
      inimigas se afastarem automaticamente"): causa era unidade sem
@@ -3291,6 +3956,7 @@
     return (u.loyalty ?? LOYALTY_START) / 100;
   }
   function insertPlan(st, u, order, motivation) {
+    if (u.guardPost) return false; // 0.8.9: guarda não abandona o posto (medo/raiva)
     if (motivation < 0 || motivation < currentMotivation(u)) return false;
     // adaptação declarada: ordem comprometida (saque/compra/torre) e
     // Parar recente (holdT) não são sequestrados por plano espontâneo
@@ -3310,6 +3976,27 @@
     u.anger = Math.min(1, u.anger + BEER_ANGER_GAIN * u.beer);
     u.cons = Math.max(0, (u.cons ?? 100) *
       (1 - BEER_CONS_DRAIN * u.beer));
+    /* Passiva de stamina + dope (0.8.10, ordem do tick original
+       0x1000d2a0–0x1000d376): Stamina += 0,01×F×(1−Stamina) +
+       0,2×Dope (teto 1; aqui pontos 0..100); Dope −= 0,001
+       (piso 0); Dope ≥ 1,15 mata (overdose). Roda p/ toda unidade
+       viva, inclusive dentro de estabelecimento/preso — o tick
+       original não pula por contenção (adaptação: desmaiado idem). */
+    if (!u.dead) {
+      const F = (TYPES[u.kind] && TYPES[u.kind].stam) || 1;
+      const stam01 = (u.stam ?? 100) / 100;
+      u.stam = clamp((stam01 + 0.01 * F * (1 - stam01) +
+        0.2 * (u.dope || 0)) * 100, 0, 100);
+      u.dope = Math.max(0, (u.dope || 0) - DOPE_DECAY);
+      if ((u.dope || 0) >= DOPE_OVERDOSE) {
+        dropCup(st, u, "overdose");
+        u.hp = 0; u.dead = true; u.state = "dead"; u.down = 0; u.unconscious = false; u.drunkDownT = 0;
+        u.order = null; u.path = []; u.turret = null; u.run = false;
+        st.events.push({ t: "overdose", x: u.x, y: u.y, by: u.owner,
+          kind: u.kind, unit: u.id });
+        return;
+      }
+    }
     if (u.dead || u.down > 0 || isInside(u) || u.turret !== null ||
         u.insideCar !== null && u.insideCar !== undefined ||
         u.insideVan !== null && u.insideVan !== undefined) return;
@@ -3460,6 +4147,7 @@
       }
     }
     // canto/queda de bêbado (0.7.8)
+    if (u.guardPost) return; // 0.8.9: guarda fica no posto
     if (u.beer <= BEER_CHANT_MIN || !beerPlanKind(u.kind)) return;
     const r = st.rng();
     if (r < BEER_PLAN_CHANCE * u.beer) {
@@ -3470,7 +4158,10 @@
         kind: u.kind, unit: u.id, beer: Math.round(u.beer * 100) / 100 });
     } else if (u.beer > BEER_FALL_MIN && r < 2 * BEER_PLAN_CHANCE * u.beer) {
       dropCup(st, u, "drunkFall");
-      u.down = DOWN_S; u.beerDown = true; u.state = "down";
+      // PlanOut: tropeço curto (Fall por tipo + 4 Out), separado
+      // do desmaio por consciência
+      u.down = 1; u.drunkDownT = drunkFallSec(u.kind);
+      u.beerDown = true; u.state = "down";
       u.order = null; u.path = []; u.run = false; u.drunkChantT = 0;
       st.events.push({ t: "drunkFall", x: u.x, y: u.y, by: u.owner,
         kind: u.kind, unit: u.id, beer: Math.round(u.beer * 100) / 100 });
@@ -3513,52 +4204,59 @@
         st.events.push({ t: "unstuck", x: u.x, y: u.y, by: u.owner, kind: u.kind });
       }
     }
-    // proteção da IA: vítima NPC/CPU/polícia/dono revida; aliados do
-    // mesmo time no raio vão proteger. Jogador humano nunca é controlado
-    // (nem a vítima nem os aliados dele). Torre só foca, não sai; quem
-    // está dentro de loja/pub não reage; ordens de saque/compra/torre
-    // em curso não são sequestradas.
-    for (const victim of st.units) {
-      if (!victim.retaliateAt || st.time < victim.retaliateAt) continue;
-      victim.retaliateAt = 0;
-      const attacker = victim.lastAttackerId
-        ? unitById(st, victim.lastAttackerId) : null;
-      if (!attacker || attacker.dead || isInside(attacker) ||
-          attacker.owner === victim.owner) continue;
-      const victimPlayer = playerById(st, victim.owner);
-      const npcTeam = victim.owner === "police" ||
-        victim.owner === "shopowner" || (victimPlayer && victimPlayer.cpu);
-      if (!npcTeam) continue; // humano: a IA não manda nas unidades dele
-      for (const ally of st.units) {
-        if (ally.owner !== victim.owner || ally.dead || isInside(ally)) continue;
-        if (ally !== victim &&
-            dist2(ally.x, ally.y, victim.x, victim.y) > PROTECT_RADIUS) continue;
-        if (ally.turret !== null) {
-          ally.order = { t: "turretHold", brick: ally.turret,
-                         target: attacker.id, protect: true, until: st.time + 20 };
-          continue;
-        }
-        const o = ally.order;
-        if (o && (o.t === "loot" || o.t === "thrash" || o.t === "weapon" ||
-                  o.t === "turret" || o.t === "brickShop")) continue;
-        ally.order = { t: "attack", target: attacker.id, run: true,
-                       protect: true, until: st.time + 20 };
-        ally.path = []; ally.repath = 0;
-      }
-      st.events.push({ t: "protect", x: victim.x, y: victim.y,
-        by: victim.owner, kind: victim.kind, target: attacker.id });
-    }
-    // lealdade: supporter perto de líder do mesmo time cantando sobe
-    // (manual); taxa/raio palpite declarado, teto 100, sem deserção
+    // Bot Defend (0.8.11): CPU/polícia revida e aliado perto protege;
+    // humano nunca é controlado. Guarda de posto não sai.
     for (const u of st.units) {
-      if (u.kind !== "supporter" || u.dead || isInside(u)) continue;
+      if (u.dead || u.down > 0 || isInside(u) || u.guardPost || u.kind === "supporter") continue;
+      const pl = playerById(st, u.owner);
+      if (!(u.owner === "police" || (pl && pl.cpu))) continue;
+      if (u.order && !u.order.spontaneous && u.order.t !== "move") continue;
+      let agg = null;
+      if (u.lastAttackerId && st.time - (u.lastAttackAt || -99) < 20)
+        agg = unitById(st, u.lastAttackerId);
+      if (!agg) {
+        for (const w of st.units) {
+          if (w.owner !== u.owner || w === u || !w.lastAttackerId) continue;
+          if (st.time - (w.lastAttackAt || -99) >= 20) continue;
+          if (dist2(u.x, u.y, w.x, w.y) > 260) continue;
+          agg = unitById(st, w.lastAttackerId); if (agg) break;
+        }
+      }
+      if (agg && !agg.dead && !isInside(agg) && agg.owner !== u.owner &&
+          agg.owner !== "innocent" && !(u.order && u.order.target === agg.id))
+        u.order = { t: "attack", target: agg.id, run: true, protect: true, until: st.time + 20 };
+    }
+    // Supporter fiel (0.8.11): loyalty decai 0,0003/s (escala
+    // 0..100: 0,03/s), deserta <0,01 virando neutro, segue o
+    // líder mais perto do mesmo dono; canto do líder sobe loyalty.
+    for (const u of st.units) {
+      if (u.kind !== "supporter" || u.dead || isInside(u) || u.guardPost) continue;
+      if (u.owner === "innocent") continue;
+      u.loyalty = Math.max(0, (u.loyalty ?? LOYALTY_START) - 0.03 * dt);
       const leaderChanting = st.units.some(l =>
         l.kind === "leader" && l.owner === u.owner && !l.dead &&
         !isInside(l) && l.order && l.order.t === "chant" &&
         dist2(l.x, l.y, u.x, u.y) <= CHANT_RADIUS);
       if (leaderChanting)
-        u.loyalty = Math.min(100, (u.loyalty ?? LOYALTY_START) +
-          CHANT_LOYALTY_RATE * dt);
+        u.loyalty = Math.min(100, u.loyalty + CHANT_LOYALTY_RATE * dt);
+      if (u.loyalty < 1) {
+        st.events.push({ t: "desert", x: u.x, y: u.y, by: u.owner,
+          kind: u.kind, unit: u.id });
+        u.owner = "innocent"; u.order = null; u.path = [];
+        u.inn = { phase: "walk", t: 0, tx: null, ty: null, shop: null };
+        continue;
+      }
+      if (!u.order || u.order.follow) {
+        let leader = null, bd = 1e9;
+        for (const l of st.units) {
+          if (l.kind !== "leader" || l.owner !== u.owner || l.dead || isInside(l)) continue;
+          const d = dist2(l.x, l.y, u.x, u.y);
+          if (d < bd) { bd = d; leader = l; }
+        }
+        if (leader && bd > 110)
+          u.order = { t: "move", x: leader.x, y: leader.y, run: bd > 260, follow: true };
+        else if (u.order && u.order.follow) u.order = null;
+      }
     }
     // tick psíquico do Beer (0.7.8): 1×/s por unidade, escalonado por
     // id como no original ((frame+índice)%12); RNG é o da simulação
@@ -3614,19 +4312,21 @@
             until: st.time + GAS_CLOUD_S });
           st.events.push({ t: "teargas", x: pr.tx, y: pr.ty, by: pr.owner,
             kind: pr.kind, radius: pr.radius || GAS_RADIUS });
-          // 0.8.2: sem burst de dano/consciência (original 0/0);
-          // a nuvem dispersa quem estiver dentro (bloco abaixo)
+          // sem burst no impacto (arma 0/0); o propagador drena
+          // Cons de quem ficar dentro (bloco abaixo)
         } else if (pr.type === "explosive") {
-          // explosão em área: rivais e polícia, nunca o próprio time
-          // (regra nossa declarada); dentro de loja não é atingido
+          // área CONFIRMADA: fogo amigo (não filtra dono, nem o
+          // próprio atirador), queda 1−min(1,dist/raio)²; dentro
+          // de estabelecimento não é atingido (contenção nossa)
           st.events.push({ t: "explosion", x: pr.tx, y: pr.ty, by: pr.owner,
             kind: pr.kind, radius: pr.radius });
           for (const e of st.units) {
-            if (e.owner === pr.owner || e.dead || isInside(e)) continue;
-            if (dist2(pr.tx, pr.ty, e.x, e.y) <= pr.radius) {
-              const dmg = pr.dmg * (1 - TYPES[e.kind].def / 100);
-              damageUnit(st, pr.owner, pr.kind, e, dmg, "explosionHit", pr.from,
-                (pr.cons || 0) * (1 - TYPES[e.kind].def / 100));
+            if (e.dead || isInside(e)) continue;
+            const d = dist2(pr.tx, pr.ty, e.x, e.y);
+            if (d <= pr.radius) {
+              const fall = 1 - Math.pow(Math.min(1, d / pr.radius), 2);
+              damageUnit(st, pr.owner, pr.kind, e, pr.dmg * fall,
+                "explosionHit", pr.from, (pr.cons || 0) * fall);
             }
           }
         } else if (pr.targetShop !== undefined && pr.targetShop !== null) {
@@ -3636,26 +4336,31 @@
             : pr.targetWeapon ? st.weaponShops[pr.targetShop]
                             : st.shops[pr.targetShop], pr.dmg);
         } else if (target && !target.dead && !isInside(target)) {
-          const dmg = pr.dmg * (1 - TYPES[target.kind].def / 100);
-          damageUnit(st, pr.owner, pr.kind, target, dmg,
+          damageUnit(st, pr.owner, pr.kind, target, pr.dmg,
             pr.type === "bullet" ? "gunHit" : "brickHit", pr.from,
-            (pr.cons || 0) * (1 - TYPES[target.kind].def / 100));
+            pr.cons || 0);
         }
       }
     }
     st.projectiles = st.projectiles.filter(pr => !pr.done);
-    // nuvens de gás lacrimogêneo (0.8.2, original): dano 0/0; a
-    // nuvem marca a área pela duração e quem está dentro reage
-    // SAINDO dela (dispersão/medo), sem perder vida, consciência ou
-    // stamina. Polícia/riot (owner police), dono de loja e inocente
-    // imunes. Reação (destino logo fora do raio, andando) é palpite
-    // rotulado; duração/raio também.
+    // nuvens de gás (0.8.10 rodada 2, CONFIRMADO propagador):
+    // dentro da nuvem Cons -= 0,02×(1−Dope) por frame de lógica
+    // (2 pontos/frame), sem dano de Hp; polícia/riot (dono 3)
+    // imune — dono de loja/inocente NÃO são imunes no original.
+    // Dispersão (sair da nuvem, correndo) coexiste como reação;
+    // destino é calibração nossa. Cons <=5 derruba (knockOut).
     st.gas = st.gas.filter(g => st.time < g.until);
     for (const g of st.gas) {
       for (const e of st.units) {
-        if (e.owner === "police" || e.owner === "shopowner" || e.owner === "innocent" ||
-            e.dead || isInside(e) || e.down > 0) continue;
+        if (e.owner === "police" || e.dead || isInside(e)) continue;
         if (dist2(g.x, g.y, e.x, e.y) > g.r) continue;
+        e.cons = Math.max(0, (e.cons ?? 100) -
+          GAS_CONS_DRAIN_PER_S * dt * (1 - (e.dope || 0)));
+        if (e.down > 0) continue;
+        if ((e.cons ?? 100) <= CONS_DOWN_AT) {
+          knockOut(st, e, null, "riot"); // polícia prende ao chegar perto
+          continue;
+        }
         if (e.order && e.order.gasFlee) continue; // já saindo
         let dx = e.x - g.x, dy = (e.y - g.y) * 2;
         const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
@@ -3667,56 +4372,60 @@
           if (st.nav.walkableAt(tx, ty)) { dest = [tx, ty]; break; }
         }
         if (!dest) dest = [g.x + dx * (g.r + 110), g.y + dy * (g.r + 110) / 2];
-        e.order = { t: "move", x: dest[0], y: dest[1], run: false, gasFlee: true };
-        e.path = []; e.repath = 0; e.turret = null;
+        e.order = { t: "move", x: dest[0], y: dest[1], run: true, gasFlee: true };
+        e.path = []; e.repath = 0; leaveTurret(st, e);
         st.events.push({ t: "gasFlee", x: e.x, y: e.y, by: e.owner, kind: e.kind });
       }
     }
-    // reparo (0.6): trashed -> repairing -> intact (caixa volta cheio, 0.8.6)
+    // Reparo máquina de estados fiel (0.8.11): intacto regenera
+    // +0,0001/tick; quebrado +0,0005 até 3% e +0,0007 até 100%
+    // (~120 s total), caixa volta a €1. Vale p/ quebrado sem saque.
     for (const shop of [...st.shops, ...st.weaponShops, ...st.pubs]) {
-      // 0.8.8 (Diego): pub só quebrado (sem saquear) ficava preso em
-      // "opened" para sempre — nunca entrava em construção e a
-      // mensagem mandava "repare antes de entrar" sem haver reparo.
-      // Agora a janela de saque do pub aberto conta REPAIR_S e
-      // depois ele entra em construção (trashed -> repairing),
-      // igual à loja saqueada, e volta neutro intacto.
-      if (shop.kind === "pub" && shop.state === "opened") {
-        if (insidePubUnits(st, shop.idx).length) continue;
-        shop.repairT = (shop.repairT || REPAIR_S) - dt;
-        if (shop.repairT <= 0) {
-          shop.state = "trashed"; shop.money = 0; shop.loot = 0;
-          shop.repairT = REPAIR_S; shop.owner = null;
-          shop.cap = 0; shop.capBy = null; shop.occupant = null;
-        }
+      const tick = dt * LOGIC_FPS_REAL;
+      if (!shop.broken) {
+        if (shop.hp < shop.maxHp)
+          shop.hp = Math.min(shop.maxHp, shop.hp + 0.01 * tick);
+        if (shop.hp >= shop.maxHp * 0.95 && shop.state !== "intact")
+          shop.state = "intact";
         continue;
       }
-      if (shop.state === "trashed" || shop.state === "repairing") {
-        // só quem está dentro DESTE prédio segura o reparo (idx de
-        // loja/arma/pub são listas separadas e colidem entre si)
-        const insideHere = shop.kind === "pub" ? insidePubUnits(st, shop.idx)
-          : shop.isWeapon ? insideLootWeaponUnits(st, shop.idx)
-          : insideUnits(st, shop.idx);
-        if (insideHere.length) continue;
-        shop.state = "repairing";
-        shop.repairT = (shop.repairT || REPAIR_S) - dt;
-        shop.hp = Math.min(shop.maxHp, shop.hp + shop.maxHp * dt / REPAIR_S);
-        if (shop.repairT <= 0) {
-          shop.state = "intact"; shop.broken = false; shop.hp = shop.maxHp;
-          const startCash = shop.isWeapon ? WEAPON_SHOP_LOOT
-            : shop.kind === "pub" ? 1 : buildingStats(shop.kind).loot;
-          shop.loot = startCash; shop.money = startCash; shop.totalLoot = startCash;
-          shop.ownerAlert = false; shop.ownerUnit = null; shop.occupant = null;
-          if (shop.upgraded) shop.upgraded.clear();
-          st.events.push({ t: "repaired", x: shop.x, y: shop.y, shop: shop.idx, weapon: !!shop.isWeapon });
-        }
+      const insideHere = shop.kind === "pub" ? insidePubUnits(st, shop.idx)
+        : shop.isWeapon ? insideLootWeaponUnits(st, shop.idx)
+        : insideUnits(st, shop.idx);
+      if (insideHere.length) continue;
+      shop.state = shop.hp < shop.maxHp * 0.03 ? "trashed" : "repairing";
+      shop.hp += (shop.hp < shop.maxHp * 0.03 ? 0.05 : 0.07) * tick;
+      shop.repairT = Math.max(0, (shop.maxHp - shop.hp) / (0.07 * LOGIC_FPS_REAL));
+      if (shop.hp >= shop.maxHp) {
+        shop.state = "intact"; shop.broken = false; shop.hp = shop.maxHp;
+        shop.loot = 1; shop.money = 1; shop.totalLoot = 1;
+        shop.ownerAlert = false; shop.ownerUnit = null; shop.occupant = null;
+        if (shop.upgraded) shop.upgraded.clear();
+        st.events.push({ t: "repaired", x: shop.x, y: shop.y, shop: shop.idx, weapon: !!shop.isWeapon });
       }
     }
     // pubs: renda + captura (sem acesso = cenário, nunca domina/rende)
+    // 0.8.10: renda de pub é só do setup MP (TriggerMoneyMakinPub);
+    // na História não existe. Solo contra CPU no Briga MP é setup
+    // MP (st.story=false) e mantém a renda.
     for (const pub of st.pubs) {
       if (!pub.access) continue;
-      if (pub.owner) {
+      // reposição do estoque por tipo, cap 10 (mecanismo
+      // confirmado; ritmo é palpite rotulado)
+      if (pub.stock) {
+        pub.stockT = (pub.stockT ?? PUB_STOCK_RESTOCK_S) - dt;
+        if (pub.stockT <= 0) {
+          pub.stockT = PUB_STOCK_RESTOCK_S;
+          for (const k of PUB_STOCK_KINDS)
+            if ((pub.stock[k] || 0) < PUB_STOCK_CAP) pub.stock[k] += 1;
+        }
+      }
+      if (pub.owner && !st.story) {
         const owner = playerById(st, pub.owner);
-        if (owner && !owner.eliminated) owner.cash += PUB_INCOME * dt;
+        if (owner && !owner.eliminated) {
+          owner.cash += PUB_INCOME * dt;
+          if (owner.params) owner.params.scoreOffset -= PUB_INCOME * dt * SCORE.money;
+        }
       }
       // sem captura por área: conversão só entrando (Diego)
     }
@@ -3850,7 +4559,7 @@
         u.insideCar === null || u.insideCar === undefined ? -1 : u.insideCar,
         Math.ceil(u.cons ?? 100), Math.round(u.stam ?? 100), u.down > 0 ? 1 : 0,
         u.insideService === null || u.insideService === undefined ? -1 : u.insideService,
-        u.pills || 0, Math.ceil(u.dopeT || 0), Math.ceil(u.charmT || 0),
+        u.pills || 0, Math.round((u.dope || 0) * 100), Math.ceil(u.charmT || 0), // campo 27: nível de dope ×100 (0.8.10; era segundos)
         u.insideVan === null || u.insideVan === undefined ? -1 : u.insideVan,
         st.cup && st.cup.holder === u.id ? 1 : 0,
         u.atkMove || "", // gesto do golpe p/ animação (P soco/K chute/F arma)
@@ -3881,7 +4590,9 @@
         insidePubUnits(st, p.idx).length, PUB_CAPACITY,
         p.beerAmount || BEER_DEFAULT,
         // 0.8.8: hp/broken/state p/ o tileset quebrado do bar (p.S)
-        Math.max(0, Math.ceil(p.hp)), p.broken ? 1 : 0, p.state || "intact"]),
+        Math.max(0, Math.ceil(p.hp)), p.broken ? 1 : 0, p.state || "intact",
+        // 0.8.10: estoque por tipo (índice 12, objeto kind->n)
+        p.stock ? Object.assign({}, p.stock) : null]),
       shops: st.shops.map(s => [Math.max(0, Math.ceil(s.hp)), s.broken ? 1 : 0,
         s.access ? s.loot : 0,
         s.occupant, insideUnits(st, s.idx).length, s.totalLoot,
@@ -3905,6 +4616,7 @@
 
   const api = {
     TYPES, GROUP, PUB_INCOME, PUB_CAPTURE_S, PUB_RADIUS, PUB_CAPACITY,
+    PUB_STOCK_KINDS, PUB_STOCK_START, PUB_STOCK_CAP, PUB_STOCK_RESTOCK_S,
     BEER_DEFAULT, BEER_STEP, BEER_MAX, BEER_FACTOR,
     BEER_DECAY, BEER_FEAR_CUT, BEER_ANGER_GAIN, BEER_CONS_DRAIN,
     EMOTION_DECAY, BEER_CHANT_MIN, BEER_FALL_MIN, BEER_PLAN_CHANCE,
@@ -3912,18 +4624,22 @@
     ANGER_FACTOR, FEAR_FACTOR, currentMotivation, insertPlan, perceivedPower,
     ATK_RANGE, LOGIC_FPS, MOVE_FRAMES, KICK_DMG,
     meleeMove, buildingMove, buildingGesture, moveDurationSec,
-    SPEED_PX, MOVE_SPEED_MULT, RUN_MULT, SHOP_LOOT, LOOT_TICK_S, LOOT_PER_TICK,
-    TURRET_RADIUS, TURRET_RANGE, TURRET_COOL, TURRET_DMG, TURRET_FLIGHT,
+    MOVE_SPEED_MULT, LOGIC_FPS_REAL, MOVE_FRAMES_SPEED, unitSpeedPx, SHOP_LOOT, LOOT_TICK_S, LOOT_PER_TICK,
+    TURRET_RADIUS, BRICK_ATTACK_RANGE_CELLS, TURRET_RANGE, TURRET_DMG, TURRET_CONS, TURRET_FLIGHT,
+    turretPickupCool, turretThrowCool, brickThrowCool, attackerFactor, hurtAmounts, restoreUnit,
     BRICK_SHOP_DMG, BRICK_PILE_NEAR, BRICK_CAPACITY, BRICK_COLLECT_RADIUS,
-    BUILDING_STATS, PILL_COST, DOPE_S, DOPE_DMG_MULT, DOPE_SPD_MULT,
-    RESTORE_COST, RESTORE_STAM_COST, FLIRT_S, FLIRT_RANGE, CAR_CAPACITY, CAR_SPEED, CAR_HP, PUSH_SPEED,
-    WEAPONS, AMMO_COST, WEAPON_RANGE, GUN_COOL, EXP_COOL, EXP_RADIUS_PX,
+    BUILDING_STATS, PILL_COST, DOPE_DOSE, DOPE_DECAY, DOPE_OVERDOSE, dopeFactor, addDope,
+    RESTORE_COST, RESTORE_STAM, FLIRT_S, FLIRT_RANGE, FLIRT_MAX_TARGETS, flirtMaxTargets, CAR_CAPACITY, CAR_SPEED, CAR_HP, PUSH_SPEED,
+    WEAPONS, AMMO_PER_BULLET, ammoReloadCost, WEAPON_RANGE, GUN_COOL, EXP_COOL, EXP_RADIUS_PX,
     OWNER_SHOT_DMG, OWNER_COOL, WEAPON_SHOP_HP, WEAPON_SHOP_LOOT, SHOP_HP, SHOP_ARMOR, WEAPON_SHOP_ARMOR, SHOP_HIT,
     PROTECT_RADIUS, PROTECT_REACT_S, CHANT_RADIUS, CHANT_LOYALTY_RATE, LOYALTY_START,
-    DOWN_S, DOWN_WAKE_CONS, CONS_REGEN, STAM_RUN_DRAIN, STAM_HIT_COST, STAM_REGEN,
+    CONS_DOWN_AT, CONS_WAKE_AT, CONS_REGEN_PER_FRAME, CONS_REGEN_PER_S,
+    FALL_FRAMES, drunkFallSec, STAM_COST, stamCost,
     BUY_MIN, BUY_MAX, SPECIAL_SHARE, REPAIR_S, innocentCount,
-    RIOT_COUNT, VAN_HP, VAN_CAPACITY, FREED_HP, GAS_RANGE, GAS_RADIUS,
-    GAS_CLOUD_S, GAS_COOL,
+    RIOT_COUNT, VAN_HP, VAN_CAPACITY,
+    GAS_RANGE, GAS_RADIUS, GAS_CLOUD_S, GAS_COOL,
+    GAS_CONS_DRAIN_PER_FRAME, GAS_CONS_DRAIN_PER_S,
+    ALARM_RADIUS, ALARM_DELAY_S, ALARM_RESPONDERS, ALARM_MEMORY_S, ALARM_SUSPECT_R, triggerShopAlarm,
     makeNav, createGame, applyCommand, step, snapshot, aliveHardcore, allArrested, dirOf, dist2, storyProgress,
     validateDebugLines, embeddedDebugLines, rasterizeDebugLine, applyDebugLines, debugWalkRows,
     collPolys, fenceSegs, pointInPoly, navBaseWalk,
