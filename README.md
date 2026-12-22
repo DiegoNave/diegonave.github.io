@@ -9,6 +9,50 @@ número/regra já decifrado; regras de Diego intactas (chick só no
 bordel, polícia/riot não compráveis e NPC não selecionável,
 movimento a 0,5×, tela limpa, etc.).
 
+## 0.8.12 refeita (22 dez 2026 19:00, contador de usuários)
+- Diego: "você consegue colocar o números de usuarios na página?
+  Isso funciona?" + formato 👥 N ao lado do selo de versão, sem
+  texto longo. Funciona sem servidor próprio: cada aba aberta
+  (menu ou partida) publica presença retained em
+  `hooligansrts/v1/online/<aba>` nos mesmos brokers MQTT públicos
+  do lobby e assina o wildcard; o número conta aparelhos distintos
+  (deviceId) com heartbeat vivo — 2 abas do mesmo navegador = 1,
+  PC + celular = 2. Heartbeat 10 s, expira em 35 s sem heartbeat
+  novo (ts parado = retained fantasma, igual às salas); fechar a
+  aba limpa a presença na hora (pagehide), voltar ao foco
+  republica. Tooltip PT/EN explica; selo 👥 1 já no arranque.
+- Limite honesto (aproximação, não censo): quem está em versão
+  antiga sem contador não aparece; broker bloqueado/sem internet
+  não conta nem vê os outros (mostra 👥 1); aba em segundo plano
+  por muito tempo pode sair da conta até voltar ao foco.
+
+## 0.8.12 refeita (22 dez 2026 18:47–18:48, loja de armas + van + ritmo)
+- Loja de armas (Diego por voz): mandar a unidade entrar como no
+  bar fazia o dono reagir como assalto. Causa: Ctrl+direito/toque
+  com Correr ligado na loja de armas (e no dope/prostíbulo, mesmo
+  caminho) virava loot direto em vez de entrar correndo; o
+  primeiro dano chamava o dono. Correção: clique simples e
+  correr = entrar para comprar (correndo), igual ao bar;
+  quebrada/defendida segue saqueável no clique; assaltar intacta
+  só pela opção do menu (segurar) — trava também na simulação
+  (loot/quebrar/tijolo sem viaMenu em serviço intacto recusado,
+  como o bar). Ordem de entrar cancela se a loja quebrar/dono
+  alertar no caminho; plano espontâneo não sequestra ordem de
+  entrar (weapon/service/pub).
+- Van da polícia sobreposta nos prédios (Diego): camada um pouco
+  abaixo da ponta dos prédios, passando por trás
+  (VAN_LAYER_DROP=48 na chave de ordenação). Vale p/ van/bus de
+  prop e p/ van do spawn da polícia, que era desenhada depois de
+  tudo, sempre por cima — agora entra na mesma ordenação por Y.
+- Mais policiais um pouco (Diego, calibração): MP 4 polícia +
+  3 riot -> 6 + 4; História mantém os do mapa original e o riot
+  extra no spawn sobe de 2 para 3.
+- +15% de velocidade de movimento para TODAS as unidades
+  (Diego, calibração), somando sobre o estado atual: jogador
+  tabela × 0,5 × 1,15; NPC mantém os +10% dele por baixo
+  (× 0,5 × 1,1 × 1,15). Diferença de cada tipo preservada;
+  empurrar container acompanha.
+
 ## 0.8.12 refeita (22 dez 2026 13:48–13:49, escudo do bar)
 - Escudo aparecia cortado nos bares (Diego, prints do Putty's
   Bar preto/branco e do escudo roxo): o centro era o do desenho

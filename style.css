@@ -1087,9 +1087,13 @@ body[data-layout="vertical"] #touchBar button[aria-pressed="true"]{
    aboutVersion/README/cache-busting a cada release. */
 .menuTitleWrap{position:relative;width:fit-content;max-width:96%;margin:0 auto}
 .menuTitleWrap .menuTitleImg{width:min(540px,92vw)}
-.titleVersion{position:absolute;right:-64px;bottom:6%;padding:2px 8px;background:#111;color:#fff;border:2px solid #fff;border-radius:999px;font-size:13px;font-weight:900;letter-spacing:.04em;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.55);white-space:nowrap}
-@media (max-width:760px){.titleVersion{right:2px;bottom:-4px;font-size:11px;padding:1px 6px}}
-body[data-layout="vertical"] .titleVersion{right:2px;bottom:-4px;font-size:11px;padding:1px 6px}
+/* 0.8.12 refeita (Diego 22 dez 19:00): contador de usuários
+   (👥 N) ao lado do selo de versão, junto ao título. */
+.titleBadges{position:absolute;left:calc(100% + 8px);bottom:6%;display:flex;gap:6px;align-items:center}
+.titleVersion,.titleOnline{padding:2px 8px;background:#111;color:#fff;border:2px solid #fff;border-radius:999px;font-size:13px;font-weight:900;letter-spacing:.04em;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.55);white-space:nowrap}
+@media (max-width:920px){.titleBadges{left:auto;right:2px;bottom:-4px}.titleVersion,.titleOnline{font-size:11px;padding:1px 6px}}
+body[data-layout="vertical"] .titleBadges{left:auto;right:2px;bottom:-4px}
+body[data-layout="vertical"] .titleVersion,body[data-layout="vertical"] .titleOnline{font-size:11px;padding:1px 6px}
 
 /* 1.0.8 prints Diego (celular vertical): entrar na sala sempre com
    feedback visível e Briga MP sem sobreposição. Causas: cartão da

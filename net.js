@@ -2337,12 +2337,155 @@
     }
   }
 
+  /* ---------- contador de usuários online (Diego, 22 dez 19:00) ----------
+     Sem servidor próprio: cada aba aberta (menu ou partida) publica
+     presença retained num tópico próprio nos MESMOS brokers públicos
+     do lobby e assina o wildcard; o número é a contagem de aparelhos
+     distintos (deviceId) com heartbeat vivo — duas abas do mesmo
+     navegador contam 1 usuário, PC + celular contam 2. Heartbeat
+     10 s; some quem ficar 35 s sem heartbeat NOVO (ts parado =
+     retained fantasma reentregue, igual às salas). Fechar a aba
+     limpa a presença na hora (pagehide no app.js). É aproximação
+     honesta, não censo: versão antiga sem contador não aparece,
+     broker bloqueado não conta nem vê, e aba em segundo plano por
+     muito tempo pode sair até voltar ao foco (app.js republica). */
+  const ONLINE_WILDCARD = "hooligansrts/v1/online/+";
+  const onlineTopic = tabId => "hooligansrts/v1/online/" + tabId;
+  const ONLINE_HEARTBEAT_MS = 10000, ONLINE_EXPIRE_MS = 35000;
+  class OnlineCounter {
+    constructor(opts) {
+      opts = opts || {};
+      this.signaling = defaultSignaling(opts);
+      this.onCount = opts.onCount || (() => {});
+      this.onStatus = opts.onStatus || (() => {});
+      this.tabId = typeof opts.tabId === "string" &&
+        /^[a-z0-9]{6,32}$/.test(opts.tabId) ? opts.tabId : randomId();
+      this.deviceId = typeof opts.deviceId === "string" &&
+        /^[a-z0-9]{6,32}$/.test(opts.deviceId) ? opts.deviceId : null;
+      this.heartbeatMs = opts.heartbeatMs || ONLINE_HEARTBEAT_MS;
+      this.expireMs = opts.expireMs || ONLINE_EXPIRE_MS;
+      this._now = opts.now || (() => Date.now());
+      this.entries = new Map(); // tabId -> {deviceId, ts, seenAt, tsChangedAt}
+      this.started = false; this._heartbeat = null; this._prune = null;
+      this._lastCount = null;
+      this.signaling.onMessage = (topic, payload) =>
+        this._onMessage(topic, payload);
+      const prevBroker = this.signaling.onBrokerConnected;
+      this.signaling.onBrokerConnected = url => {
+        if (this.started) {
+          this.signaling.subscribe(ONLINE_WILDCARD);
+          this.publish(); // presença fresca no broker que conectou
+        }
+        if (prevBroker) prevBroker(url);
+      };
+      const prevReconnect = this.signaling.onReconnect;
+      this.signaling.onReconnect = () => {
+        if (this.started) this.publish();
+        if (prevReconnect) prevReconnect();
+      };
+    }
+    count() {
+      const now = this._now(), seen = new Set();
+      for (const [tabId, e] of this.entries) {
+        if (now - e.seenAt > this.expireMs ||
+            now - (e.tsChangedAt || e.seenAt) > this.expireMs) continue;
+        seen.add(e.deviceId || tabId);
+      }
+      return Math.max(1, seen.size); // quem está vendo conta sempre
+    }
+    _emit() {
+      const n = this.count();
+      if (n === this._lastCount) return;
+      this._lastCount = n;
+      this.onCount(n);
+    }
+    publish() {
+      const now = this._now();
+      this.entries.set(this.tabId, { deviceId: this.deviceId,
+        ts: now, seenAt: now, tsChangedAt: now });
+      this.signaling.publish(onlineTopic(this.tabId),
+        { t: "online", id: this.tabId,
+          deviceId: this.deviceId || undefined, ts: now }, true);
+      this._emit();
+    }
+    _onMessage(topic, payload) {
+      const m = /^hooligansrts\/v1\/online\/([a-z0-9]{6,32})$/
+        .exec(topic || "");
+      if (!m) return;
+      const tabId = m[1];
+      if (!payload) { // presença limpa: aba fechou
+        if (this.entries.delete(tabId)) this._emit();
+        return;
+      }
+      const msg = parseSignalJson(payload);
+      if (!msg || msg.t !== "online" || msg.id !== tabId ||
+          typeof msg.ts !== "number") return;
+      const now = this._now();
+      // relógio torto igual às salas: ts até 2 min atrás / 10 min
+      // à frente; fantasma retained morre pelo ts parado (prune)
+      if (now - msg.ts >= 120000 || msg.ts - now >= 600000) return;
+      const deviceId = typeof msg.deviceId === "string" &&
+        /^[a-z0-9]{6,32}$/.test(msg.deviceId) ? msg.deviceId : null;
+      const prev = this.entries.get(tabId);
+      if (prev && msg.ts < prev.ts) return; // recado velho (outro broker)
+      this.entries.set(tabId, { deviceId, ts: msg.ts, seenAt: now,
+        tsChangedAt: prev && prev.ts === msg.ts ? prev.tsChangedAt : now });
+      this._emit();
+    }
+    start() {
+      if (this.started) return this.count();
+      this.started = true;
+      this.signaling.subscribe(ONLINE_WILDCARD);
+      this.publish(); // 👥 1 já, mesmo antes do broker responder
+      // broker fora não mata o contador: filhos retentam em
+      // background e a contagem acende quando um responder
+      Promise.resolve()
+        .then(() => this.signaling.connect())
+        .then(() => { if (this.started) this.publish(); })
+        .catch(e => { if (this.started)
+          this.onStatus("error", e && e.message); });
+      if (typeof setInterval !== "undefined") {
+        this._heartbeat = setInterval(() => this.publish(),
+          this.heartbeatMs);
+        if (this._heartbeat.unref) this._heartbeat.unref();
+        this._prune = setInterval(() => {
+          const now = this._now();
+          let changed = false;
+          for (const [tabId, e] of this.entries) {
+            if (tabId === this.tabId) continue;
+            if (now - e.seenAt > this.expireMs ||
+                now - (e.tsChangedAt || e.seenAt) > this.expireMs) {
+              this.entries.delete(tabId); changed = true;
+            }
+          }
+          if (changed) this._emit();
+        }, 2000);
+        if (this._prune.unref) this._prune.unref();
+      }
+      return this.count();
+    }
+    close() {
+      if (!this.started) return;
+      this.started = false;
+      if (this._heartbeat) clearInterval(this._heartbeat);
+      if (this._prune) clearInterval(this._prune);
+      this._heartbeat = this._prune = null;
+      // limpa a presença retained: fechar a aba não vira fantasma
+      try { this.signaling.publish(onlineTopic(this.tabId), "", true); }
+      catch (e) {}
+      try { this.signaling.unsubscribe(ONLINE_WILDCARD); } catch (e) {}
+      this.signaling.close();
+    }
+  }
+
   const api = {
     encodeSignal, decodeSignal, parseMsg, cleanName, cleanShirt, cleanEmblem,
     EMBLEM_COUNT, EMBLEM_RANDOM,
     MQTT_BROKERS, normalizeRoomCode, generateRoomCode, roomTopics,
     mqttConnectPacket, mqttSubscribePacket, mqttPublishPacket, mqttDecode,
     MqttSignaling, MultiBrokerSignaling, RoomHost, RoomClient, RoomBrowser,
+    OnlineCounter, ONLINE_WILDCARD, onlineTopic,
+    ONLINE_HEARTBEAT_MS, ONLINE_EXPIRE_MS,
     ROOM_PRESENCE_WILDCARD, freshPresence, sanitizeRoomInfo,
     STUN_SERVERS, TURN_SERVERS, TURN_URLS, TURN_HOST, hmacSha1Base64, turnCredential,
     normalizeNetMode, iceServersForMode, iceServersFallback, cleanVersion,

@@ -71,11 +71,17 @@
     owner: { walk: 8, run: 5 }, innocent: { walk: 8, run: 5 },
   };
   const NPC_SPEED_MULT = 1.1; // Diego 23:15: +10% para todos os NPCs
+  // Diego 22 dez 2026 18:48: +15% de velocidade de movimento para
+  // TODAS as unidades, somando sobre o estado atual (jogador
+  // inclusive; NPC mantém os +10% dele por baixo: efetivo NPC =
+  // tabela × 0,5 × 1,1 × 1,15, jogador = tabela × 0,5 × 1,15).
+  // Calibração dele, diferença de cada tipo preservada.
+  const ALL_SPEED_MULT = 1.15;
   const unitSpeedPx = (kind, run, npc) => {
     const f = MOVE_FRAMES_SPEED[kind] || MOVE_FRAMES_SPEED.hool;
     // diferença de cada tipo preservada: multiplica a tabela
     return 20 * LOGIC_FPS_REAL / (run ? f.run : f.walk) * MOVE_SPEED_MULT *
-      (npc ? NPC_SPEED_MULT : 1);
+      ALL_SPEED_MULT * (npc ? NPC_SPEED_MULT : 1);
   };
   // NPC = quem não é jogador humano: CPU rival, polícia, inocente
   // e dono de loja. Unidade de jogador humano não muda.
@@ -272,7 +278,7 @@
   const BUY_MIN = 10, BUY_MAX = 55, SPECIAL_SHARE = 0.25;
   const REPAIR_S = 120, INNOCENT_FLEE_R = 130; // 0.8.4 reparo ~120 s (estados 2+3, building_money)
   const innocentCount = shops => Math.max(6, Math.min(16, Math.round(shops / 6)));
-  const POLICE_COUNT = 4;       // palpite (contagem original nos MP desconhecida)
+  const POLICE_COUNT = 6;       // palpite (MP); Diego 22 dez: aumentar um pouco (era 4)
   /* Prisão/van/riot (manual unitsOTHER/unitsVEHICLES): polícia
      prende, riot atira gás, presos vão para as vans (15 passageiros
      no manual). PALPITES rotulados que NÃO fecharam na escavação:
@@ -291,7 +297,7 @@
      por frame é inferida (hipótese registrada). Um tiro por
      ordem do riot; reemissão é do bot (não fechou) — aqui o bot
      não empilha nuvem sobre nuvem (adaptação rotulada). */
-  const RIOT_COUNT = 3, VAN_HP = 100, VAN_CAPACITY = 20; // Hp1,0/MaxCarry20 confirmados (0.8.11)
+  const RIOT_COUNT = 4, VAN_HP = 100, VAN_CAPACITY = 20; // Hp1,0/MaxCarry20 confirmados (0.8.11); riot 3->4 (Diego 22 dez)
   const GAS_RANGE = 300;              // AttackRange 15 tiles
   const GAS_RADIUS = 5 * TILE_PX;     // SplatRange 5 tiles = 100px
   const GAS_CLOUD_S = 125 / LOGIC_FPS_REAL; // Duration 125 frames
@@ -482,7 +488,7 @@
      unidades, dirigir, desembarcar. Capacidade 5, velocidade e vida
      são palpites declarados. Container Move840 é HLTPushableThing:
      só o bulch empurra (memória de Diego + classe Pushable). */
-  const CAR_CAPACITY = 5, CAR_SPEED = 150, CAR_HP = 300, PUSH_SPEED = 26;
+  const CAR_CAPACITY = 5, CAR_SPEED = 150, CAR_HP = 300, PUSH_SPEED = 26 * 1.15; // push +15% junto (Diego 22 dez)
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist2 = (ax, ay, bx, by) => Math.hypot(bx - ax, (by - ay) * 2);
@@ -1263,7 +1269,9 @@
       }
     }
     if (st.story && st.units.some(u => u.owner === "police")) {
-      for (let i = 0; i < 2; i++) {
+      // Diego 22 dez 2026: aumentar um pouco a polícia (extra 2->3;
+      // os colocados pelo mapa original não mudam)
+      for (let i = 0; i < 3; i++) {
         const [x, y] = spawnPos(map.police.x, map.police.y, 20 + i);
         addUnit("police", "riot", x, y, 0);
       }
@@ -2555,6 +2563,8 @@
       const shop = shopOf(st, cmd);
       if (!shop) return { ok: false, error: "prédio inválido" };
       const isPub = cmd.pub !== undefined && cmd.pub !== null;
+      const shopLabel = cmd.weapon ? "loja de armas"
+        : isPub ? "pub" : (shop.label || "loja").toLowerCase();
       // Diego (21 dez 2026 21:30): clique/toque simples no pub =
       // entrar, nunca saquear/quebrar. Saquear SÓ pela opção
       // "roubar" do menu radial (cmd.rob); quebrar/tijolo pelo menu
@@ -2563,9 +2573,18 @@
         return { ok: false, error: "bar só é saqueado pela opção roubar do menu (segurar)" };
       if (isPub && cmd.t !== "loot" && !cmd.viaMenu)
         return { ok: false, error: "pub: clique simples entra; quebrar só pela opção do menu (segurar)" };
+      // Diego 22 dez 2026 18:47: entrar na loja de armas (e dope/
+      // prostíbulo, mesmo caminho) para comprar NÃO é assalto — o
+      // dono só reage a quebrar/saquear. Como no bar: saque/quebra/
+      // tijolo em estabelecimento de serviço intacto só pela opção
+      // do menu radial (segurar); já quebrado/defendido, o assalto
+      // em curso continua sem menu. Clique simples/Ctrl+direito/
+      // toque com Correr = entrar (app.js), nunca loot direto.
+      if (!isPub && (cmd.weapon || shop.service) && !shop.broken &&
+          !shop.ownerAlert && !cmd.viaMenu)
+        return { ok: false, error: shopLabel +
+          ": clique simples entra para comprar; saquear/quebrar só pela opção do menu (segurar)" };
       if (isPub) shop.loot = Math.floor(shop.money || 0);
-      const shopLabel = cmd.weapon ? "loja de armas"
-        : isPub ? "pub" : (shop.label || "loja").toLowerCase();
       if (!shop.access)
         return { ok: false, error: shopLabel + " sem acesso (fachada sobreposta, sem piso plano à frente) — não dá para saquear" };
       if (shop.loot <= 0 && !(cmd.t === "loot" && shop.broken)) return { ok: false, error: shopLabel + (shop.broken ? " já quebrado(a) — caixa já transferido" : " esgotado(a)") };
@@ -3042,7 +3061,8 @@
               ? { t: "loot", units: crewUnits.map(u => u.id),
                   shop: hit.b.idx, pub: true, rob: true, run: true }
               : { t: "loot", units: crewUnits.map(u => u.id),
-                  shop: hit.b.idx, weapon: hit.type === "weapon", run: true }));
+                  shop: hit.b.idx, weapon: hit.type === "weapon",
+                  viaMenu: true, run: true }));
           break;
         }
         break;
@@ -4366,7 +4386,12 @@
         inside: insidePubUnits(st, pub.idx).length });
     } else if (o.t === "weapon") {
       const shop = st.weaponShops[o.shop];
-      if (!shop || !shop.access) { u.order = null; u.state = "idle"; return; }
+      // serviço fechou no caminho (quebrada/dono defendendo/saque
+      // de outro time): não entra comprando no meio do assalto
+      if (!shop || !shop.access || shop.broken || shop.ownerAlert ||
+          (shop.occupant && shop.occupant !== u.owner)) {
+        u.order = null; u.state = "idle"; return;
+      }
       let dx = shop.x + ((o.slot % 4) - 1.5) * 12,
           dy = shop.y + Math.floor(o.slot / 4) * 9;
       if (!st.nav.walkableAt(dx, dy)) {
@@ -4980,8 +5005,8 @@
     // adaptação declarada: ordem comprometida (saque/compra/torre) e
     // Parar recente (holdT) não são sequestrados por plano espontâneo
     if (u.holdT > 0) return false;
-    if (u.order && ["loot", "thrash", "weapon", "brickShop", "turret",
-      "turretHold", "chant", "rave"].includes(u.order.t) &&
+    if (u.order && ["loot", "thrash", "weapon", "service", "pub",
+      "brickShop", "turret", "turretHold", "chant", "rave"].includes(u.order.t) &&
         !u.order.spontaneous) return false;
     u.order = Object.assign({}, order, { motivation, spontaneous: true });
     u.path = []; u.repath = 0;
@@ -5718,7 +5743,7 @@
     ANGER_FACTOR, FEAR_FACTOR, currentMotivation, insertPlan, perceivedPower,
     ATK_RANGE, LOGIC_FPS, MOVE_FRAMES, KICK_DMG,
     meleeMove, buildingMove, buildingGesture, moveDurationSec,
-    MOVE_SPEED_MULT, NPC_SPEED_MULT, LOGIC_FPS_REAL, MOVE_FRAMES_SPEED, unitSpeedPx, isNpcUnit, SHOP_LOOT, LOOT_TICK_S, LOOT_PER_TICK,
+    MOVE_SPEED_MULT, NPC_SPEED_MULT, ALL_SPEED_MULT, POLICE_COUNT, LOGIC_FPS_REAL, MOVE_FRAMES_SPEED, unitSpeedPx, isNpcUnit, SHOP_LOOT, LOOT_TICK_S, LOOT_PER_TICK,
     TURRET_RADIUS, BRICK_ATTACK_RANGE_CELLS, TURRET_RANGE, TURRET_DMG, TURRET_CONS, TURRET_FLIGHT,
     turretPickupCool, turretThrowCool, brickThrowCool, attackerFactor, hurtAmounts, restoreUnit,
     BRICK_SHOP_DMG, BRICK_PILE_NEAR, BRICK_CAPACITY, BRICK_COLLECT_RADIUS,

@@ -67,6 +67,7 @@ let clientPeer = null;
 let roomHost = null;               // NET.RoomHost (sala anunciada na lista)
 let roomClient = null;             // NET.RoomClient
 let roomBrowser = null;            // NET.RoomBrowser (lista de salas abertas)
+let onlineCounter = null;          // NET.OnlineCounter (👥 ao lado da versão)
 let clientRoomCode = null;         // código da sala em que o cliente está
 let clientReconnects = 0;
 let clientLeaving = false;         // saída voluntária: não mostrar "conexão perdida"
@@ -136,6 +137,8 @@ const I18N = {
     "Abrir o depurador ao entrar na partida":
       "Open the debugger when entering the match",
     "Sala criada — aguardando jogadores": "Room created — waiting for players",
+    "Usuários com a página aberta agora (aproximado)":
+      "Users with the page open right now (approximate)",
     "Procurando salas abertas…": "Looking for open rooms…",
     "Começa quando o anfitrião der o arranque.":
       "Starts when the host kicks it off.",
@@ -2573,6 +2576,41 @@ function startRoomBrowser() {
 function stopRoomBrowser() {
   if (roomBrowser) { roomBrowser.close(); roomBrowser = null; }
 }
+/* Contador de usuários (Diego, 22 dez 19:00): 👥 N ao lado do selo
+   de versão. Conta aparelhos com a página aberta (menu ou partida)
+   pela presença MQTT dos brokers do lobby, sem servidor próprio —
+   aproximação: versão antiga sem contador e broker bloqueado não
+   aparecem. Formato dele: emoji de pessoas + número, sem texto. */
+function renderOnlineCount(n) {
+  const el = $("onlineCount");
+  if (!el) return;
+  el.textContent = "👥 " + Math.max(1, n | 0);
+  el.title = trText("Usuários com a página aberta agora (aproximado)");
+}
+function startOnlineCounter() {
+  if (onlineCounter || !NET.OnlineCounter) return;
+  try {
+    onlineCounter = new NET.OnlineCounter({
+      deviceId: deviceId(), onCount: renderOnlineCount });
+    renderOnlineCount(onlineCounter.start());
+  } catch (e) { onlineCounter = null; renderOnlineCount(1); }
+}
+if (typeof window !== "undefined" && window.addEventListener) {
+  // fechar/recarregar limpa a presença na hora (sem fantasma);
+  // voltar ao foco republica (aba em segundo plano pode ter saído)
+  window.addEventListener("pagehide", () => {
+    if (onlineCounter) { onlineCounter.close(); onlineCounter = null; }
+  });
+  window.addEventListener("pageshow", () => startOnlineCounter());
+  window.addEventListener("focus", () => {
+    if (onlineCounter) onlineCounter.publish();
+    else startOnlineCounter();
+  });
+  if (typeof document !== "undefined" && document.addEventListener)
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && onlineCounter) onlineCounter.publish();
+    });
+}
 let roomOpening = false;
 async function openRoom(code, opts) {
   if (!HAS_DATA) { applyDataState(); return; }
@@ -4931,6 +4969,13 @@ function vanRescueLabelVisible(vanIdx, now) {
    era um círculo de raio 78 em volta da âncora (y*2), que deixava
    o topo e os cantos do sprite fora do clique. */
 const VAN_LABEL_W = 196, VAN_LABEL_H = 50;
+// Diego 22 dez 2026 18:48: van da polícia sobreposta nos prédios —
+// camada um pouco abaixo da ponta dos prédios, passando por trás.
+// Chave de ordenação da van = âncora - este deslocamento (prédio
+// com base até ~48px ao sul ainda cobre a van); vale p/ van/bus de
+// prop e p/ van do spawn da polícia (que era desenhada depois de
+// tudo, sempre por cima).
+const VAN_LAYER_DROP = 48;
 function vanSpriteRect(v) {
   if (!v || v[4]) return null; // quebrada: não é mais botão
   if (v[6] !== null && v[6] !== undefined && game.map) {
@@ -5220,7 +5265,9 @@ function draw() {
     if (isShopProp(p)) shopIdx++;
     if (p.t === "weapon") weaponIdx++;
     if (p.bb[2] < cam.x || p.bb[0] > cam.x + W || p.bb[3] < cam.y || p.bb[1] > cam.y + H) continue;
-    items.push({ y: p.ay, prop: p, pub: p.t === "pub" ? pubIdx : -1,
+    items.push({ y: (p.t === "van" || p.t === "bus")
+        ? p.ay - VAN_LAYER_DROP : p.ay,
+      prop: p, pub: p.t === "pub" ? pubIdx : -1,
       shop: isShopProp(p) ? shopIdx : -1,
       weapon: p.t === "weapon" ? weaponIdx : -1 });
   }
@@ -5228,6 +5275,12 @@ function draw() {
     if (u.insideShop !== null || u.insideWeapon !== null || u.insideLootWeapon !== null || u.insidePub !== null || u.insideCar !== null || u.insideService !== null || u.insideVan !== null) continue;
     items.push({ y: u.y, unit: u });
   }
+  // van-prisão do spawn (sem prop): na mesma ordenação, camada
+  // abaixo da ponta dos prédios (Diego 22 dez 18:48)
+  if (snap && snap.vans) snap.vans.forEach((v, vi) => {
+    if (v[6] !== null && v[6] !== undefined) return; // prop já vai
+    items.push({ y: v[1] - VAN_LAYER_DROP, spawnVan: v, spawnVanIdx: vi });
+  });
   items.sort((a, b) => a.y - b.y);
   const pubLabels = []; // textos flutuantes, desenhados por cima de tudo
   const pubEmblems = []; // escudos: camada superior (Diego 13:49)
@@ -5402,6 +5455,23 @@ function draw() {
           strokeBuildingArea(p, cam);
         }
       }
+    } else if (it.spawnVan) {
+      const v = it.spawnVan, vi = it.spawnVanIdx;
+      const vx = v[0] - cam.x, vy = v[1] - cam.y;
+      if (vx >= -90 && vx <= W + 90 && vy >= -90 && vy <= H + 40) {
+        const vf = v[4] && SPR.vanFrameBroken ? SPR.vanFrameBroken : SPR.vanFrame;
+        if (vf) blitFrame(ctx, vf[0], vx + vf[1], vy + vf[2], null, null);
+        else { ctx.fillStyle = "#dfe6ee"; ctx.fillRect(vx - 34, vy - 26, 68, 26);
+          ctx.fillStyle = "#2456a6"; ctx.fillRect(vx - 34, vy - 16, 68, 7); }
+        const vRect = vanSpriteRect(v);
+        const vCx = vRect ? (vRect[0] + vRect[2]) / 2 - cam.x : vx;
+        const vTop = vRect ? vRect[1] - cam.y : vy - 49;
+        const showRescue = !v[4] && vanRescueLabelVisible(vi, performance.now());
+        if (showRescue) drawVanRescueLabel(vCx, vTop - 4);
+        if (!v[4] && v[2] < v[3])
+          drawBuildingHpBar(vCx, showRescue ? vTop - 4 - VAN_LABEL_H - 8
+                                            : vTop - 8, v[2], v[3]);
+      }
     } else {
       const u = it.unit;
       const sx = u.x - cam.x, sy = u.y - cam.y;
@@ -5539,29 +5609,6 @@ function draw() {
       ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(gx - 34, gy + 8, 68, 15);
       ctx.fillStyle = "#ffd76a"; ctx.fillText(trText("🏆 a taça"), gx, gy + 19);
     }
-  }
-  // van-prisão do spawn da polícia (sem prop no mapa): sprite MEbus
-  // original do atlas (SPR.vanFrame) + presos/vida; direito nela quebra
-  if (snap && snap.vans) {
-    snap.vans.forEach((v, vi) => {
-      if (v[6] !== null && v[6] !== undefined) return; // prop já desenhado
-      const vx = v[0] - cam.x, vy = v[1] - cam.y;
-      if (vx < -90 || vx > W + 90 || vy < -90 || vy > H + 40) return;
-      const vf = v[4] && SPR.vanFrameBroken ? SPR.vanFrameBroken : SPR.vanFrame;
-      if (vf) blitFrame(ctx, vf[0], vx + vf[1], vy + vf[2], null, null);
-      else { ctx.fillStyle = "#dfe6ee"; ctx.fillRect(vx - 34, vy - 26, 68, 26);
-        ctx.fillStyle = "#2456a6"; ctx.fillRect(vx - 34, vy - 16, 68, 7); }
-      // 0.8.9: só o rótulo de resgate, e só com unidade minha presa;
-      // centrado no sprite, barra de vida acima dele quando aparece
-      const vRect = vanSpriteRect(v);
-      const vCx = vRect ? (vRect[0] + vRect[2]) / 2 - cam.x : vx;
-      const vTop = vRect ? vRect[1] - cam.y : vy - 49;
-      const showRescue = !v[4] && vanRescueLabelVisible(vi, performance.now());
-      if (showRescue) drawVanRescueLabel(vCx, vTop - 4);
-      if (!v[4] && v[2] < v[3])
-        drawBuildingHpBar(vCx, showRescue ? vTop - 4 - VAN_LABEL_H - 8
-                                          : vTop - 8, v[2], v[3]);
-    });
   }
   // nuvens de gás lacrimogêneo do riot: fumaça de partículas
   // (0.8.2, Diego achou o círculo chapado feio; sugeriu partículas
@@ -6176,7 +6223,8 @@ function chooseRadial(action) {
     : action === "thrash" ? "thrashShop" : "brickShop";
   if (isPub) sendCommand({ t: cmdT, units, pub: shop, run, viaMenu: true,
                            rob: action === "loot" });
-  else sendCommand({ t: cmdT, units, shop, run, weapon: !!weapon });
+  else sendCommand({ t: cmdT, units, shop, run, weapon: !!weapon,
+                     viaMenu: true });
   if (isPub) { game.selPub = shop; game.selShop = game.selWeapon = null; }
   else if (weapon) { game.selWeapon = shop; game.selPub = game.selShop = null; }
   else { game.selShop = shop; game.selPub = game.selWeapon = null; }
@@ -6330,14 +6378,14 @@ function orderAt(p, run, immediate) {
     const ws = game.snap && game.snap.weaponShops
       ? game.snap.weaponShops[weapon] : null;
     game.selWeapon = weapon; game.selPub = game.selShop = null;
-    if (run) {
-      // Ctrl+direito/Correr: assalta a loja de armas direto
-      sendCommand({ t: "loot", units: sel, shop: weapon,
-                    run: true, weapon: true });
-    } else if (immediate) {
-      // toque curto (Diego): entra; quebrada/defendida, saqueia
+    if (run || immediate) {
+      // Diego 22 dez 2026 18:47: entrar para comprar igual ao bar —
+      // Ctrl+direito/toque com Correr entra CORRENDO, não assalta
+      // (era loot direto: o dono reagia como assalto). Quebrada/
+      // defendida segue saqueável no clique; assaltar intacta só
+      // pela opção do menu (segurar).
       if (ws && (ws[4] === 1 || ws[10] === 1))
-        sendCommand({ t: "loot", units: sel, shop: weapon, run: false, weapon: true });
+        sendCommand({ t: "loot", units: sel, shop: weapon, run, weapon: true });
       else sendCommand({ t: "enterWeapon", units: sel, shop: weapon, run });
     } else {
       // direito simples entra para comprar; segurar abre o menu
@@ -6376,15 +6424,13 @@ function orderAt(p, run, immediate) {
     const service = prop && (prop.kind === "dope" || prop.kind === "sex");
     const serviceOpen = service && snapShop &&
       snapShop[1] !== 1 && snapShop[8] !== 1;
-    if (run) {
-      // Ctrl+direito/Correr: assaltar direto, sem menu
-      sendCommand({ t: "loot", units: sel, shop, run: true });
-    } else if (immediate) {
-      // toque curto (Diego): dope/prostíbulo entra; loja comum e
-      // residência quebra e invade direto
+    if (run || immediate) {
+      // dope/prostíbulo: entra (correndo se Correr/Ctrl), igual à
+      // loja de armas — assaltar intacto só pelo menu (Diego 22
+      // dez 18:47). Loja comum/residência: quebra e invade direto.
       if (serviceOpen)
-        sendCommand({ t: "enterService", units: sel, shop, run: false });
-      else sendCommand({ t: "loot", units: sel, shop, run: false });
+        sendCommand({ t: "enterService", units: sel, shop, run });
+      else sendCommand({ t: "loot", units: sel, shop, run });
     } else {
       // clique simples: especial entra, comum saqueia; segurar
       // abre o menu (saquear/quebrar/tijolo)
@@ -6978,3 +7024,4 @@ renderOptions();
 renderNetMode();
 setMenuPanel("torcida");
 setMode("solo");
+startOnlineCounter(); // 👥 ao lado da versão, desde o menu
