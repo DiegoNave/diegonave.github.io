@@ -9,6 +9,58 @@ número/regra já decifrado; regras de Diego intactas (chick só no
 bordel, polícia/riot não compráveis e NPC não selecionável,
 movimento a 0,5×, tela limpa, etc.).
 
+## 0.8.12 refeita (22 dez 2026 13:48–13:49, escudo do bar)
+- Escudo aparecia cortado nos bares (Diego, prints do Putty's
+  Bar preto/branco e do escudo roxo): o centro era o do desenho
+  inteiro (bb, inclui a lateral), não o da fachada. Bar alto:
+  centro do escudo no centro da fachada (base) — face p/ direita
+  (dir 7) desloca p/ direita, face p/ esquerda (dir 1) p/
+  esquerda, centralizado e legível. Altura circulada antes
+  (~48%) e bar baixo/beertent perto do estádio como estavam.
+- Alternativa dele aplicada junto: logo em camada superior,
+  acima de tudo o que for tileset — coletada durante os props e
+  desenhada depois de props/unidades/vans/gás, nada corta o
+  escudo (só rótulos de hover ficam acima).
+
+## 0.8.12 refeita (22 dez 2026 13:44, símbolo do Rave)
+- Símbolo de dançar estava trocado (Diego, print): o que estava
+  no radial era atropelar com o carro. Conferido nos originais:
+  dançar/Rave = `gbbr.bmp` (manual `ibtrave.gif`, boneco dançando
+  com nota, print dele de 21 dez); atropelar = `rnvr.bmp`
+  (manual `ibtrunover.gif`). `icon-rave.png` regenerado do
+  `gbbr.bmp`; `icon-runover.png` gerado do `rnvr.bmp` e registrado
+  no build/manifest — ainda não há ação de atropelar no jogo
+  (dirigir é só `driveCar`), então o ícone fica guardado para
+  quando essa ação existir, sem botão novo agora.
+
+## 0.8.12 refeita (22 dez 2026 00:00–00:05, área fase 1 + recrutamento)
+- Supporter não conta como unidade (Diego 00:05: "ele é apenas
+  um NPC de suporte"): fora da contagem da área de vitória
+  (cur/target, dentro ou fora, inclusive dentro de prédio/carro),
+  de todos-presos (supporter livre não segura o game over nem
+  conta como resgatador), da eliminação MP (supporter solto não
+  é unidade livre), de "todas as unidades destruídas" (winner
+  p2) e de frags (matar supporter não pontua; score já não
+  contava kill nem supporter, param 7 idem, aliveHardcore e
+  estádio já excluíam, seleção já não era). Follow atrás do
+  líder mantido: com o líder na área-objetivo ele segue até
+  entrar também, só acompanhando, sem segurar a vitória.
+- Vitória da fase 1 não disparava no celular (Diego testando):
+  área/faixa conferida certa (480–640 × 320–400, 64 células) e
+  contagem 8/8 com todos dentro vence. Causas que seguravam:
+  (1) supporter contava na área mas não é selecionável e o
+  follow parava a 110 px iso do líder — resolvido pela regra
+  acima (não conta) + follow até entrar. (2) Unidade dentro de carro/prédio era
+  excluída mesmo com o carro estacionado dentro da área; agora
+  conta pela posição. Quem está dentro de prédio/carro fora da
+  área continua segurando (regra dele), mas o progresso avisa
+  "N dentro de prédio/carro fora da área" em vez de só 7/8.
+  Preso (van) e inconsciente fora da área seguem ignorados.
+- Recrutamento sem tempo de espera (Diego: no original não tem;
+  o intervalo de 5 s por pub era palpite nosso). Estoque 4/tipo
+  e preço seguem; a CPU mantém ritmo próprio de decisão (5 s)
+  para não comprar o exército num tick.
+
 ## 0.8.12 (21 dez 2026 23:22–23:39, menuzinho do bar + MasterMind)
 - Menuzinho do bar próprio (Diego 23:22, celular): às vezes abria,
   às vezes não. Causas: (1) rótulo "Clique para abrir" prometia o
@@ -53,8 +105,9 @@ movimento a 0,5×, tela limpa, etc.).
   0/32 e rival na área não derrotam.
 - Estoque inicial do pub 4/tipo (Diego 23:39, print original
   AVAILABLE UNITS 04 em cada retrato); teto 10 confirmado.
-- Símbolo do Rave conferido com o print dele (23:39): dançarino
-  com nota musical é o rnvr original já usado no radial.
+- Símbolo do Rave (23:39, corrigido 22 dez 13:44): dançarino
+  com nota musical é o `gbbr.bmp` original; `rnvr.bmp` é
+  atropelar com o carro (ver 0.8.12 refeita 13:44).
 - Carro só com biker (Diego 23:41): Manta só acessível com biker
   na seleção (ou já dentro), passageiros entram junto; dirigir
   exige biker dentro. Sem biker, recusa com motivo, sem travar.
@@ -87,7 +140,8 @@ movimento a 0,5×, tela limpa, etc.).
   originais de comando (att/bike/bomb/brck/brgl/bsrk/chnt/cln/
   dope/entr/exit/flrt/grp/hjck/loot/mltv/move/rnvr/sht/turr):
   radial já usava tijolo/€/punho/canto/break-in originais e o
-  Rave trocou o emoji pelo símbolo original rnvr.bmp (dançarino),
+  Rave trocou o emoji pelo símbolo original gbbr.bmp (dançarino;
+  rnvr.bmp é atropelar — correção de Diego, 22 dez 13:44),
   no radial; no botão touch do Android vai emoji de música (🎶), a pedido dele.
 - Botão Sair do carro (touch) aparece com unidade selecionada
   dentro do Manta e desembarca a seleção (antes só tecla E no

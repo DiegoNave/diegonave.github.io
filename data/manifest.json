@@ -1640,7 +1640,8 @@
     "thrash-light": "data/hud/icon-thrash-light.png",
     "enter": "data/hud/icon-enter.png",
     "exit": "data/hud/icon-exit.png",
-    "rave": "data/hud/icon-rave.png"
+    "rave": "data/hud/icon-rave.png",
+    "runover": "data/hud/icon-runover.png"
    },
    "drunk": {
     "2": "data/hud/drunk-2.png",
@@ -1674,6 +1675,7 @@
    "drunkicn0010.bmp",
    "entr.bmp",
    "exit.bmp",
+   "gbbr.bmp",
    "ifup01.bmp",
    "ifup02.bmp",
    "ifup03.bmp",
@@ -1708,8 +1710,12 @@
   "icons": [
    "brick",
    "brick-light",
+   "enter",
+   "exit",
    "loot",
    "loot-light",
+   "rave",
+   "runover",
    "thrash",
    "thrash-light"
   ],

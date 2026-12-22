@@ -1078,6 +1078,8 @@ const I18N = {
     "Vans-prisão: presos": "Prison vans: prisoners",
     "Ônibus: vida": "Bus: health", "proteja o ônibus": "protect the bus",
     "torcida na área": "firm in the area",
+    "dentro de prédio/carro fora da área":
+      "inside a building/car outside the area",
     "Prédios tomados:": "Buildings taken:", "Estádio:": "Stadium:",
     "pubs saqueados": "pubs looted",
     "Loot entregue: leve os líderes à área": "Loot delivered: take the leaders to the area",
@@ -4648,6 +4650,19 @@ function playableBricks(map) {
    flutuando suave (sobe/desce). Só apresentação local: o relógio
    é o do desenho (performance.now), sem tocar simulação/snapshot. */
 const PUB_EMBLEM_SIZE = 56;
+/* 0.8.12 refeita (Diego, 22 dez 2026 13:48, prints do Putty's Bar
+   e do escudo roxo): escudo aparecia cortado nos bares porque o
+   centro era o do desenho inteiro (bb), que inclui a lateral do
+   prédio — a fachada é a base (térreo/vitrine, centro ~ porta).
+   Bar alto: centro do escudo no centro da fachada — face p/
+   direita (dir 7, ex. Putty's Bar) desloca p/ direita, face p/
+   esquerda (dir 1) p/ esquerda, centralizado e legível. Bar
+   baixo/beertent perto do estádio como está (centro do bb). */
+function pubEmblemCenterX(p) {
+  const pubH = p.bb[3] - p.bb[1];
+  if (pubH >= 180 && p.base) return (p.base[0] + p.base[2]) / 2;
+  return (p.bb[0] + p.bb[2]) / 2;
+}
 function drawPubEmblem(ownerId, dx, dy, alpha, now, phase) {
   const emblem = emblemOf(ownerId);
   const im = emblem !== null ? emblemImgs[emblem] : null;
@@ -5215,6 +5230,7 @@ function draw() {
   }
   items.sort((a, b) => a.y - b.y);
   const pubLabels = []; // textos flutuantes, desenhados por cima de tudo
+  const pubEmblems = []; // escudos: camada superior (Diego 13:49)
 
   for (const it of items) {
     if (it.prop) {
@@ -5298,14 +5314,18 @@ function draw() {
         // para a altura da janela do 2º andar circulada — centro
         // do emblema a ~48% da altura do prédio; a do bar perto
         // do estádio (beertent, prédio baixo) está boa, não mexe
-        const ex = (p.bb[0] + p.bb[2]) / 2 - cam.x;
+        const ex = pubEmblemCenterX(p) - cam.x;
         const pubH = p.bb[3] - p.bb[1];
         const ey = p.bb[1] - cam.y + Math.min(64, pubH * 0.32);
         const emblemDy = pubH >= 180
           ? Math.round(pubH * 0.48 - Math.min(64, pubH * 0.32) + 24) : 14;
-        if (pub[0]) drawPubEmblem(pub[0], ex, ey + emblemDy, undefined, performance.now(), it.pub);
+        // Diego 13:49: logo acima de tudo o que for tileset —
+        // coletada aqui, desenhada depois de props/unidades/vans,
+        // nada (prédio da frente, telhado) corta o escudo
+        if (pub[0]) pubEmblems.push([pub[0], ex, ey + emblemDy, undefined, it.pub]);
         else if (pub[2] > 0 && pub[1])
-          drawPubEmblem(pub[1], ex, ey + emblemDy, 0.35 + 0.65 * Math.min(1, pub[2]), performance.now(), it.pub);
+          pubEmblems.push([pub[1], ex, ey + emblemDy,
+            0.35 + 0.65 * Math.min(1, pub[2]), it.pub]);
         if (pub[2] > 0 && pub[1]) {
           ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(dx - 18, dy - 42, 36, 6);
           ctx.fillStyle = SHIRTS[shirtOf(pub[1])].primary;
@@ -5578,6 +5598,9 @@ function draw() {
       ctx.restore();
     }
   }
+  // escudos dos bares na camada superior, acima de todo tileset
+  for (const [owner, ex, ey2, alpha, phase] of pubEmblems)
+    drawPubEmblem(owner, ex, ey2, alpha, performance.now(), phase);
   // rótulo do bar capturado junto ao cursor/dedo (Diego 21:28)
   const labelNow = performance.now();
   for (const l of pubLabels) drawPubFloatLabel(l.idx, l.p, l.pub, labelNow);

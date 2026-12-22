@@ -1409,11 +1409,15 @@
     st.units.filter(u => !u.dead && u.insideVan === idx);
   /* Diego (21 dez 2026): "se todos os hooligans forem presos, é game
      over" — nenhum livre para quebrar a van e resgatar. Líder preso
-     com torcida livre continua resgatável (não é derrota); supporter
-     livre também resgata. Só conta unidade viva do jogador: preso é
-     quem está dentro de van (insideVan), livre é qualquer outra. */
+     com torcida livre continua resgatável (não é derrota).
+     Diego (22 dez 2026 00:05): supporter não conta como unidade, é
+     só NPC de suporte — supporter livre NÃO segura o game over e
+     supporter preso não entra na conta. Só conta unidade viva do
+     jogador (sem supporter): preso é quem está dentro de van
+     (insideVan), livre é qualquer outra. */
   function allArrested(st, pid) {
-    const mine = st.units.filter(u => u.owner === pid && !u.dead);
+    const mine = st.units.filter(u => u.owner === pid && !u.dead &&
+      u.kind !== "supporter");
     return mine.length > 0 &&
       mine.some(u => u.insideVan !== null && u.insideVan !== undefined) &&
       mine.every(u => u.insideVan !== null && u.insideVan !== undefined);
@@ -1581,7 +1585,11 @@
       dropCup(st, target, "death");
       target.hp = 0; target.dead = true; target.state = "dead";
       const killer = playerById(st, by);
-      if (killer && target.owner !== by) { killer.frags = (killer.frags || 0) + 1; }
+      // Diego (22 dez 2026 00:05): supporter é só NPC de suporte,
+      // não conta como unidade — matar supporter não é frag
+      // (score já não contava kill nem supporter, param 7 idem).
+      if (killer && target.owner !== by && target.kind !== "supporter")
+        { killer.frags = (killer.frags || 0) + 1; }
       target.order = null; target.path = []; target.turret = null;
       st.events.push({ t: "kill", x: target.x, y: target.y, by,
         victim: target.owner, kind: target.kind, attackerKind: kind });
@@ -2014,7 +2022,9 @@
       if (!pub || !TYPES[kind] || kind === "innocent" || kind === "owner" || kind === "riot") return { ok: false, error: "recrutamento inválido" };
       if (!pub.access) return { ok: false, error: "pub sem acesso (fachada sobreposta) — não dá para dominar nem recrutar" };
       if (pub.owner !== playerId) return { ok: false, error: "o pub não é seu" };
-      if (st.time < pub.recruitAt) return { ok: false, error: "o pub ainda está a juntar gente (aguarde uns segundos)" };
+      // Diego (22 dez 2026 00:00): no original comprar unidade não
+      // tem tempo de espera — sem cooldown de recrutamento (o
+      // intervalo de 5 s era palpite nosso). Estoque/preço seguem.
       // estoque finito por tipo (confirmado; inicial palpite)
       if (PUB_STOCK_KINDS.includes(kind) &&
           (!pub.stock || (pub.stock[kind] || 0) <= 0))
@@ -2025,7 +2035,6 @@
       spendCash(player, price);
       pub.money = (pub.money || 0) + Math.floor(price / 4); // caixa 1/4
       if (PUB_STOCK_KINDS.includes(kind)) pub.stock[kind] -= 1;
-      pub.recruitAt = st.time + 5; // intervalo entre recrutamentos no mesmo pub — palpite
       /* 0.8.9 (Diego): "Quando o lider específico estiver selecionado,
          a unidade comprada no bar vai pra esse líder" — o cliente manda
          cmd.leader (id do líder selecionado) e o recruta entra no
@@ -3180,7 +3189,12 @@
       !u.dead && !isInside(u));
     // recruta se tem pub e dinheiro
     const myPub = st.pubs.find(p => p.access && p.owner === player.id);
-    if (st.time <= 240 && myPub && player.cash >= 250 && allMine.length < 12) {
+    // ritmo de decisão da CPU (não é espera do jogador: recrutamento
+    // sem cooldown, Diego 22 dez 2026 — a CPU só não compra o
+    // exército inteiro num tick de pensamento)
+    if (st.time <= 240 && myPub && player.cash >= 250 && allMine.length < 12 &&
+        st.time >= (player.cpuRecruitAt || 0)) {
+      player.cpuRecruitAt = st.time + 5;
       const kind = player.cash >= 400 ? "bulch" : player.cash >= 300 ? "biker" : "hool";
       applyCommand(st, player.id, { t: "recruit", pub: myPub.idx, kind });
     }
@@ -4609,15 +4623,38 @@
       "briefing": "THEY BLEW THE FINALS.. YOU DIDN'T GET THE CUP.. WANKERS… NOW YOU HAVE TO SOLVE IT. YOU CAME HERE TO WIN THE CUP AND YOU WILL. THE PLAN IS SIMPLE. STEAL THE CUP AND MAKE IT TO THE GETAWAY CAR. YOU WILL BECOME A HOOLIGAN LEGEND IF YOU SUCCEED. IT IS THE ONLY WAY TO MAKE SURE YOUR FIRM COMES HOME WITH THE CUP. FAILURE IS NOT AN OPTION. HOOLIGANS FOREVER!"
     }
   };
+  // Diego: área de vitória exige TODAS as unidades dentro,
+  // ignorando presos (insideVan) e inconscientes (down) — esses
+  // saem da conta dos dois lados. Morto também sai.
+  // Diego (22 dez 2026 00:05): supporter NÃO conta como unidade
+  // (só NPC de suporte) — fora da conta dos dois lados, dentro ou
+  // fora da área, vivo ou preso. O follow atrás do líder continua
+  // (ele acompanha, só não segura nem fecha a vitória).
   const areaCounted = u => u.owner === "p1" && !u.dead &&
+    u.kind !== "supporter" &&
     u.down <= 0 && (u.insideVan === null || u.insideVan === undefined);
+  const inObjCells = (cells, u) =>
+    cells.has(Math.floor(u.x / CW) + "," + Math.floor(u.y / CH));
   function storyProgressArea(st, obj) {
-    const cells = new Set((obj.cells || []).map(c => c[0] + "," + c[1]));
+    const cells = st._objCellSet || (st._objCellSet =
+      new Set((obj.cells || []).map(c => c[0] + "," + c[1])));
     const mine = st.units.filter(areaCounted);
-    const inside = mine.filter(u => !isInside(u) &&
-      cells.has(Math.floor(u.x / CW) + "," + Math.floor(u.y / CH))).length;
-    return { cur: inside, target: mine.length };
+    /* Diego (22 dez 2026 00:00, fase 1 no celular: vitória não
+       disparou): unidade dentro de carro/prédio conta pela
+       POSIÇÃO — carro estacionado na área (ocupante vai junto,
+       x/y = carro) e prédio cuja âncora cai na área estão dentro
+       dela; antes isInside excluía e segurava a vitória para
+       sempre. Quem está dentro de prédio/carro FORA da área
+       continua segurando (regra dele: todas dentro), mas agora
+       vai contado em `holding` para o progresso avisar quem
+       falta sair, em vez de só mostrar 7/8 sem motivo. */
+    const inside = mine.filter(u => inObjCells(cells, u)).length;
+    const holding = mine.filter(u => isInside(u) &&
+      !inObjCells(cells, u)).length;
+    return { cur: inside, target: mine.length, holding };
   }
+  const holdingNote = area => area && area.holding
+    ? " · " + area.holding + " dentro de prédio/carro fora da área" : "";
   const phaseOf = st => st.map.num || parseInt(String(st.map.id).slice(2), 10);
   const paramsOf = (st,id) => { const p=playerById(st,id); return p&&p.params?p.params:newParams(0); };
   const lootCount = q => q.lootHome+q.lootShop+q.lootPub+q.lootWeap+q.lootDope+q.lootSex;
@@ -4656,12 +4693,10 @@
     const obj = st.map.objective || {};
     const mine = st.units.filter(areaCounted);
     if (obj.type === "area") {
-      const cells = st._objCells || (st._objCells =
-        new Set((obj.cells || []).map(c => c[0] + "," + c[1])));
-      const inside = mine.filter(u => !isInside(u) &&
-        cells.has(Math.floor(u.x / CW) + "," + Math.floor(u.y / CH))).length;
-      return { cur: inside, target: mine.length, checklist: storyChecklist(st),
-               text: "Torcida na área-objetivo: " + inside + "/" + mine.length +
+      const area = storyProgressArea(st, obj);
+      return { cur: area.cur, target: area.target, checklist: storyChecklist(st),
+               text: "Torcida na área-objetivo: " + area.cur + "/" + area.target +
+               holdingNote(area) +
                (obj.train_timer && !st._trainArrived
                  ? " · trem em " + Math.max(0, Math.ceil(obj.train_timer - st.time)) + "s" : "") };
     }
@@ -4690,7 +4725,8 @@
                    : "Ônibus: vida " + (bus ? Math.ceil(bus.hp) : 0)) +
                  " · timer " + left + "s" +
                  (obj.type === "busarea" ? "" : " · proteja o ônibus") +
-                 (area ? " · torcida na área " + area.cur + "/" + area.target : "") };
+                 (area ? " · torcida na área " + area.cur + "/" + area.target +
+                         holdingNote(area) : "") };
     }
     if (obj.type === "eliminate") {
       const left = aliveHardcore(st, "p2");
@@ -4894,8 +4930,12 @@
          outro gatilho (tempo, líderes, todos presos) continua
          fase perdida, mas NÃO é vitória da CPU: winner só é p2
          com todas as unidades do jogador destruídas. */
-      const allPlayerDestroyed = st.units.some(u => u.owner === "p1") &&
-        !st.units.some(u => u.owner === "p1" && !u.dead);
+      // supporter vivo não impede: não conta como unidade (Diego
+      // 22 dez 2026 00:05, só NPC de suporte)
+      const allPlayerDestroyed =
+        st.units.some(u => u.owner === "p1" && u.kind !== "supporter") &&
+        !st.units.some(u => u.owner === "p1" && !u.dead &&
+          u.kind !== "supporter");
       st.winner = win ? "p1" : (allPlayerDestroyed ? "p2" : null);
       st.events.push({ t: "win", player: st.winner, story: true,
                        reason: st.overReason || null });
@@ -5241,7 +5281,18 @@
           const d = dist2(l.x, l.y, u.x, u.y);
           if (d < bd) { bd = d; leader = l; }
         }
-        if (leader && bd > 110)
+        /* Diego (22 dez 2026 00:00/00:05): supporter não é
+           selecionável e NÃO conta como unidade na área de vitória
+           (só NPC de suporte), mas o follow atrás do líder fica:
+           com o líder dentro da área-objetivo ele segue até entrar
+           também, acompanhando a torcida sem segurar a vitória. */
+        const obj = st.story ? (st.map.objective || {}) : {};
+        const cells = obj.cells && obj.cells.length
+          ? (st._objCellSet || (st._objCellSet =
+              new Set(obj.cells.map(c => c[0] + "," + c[1])))) : null;
+        const mustJoin = !!(leader && cells && u.owner === "p1" &&
+          inObjCells(cells, leader) && !inObjCells(cells, u));
+        if (leader && (bd > 110 || mustJoin))
           u.order = { t: "move", x: leader.x, y: leader.y, run: bd > 260, follow: true };
         else if (u.order && u.order.follow) u.order = null;
       }
@@ -5513,8 +5564,11 @@
     // eliminação / vitória Last Man Standing (hardcore vivos)
     let alivePlayers = 0, lastAlive = null;
     for (const p of st.players) {
+      // supporter livre não conta como unidade livre (Diego
+      // 22 dez 2026 00:05): todos os hardcore presos = eliminado
+      // mesmo com supporter solto no mapa
       const free = st.units.some(u => u.owner === p.id && !u.dead &&
-        u.insideVan === null);
+        u.kind !== "supporter" && u.insideVan === null);
       const n = free ? aliveHardcore(st, p.id) : 0;
       if (n === 0 && !p.eliminated) {
         p.eliminated = true;
